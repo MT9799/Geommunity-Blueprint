@@ -9814,6 +9814,28 @@
         ]
     },
     {
+        "id": "destructive-power",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/047.destructive-power/destructive-power.gmt",
+        "title": "毁灭力量",
+        "subtitle": "仅使用直线工具构造三个不相交非共轴无心圆的圆心",
+        "targetSteps": "325E",
+        "diagram": "levels/straightedge-only-pzls/047.destructive-power/destructive-power.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "无心圆",
+            "圆心"
+        ],
+        "solutions": [
+            {
+                "star": "325E",
+                "file": "levels/straightedge-only-pzls/047.destructive-power/325e.png"
+            }
+        ]
+    },
+    {
         "id": "xewpc1",
         "pack": "xewpc",
         "file": "levels/xewpc/xewpc1/xewpc1.gmt",

@@ -1,0 +1,17 @@
+# Geommunity Blueprint custom level
+A=[-129.6940138464,-20.2920673598]
+B=[-40.2497662706,119.4150333402]
+c1=Circle[A,B]
+C=[205.2544999822,-33.374695074]
+D=[199.1805625113,54.8010423898]
+c2=Circle[C,D]
+E=[81.7680732088,-294.7652056935]
+F=[199.9810545724,-259.3215390019]
+c3=Circle[E,F]
+
+initial=c2,c1,c3
+named=
+movepoints=F,B,D
+hidden=
+result=C,A,E
+explore=A,C,E
