@@ -13201,6 +13201,201 @@
         ]
     },
     {
+        "id": "gcr36",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr36/gcr36.gmt",
+        "title": "等线段轨迹",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，A、S在格点上，B 在AS上，AB=4，以AB为边作正方形ABCD.已知线段CD上存在一点 M，线段BC上存在一点N，且 DM=CN，连接AM、DN交于P. 当线段CP的长度取得最小值时请用无刻度的直尺，在如图所示的网格中，作出点P，并简要说明点P的位置是如何找到的(不要求证明，添加线的数量不超过5条)",
+        "targetSteps": "5E",
+        "diagram": "levels/geom-contest-refresh/gcr36/gcr36.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "网格",
+            "正方形",
+            "长度",
+            "极小值",
+            "线段相等"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr37",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr37/gcr37.gmt",
+        "title": "最小周长点",
+        "subtitle": "如图，在每个小正方形的边长 为1的网格中，A、D均为格点， ∠ACB=∠AEC=90°，CE和BC分别交格线于F、G，AD的垂直平分线与AB的交点恰好为AB中点.已知线段FG，线段AC，线段AD上分别存在点P、M、N.请用无刻度的直尺，作出点P、M、N，使 △PMN的周长最小，并简要说明点P、M、N的位置是如何找到的 (不要求证明，添加线的数量不超过6条)",
+        "targetSteps": "6E",
+        "diagram": "levels/geom-contest-refresh/gcr37/gcr37.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "网格",
+            "半圆",
+            "90°",
+            "极小值",
+            "周长"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr38",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr38/gcr38.gmt",
+        "title": "最小周长角",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，A、P、Q均为格点， AB为圆的直径，C在格线上，且 AB=2BC.已知直线PQ上存在点M N，始终满足∠MAN=60°，请用无刻度的直尺，作出点M、N，使 △MAN的周长取最小值，请简要说明点M、N的位置是如何找到的 (不要求证明，添加线的数量不超过10条)",
+        "targetSteps": "10E",
+        "diagram": "levels/geom-contest-refresh/gcr38/gcr38.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "网格",
+            "无心圆",
+            "60°",
+            "极小值",
+            "周长"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr39",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr39/gcr39.gmt",
+        "title": "LCC问题",
+        "subtitle": "如图，给定一大圆及其一弦、一与大圆及弦皆相切的小圆，作一个圆，与给定的大圆、小圆、弦皆相切",
+        "targetSteps": "8L / 9E",
+        "diagram": "levels/geom-contest-refresh/gcr39/gcr39.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "相切",
+            "弦"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr40",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr40/gcr40.gmt",
+        "title": "等大相切圆",
+        "subtitle": "如图，给定三直线，它们围成三角形ABC，在角BAC上作两等大圆，使一个圆与AB和AC相切，另一圆与第一个圆相切，且和BC 相切于给定点。",
+        "targetSteps": "15L / 36E",
+        "diagram": "levels/geom-contest-refresh/gcr40/gcr40.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "相切",
+            "半径相等"
+        ],
+        "solutions": [
+            {
+                "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
+                "star": "15L 36E"
+            }
+        ]
+    },
+    {
+        "id": "gcr41",
+        "pack": "geom-contest-refresh",
+        "file": "levels/xeuclidea-puzzle/xep25/xep25.gmt",
+        "title": "聚光灯",
+        "subtitle": "如图，给定三点，作一个圆，使得三点对其的两切线夹角均为直角.",
+        "targetSteps": "5L / 11E",
+        "diagram": "levels/geom-contest-refresh/gcr41/gcr41.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "切线",
+            "90°"
+        ],
+        "solutions": [
+            {
+                "file": "levels/xeuclidea-puzzle/xep25/5L11E.jpg",
+                "star": "5L 11E"
+            }
+        ]
+    },
+    {
+        "id": "gcr42",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr42/gcr42.gmt",
+        "title": "凸透镜（2）",
+        "subtitle": "如图，已知理想凸透镜（直线) 及其焦点F、F’，以及任意两点A B，试作出P及其在凸透镜所成的像P’，使得AP与BP'的中点关于凸透镜符合平面镜成像特征（即轴对称)",
+        "targetSteps": "20L / 33E",
+        "diagram": "levels/geom-contest-refresh/gcr42/gcr42.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "物理",
+            "中点",
+            "光"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr44",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr44/gcr44.gmt",
+        "title": "截圆线过三点",
+        "subtitle": "如图，给定三圆，各圆内给定点，作一圆，使其与三圆的公共弦分别过各圆内的给定点.",
+        "targetSteps": "15L / 25E",
+        "diagram": "levels/geom-contest-refresh/gcr44/gcr44.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "截弦",
+            "直线过点"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr45",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr45/gcr45.gmt",
+        "title": "四倍缩小",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，B为格点，以AB为直径的圆与格线交于点C，BC延长线与格线交于D，连接AD.请用无刻度的直尺，在线段AD上作出点P，使AB=4AP，并简要说明点P 的位置是如何找到的(不要求证明，添加线的数量不超过3条).",
+        "targetSteps": "3E",
+        "tools": "grid",
+        "diagram": "levels/geom-contest-refresh/gcr45/gcr45.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "网格",
+            "比例",
+            "无心圆"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "gcr46",
+        "pack": "geom-contest-refresh",
+        "file": "levels/geom-contest-refresh/gcr46/gcr46.gmt",
+        "title": "平方和极值",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，A、B均为格点，以 C为格线中点，D为网格线上一点连接AB.在线段AB上有一点P，在线段PB上有一点Q，请用无刻度的直尺，作出点P，使得AP=PQ. 且DP²+CQ²的值最小，并简要说明点P的位置是如何找到的（不要求证明，添加线的数量不超过 5 条).",
+        "targetSteps": "5E",
+        "tools": "grid",
+        "diagram": "levels/geom-contest-refresh/gcr46/gcr46.png",
+        "note": "",
+        "keywords": [
+            "Geom-Contest-Refresh",
+            "网格",
+            "代数式",
+            "极小值"
+        ],
+        "solutions": [
+        ]
+    },
+    {
         "id": "wt1",
         "pack": "weekly-tangent",
         "file": "levels/weekly-tangent/wt1/weekly-tangent-1.gmt",
