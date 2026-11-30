@@ -13297,7 +13297,8 @@
         "solutions": [
             {
                 "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
-                "star": "15L 36E"
+                "star": "15L 36E",
+                "gmt": "levels/geom-contest-refresh/gcr40/15l36e.gmt"
             }
         ]
     },
