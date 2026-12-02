@@ -589,6 +589,9 @@ function selectElementByOverview(event) {
                 viewerMode.appendChild(dataItem);
                 dataItem = idRow(element);
                 viewerMode.appendChild(dataItem);
+                // 值 / 基底 / 参数值：与电脑端共用 baseRow，别在手机分支漏掉
+                dataItem = baseRow(element);
+                viewerMode.appendChild(dataItem);
                 const styleCol = document.createElement('div');
                 styleCol.className = "item-container-plain";
                 viewerMode.appendChild(styleCol);
