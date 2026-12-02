@@ -515,17 +515,136 @@
         selected.clear();
     }
 
+    /** 把毫秒格式化成「N小时M分」 过程函数 */
+    function formatDuration(ms) {
+        const mins = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+        const hours = Math.floor(mins / 60);
+        return hours
+            ? `${hours}${text('index.statHours')}${mins % 60}${text('index.statMinutes')}`
+            : `${mins}${text('index.statMinutes')}`;
+    }
+
     /**
-     * 打开「清除缓存」 过程函数
+     * 从已经按关卡分好组的记录信息里算达标情况 过程函数
+     * 与 recordStore.reachedTargetOf 口径一致，但不再每关都遍历一遍全部记录
+     */
+    function reachedFromInfos(infos, target) {
+        const result = {done: false, l: false, e: false};
+        (infos || []).forEach(info => {
+            if (!info.reached || !info.steps) return;
+            const limits = target || info.target || {};
+            result.done = true;
+            if (typeof limits.l === 'number' && typeof info.steps.l === 'number' && info.steps.l <= limits.l) result.l = true;
+            if (typeof limits.e === 'number' && typeof info.steps.e === 'number' && info.steps.e <= limits.e) result.e = true;
+        });
+        return result;
+    }
+
+    // 关卡数据在统计面板和记录标题里都要用：只 fetch 一次，两处共用同一个 Promise
+    let levelDataPromise = null;
+    function ensureLevelData() {
+        if (levelTitles) return Promise.resolve(levelTitles);
+        if (!levelDataPromise && typeof loadLevelsData === 'function') {
+            levelDataPromise = loadLevelsData().then(data => {
+                levelTitles = data;
+                return data;
+            }).catch(() => {
+                levelDataPromise = null;
+                return null;
+            });
+        }
+        return levelDataPromise || Promise.resolve(null);
+    }
+
+    /** 把统计行写进面板 过程函数 */
+    function paintStats(grid, rows) {
+        grid.replaceChildren();
+        rows.forEach(([label, value]) => {
+            const row = document.createElement('div');
+            row.className = 'rec-stat';
+            const name = document.createElement('span');
+            name.textContent = label;
+            const count = document.createElement('strong');
+            count.textContent = value;
+            row.append(name, count);
+            grid.appendChild(row);
+        });
+    }
+
+    /** 渲染面板顶部的统计信息 过程函数：时长 / 记录先出，关卡统计等数据到了再补 */
+    function renderStats(grid) {
+        if (!grid) return;
+        const rows = [];
+        const stats = global.eurevivalStats && global.eurevivalStats.read();
+        if (stats) {
+            rows.push([text('index.statUsage'), formatDuration(stats.total)]);
+            rows.push([text('index.statPlay'), formatDuration(stats.play)]);
+            rows.push([text('index.statMaker'), formatDuration(stats.maker)]);
+            rows.push([text('index.statSearch'), formatDuration(stats.search)]);
+        }
+        try {
+            rows.push([text('index.statRecords'), String(global.recordStore.manifest().length)]);
+        } catch (error) { /* 记录清单读不到就不显示这一项 */ }
+        // 关卡统计要 fetch 两个 JSON，先给占位 —— 不能让整个面板等网络 / 大关卡列表
+        const baseRows = rows.slice();
+        ['statLevels', 'statStars', 'statEStar', 'statLStar'].forEach(key => {
+            rows.push([text('index.' + key), text('index.statLoading')]);
+        });
+        paintStats(grid, rows);
+        ensureLevelData().then(data => {
+            if (!grid.isConnected) return;   // 面板已经关了
+            const levelRows = [];
+            try {
+                const levels = data ? data.levels : [];
+                // listRecords 每次都会读一遍全部记录再过滤；逐关调 reachedTargetOf 就是
+                // O(关卡数 × 记录数)，几百关时实测要 380ms。这里只遍历一次，按关卡分好组
+                const infosByLevel = new Map();
+                global.recordStore.listRecords({mode: 'level'}).forEach(dict => {
+                    const info = global.recordStore.infoOf(dict);
+                    if (!info.levelId) return;
+                    if (!infosByLevel.has(info.levelId)) infosByLevel.set(info.levelId, []);
+                    infosByLevel.get(info.levelId).push(info);
+                });
+                let done = 0, stars = 0, eStar = 0, lStar = 0, totalL = 0, totalE = 0;
+                levels.forEach(level => {
+                    const l = String(level.targetSteps || '').match(/(\d+)\s*L/i);
+                    const e = String(level.targetSteps || '').match(/(\d+)\s*E/i);
+                    // 不是每关都有 L / E 目标，分母各自按实际设了该目标的关卡数算
+                    if (l) totalL++;
+                    if (e) totalE++;
+                    const target = {l: l ? Number(l[1]) : null, e: e ? Number(e[1]) : null};
+                    const reached = reachedFromInfos(infosByLevel.get(level.id), target);
+                    if (reached.done) done++;
+                    if (reached.e) eStar++;
+                    if (reached.l) lStar++;
+                    stars += (reached.done ? 1 : 0) + (reached.e ? 1 : 0) + (reached.l ? 1 : 0);
+                });
+                levelRows.push([text('index.statLevels'), `${done}/${levels.length}`]);
+                levelRows.push([text('index.statStars'), `${stars}/${levels.length + totalL + totalE}`]);
+                levelRows.push([text('index.statEStar'), `${eStar}/${totalE}`]);
+                levelRows.push([text('index.statLStar'), `${lStar}/${totalL}`]);
+            } catch (error) { /* 关卡数据读不到就保留占位 */ }
+            if (levelRows.length) paintStats(grid, baseRows.concat(levelRows));
+        });
+    }
+
+    /**
+     * 打开「统计数据 / 清除缓存」 过程函数
      */
     async function openRecordManager() {
         if (mask) return;
         mask = document.createElement('div');
         mask.className = 'rec-mask';
         mask.innerHTML = '<div class="rec-dialog-main"><header><strong></strong><span class="rec-tools"></span></header>'
-            + '<div class="rec-main-body"><p class="rec-note"></p><div class="rec-list"></div></div></div>';
-        mask.querySelector('strong').textContent = text('index.clearCache');
+            + '<div class="rec-main-body">'
+            + '<div class="rec-group-title rec-stats-title"></div><div class="rec-stats-grid"></div>'
+            + '<div class="rec-group-title rec-cache-title"></div><p class="rec-note"></p><div class="rec-list"></div>'
+            + '</div></div>';
+        mask.querySelector('strong').textContent = text('index.statsTitle');
+        mask.querySelector('.rec-stats-title').textContent = text('index.statsHeading');
+        mask.querySelector('.rec-cache-title').textContent = text('index.clearCache');
         mask.querySelector('.rec-note').textContent = text('index.clearCacheNote');
+        renderStats(mask.querySelector('.rec-stats-grid'));
         toolbar = mask.querySelector('.rec-tools');
         body = mask.querySelector('.rec-list');
         mask.addEventListener('click', event => { if (event.target === mask) closeManager(); });
@@ -535,16 +654,13 @@
             document.removeEventListener('keydown', onKey);
         });
         document.body.appendChild(mask);
-        render();
-        // 关卡游玩的记录用关卡标题显示更好读，取不到就退回关卡 id
-        if (typeof loadLevelsData === 'function' && !levelTitles) {
-            try {
-                levelTitles = await loadLevelsData();
-                if (mask) render();
-            }catch (error) {
-                levelTitles = null;
-            }
-        }
+        // 先让弹窗骨架（标题 + 统计）上屏，再填记录列表：
+        // render() 要遍历本机全部作图记录并建 DOM，记录多时同步跑会占住主线程，
+        // 点下去就要等它跑完才开始淡入，看起来像弹窗迟了几百毫秒才出现
+        setTimeout(() => { if (mask) render(); }, 0);
+        // 关卡游玩的记录用关卡标题显示更好读，取不到就退回关卡 id。
+        // 与统计面板共用同一次 loadLevelsData，别为同一份 JSON 读两遍
+        ensureLevelData().then(() => { if (mask) render(); });
     }
 
     global.openRecordManager = openRecordManager;
@@ -552,5 +668,9 @@
         document.querySelectorAll('[data-clear-cache-button]').forEach(button => {
             button.addEventListener('click', openRecordManager);
         });
+        // 首页加载后先把关卡数据取回来：否则第一次点「统计数据」要先等两个 JSON，
+        // 看着像弹窗迟迟不出（其实弹窗早就在了，只是里面的关卡统计还在「加载中…」）。
+        // 用 setTimeout 而不是 requestIdleCallback —— 后者在有持续动画的页面上可能一直不回调
+        setTimeout(() => { ensureLevelData(); }, 0);
     });
 })(window);

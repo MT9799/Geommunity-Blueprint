@@ -499,6 +499,42 @@
     named.forEach(id => initial.delete(id));
   };
   /**
+   * 制题器 / 求解器里测量对象是不是不可标记 过程函数
+   * 判定只认对象真实类型（getType() === 'measurement'），不靠 m 开头的 id 猜
+   * @param {string} id
+   * @returns {boolean}
+   */
+  const markBlockedForMeasurement = id => {
+    if (mode !== 'maker' && mode !== 'solver') return false;
+    if (typeof geometryManager === 'undefined' || !geometryManager) return false;
+    const item = geometryManager.get(id);
+    return !!item && typeof item.getType === 'function' && item.getType() === 'measurement';
+  };
+  window.boardMarkBlockedForMeasurement = markBlockedForMeasurement;
+  /**
+   * 从所有标记表里清掉测量对象 过程函数
+   * 导入 GMT / 恢复快照 / 会话还原时标记表是整表写入的，必须在这里也守一次，
+   * 否则外部手工写进 m1 的 initial= / result= 会在制题器 / 求解器里生效
+   * @returns {boolean} 有没有清掉东西
+   */
+  window.stripMeasurementMarks = () => {
+    if (mode !== 'maker' && mode !== 'solver') return false;
+    let changed = false;
+    allMarkSets().forEach(({set}) => [...set].forEach(id => {
+      if (!markBlockedForMeasurement(id)) return;
+      set.delete(id);
+      changed = true;
+    }));
+    // name 名单是「显示标签」名单：named 标记会连带写它，测量对象也不该留下
+    const names = geometryElementLists.name;
+    if (names) [...names].forEach(id => {
+      if (!markBlockedForMeasurement(id)) return;
+      names.delete(id);
+      changed = true;
+    });
+    return changed;
+  };
+  /**
    * 按选定栏刷新显示色 过程函数
    * initial 黑、可移动点蓝、所求类与探索显示金，其余保持自身颜色；
    * 撤销/重做恢复快照后调用，避免颜色退回构造时的设定色
@@ -652,6 +688,8 @@
       // 画布上了，标记面板里还挂着它」
       Object.keys(geometryElementLists).forEach(key => { geometryElementLists[key] = new Set(); });
       Object.entries(snapshot.lists).forEach(([key, value]) => { geometryElementLists[key] = new Set(value); });
+      // 制题器 / 求解器：快照里若带着测量对象的标记，一并剥掉
+      if (typeof window.stripMeasurementMarks === 'function') window.stripMeasurementMarks();
       // 读入口径：同时写在 initial 与 named 里的对象按 named 算（撤销 / 重做恢复快照时同样守它）
       if (typeof window.normalizeGivenMarks === 'function') window.normalizeGivenMarks();
       // 快照换了整套图形，工具缓存也要扔（同 loadGmt）；duplicatedFlag 残留会吃掉下一格历史
@@ -946,6 +984,7 @@
       }
       const savedLists = JSON.parse(sessionStorage.getItem('geometryElementLists') || '{}');
       Object.entries(savedLists).forEach(([key, value]) => { geometryElementLists[key] = new Set(value); });
+      if (typeof window.stripMeasurementMarks === 'function') window.stripMeasurementMarks();
       // 网格：制题器里生成过网格时这份会话带着网格元信息（见 index.js 的 dataTransfer）——
       // 按它登记网格（藏起辅助对象）并把视图适配回网格范围
       const savedGrid = JSON.parse(sessionStorage.getItem('gridMeta') || 'null');
@@ -989,6 +1028,7 @@
       // 它会按求解器的自动配色把对象重新涂成红 / 灰，游玩时已经显示出来的「所求显示」图形
       // 就莫名变灰了；快照会按带过来的颜色还原，之后再补一次标记色（所求金）
       loadStorageSnapshot(data.elements || []);
+      if (typeof window.stripMeasurementMarks === 'function') window.stripMeasurementMarks();
       // 网格：从关卡 / 试玩带过来的网格，按同一份元信息登记
       if (data.grid) setGridMeta(data.grid);
       refreshElementListColors();
@@ -2620,6 +2660,8 @@
       if (base.type === 'arc3') content.push(`#geom=${item.getId()}:Arc3[${base.basesId[0]},${base.basesId[1]},${base.basesId[2]}]`);
     };
     orderedItems.forEach(item => {
+      // 测量对象不进 gmt（关卡文件只描述题面），它只存在记录的 metrics= 行里
+      if (item.getType() === 'measurement') return;
       const base = item.getDict().base || {};
       // Arc 的整圆只是兼容 GMT 的基础回退，不是用户图形，也不应导出成 med。
       if (item.getInternal?.() && item.getType() === 'circle' && base.type === 'twoPoints') return;
@@ -2672,6 +2714,63 @@
     content.push(`explore=${listOf('explore').join(',')}`);
     return ['# Geommunity Blueprint custom level', ...content].join('\n');
   };
+  /**
+   * 把画布上的测量对象写成记录的 metrics= 行 过程函数
+   * 格式：m1:a:A.B.C:#008000C0~1$!+15*6%Area1
+   *       m2:d:A.B.C:#008000~1~3$!+15*2%Angle1
+   * （透明度两位只在面积类型时写；第一个 ~ 是粗细 1-5 档，角度再跟一个 ~ 是角弧半径 1-5 档）
+   */
+  const metricTextOfCanvas = () => {
+    const widths = [0.5, 0.75, 1, 1.25, 1.5];
+    return geometryManager.getAllByOrder()
+      .filter(item => item && item.getType?.() === 'measurement')
+      .map(item => {
+        const dict = item.getDict();
+        const color = String(dict.color || '#008000').replace('#', '');
+        const opacity = dict.metricType === 'a'
+          ? Math.round((item.getFillOpacity?.() ?? 0.25) * 255).toString(16).padStart(2, '0')
+          : '';
+        const level = Math.max(1, widths.indexOf(dict.width) + 1);
+        const radius = dict.metricType === 'd'
+          ? `~${Math.max(1, Math.min(5, Number(item.getAngleRadiusLevel?.()) || 1))}`
+          : '';
+        return `${dict.id}:${dict.metricType}:${(dict.base.basesId || []).join('.')}`
+          + `:#${color}${opacity}~${level}${radius}${dict.showName ? '$' : '^'}${dict.visible === false ? '@' : '!'}`
+          + `+${dict.fontSize}*${dict.decimals}%${dict.name}`;
+      })
+      .join(',');
+  };
+  window.metricTextOfCanvas = metricTextOfCanvas;
+
+  /** 从记录的 metrics= 行还原测量对象 过程函数 */
+  const applyMetricText = text => {
+    // 测量对象始终不出现在游玩 / 试玩模式（即使记录里带了 metrics= 行）
+    const pageMode = new URLSearchParams(window.location ? window.location.search : '').get('mode');
+    if (pageMode === 'level' || pageMode === 'maker-play') return;
+    const widths = [0.5, 0.75, 1, 1.25, 1.5];
+    String(text || '').split(',').map(chunk => chunk.trim()).filter(Boolean).forEach(chunk => {
+      const match = chunk.match(/^([^:]+):([lda]):([^:]*):#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?~([1-5])(?:~([1-5]))?([\$^])([@!])\+(\d+)\*(\d+)%(.*)$/i);
+      if (!match) return;
+      const [, id, type, figureIds, hex, alphaHex, widthLevel, radiusLevel,
+        labelMark, visibleMark, fontSize, decimals, name] = match;
+      const figures = figureIds.split('.').filter(Boolean)
+        .map(fid => geometryManager.get(fid)).filter(Boolean);
+      if (!figures.length) return;
+      const item = new Measurement(id, type, figures);
+      item.modifyColor('#' + hex);
+      if (type === 'a' && alphaHex) item.modifyFillOpacity(parseInt(alphaHex, 16) / 255);
+      item.modifyWidth(widths[Number(widthLevel) - 1]);
+      if (type === 'd' && radiusLevel) item.modifyAngleRadiusLevel(Number(radiusLevel));
+      item.modifyShowName(labelMark === '$');
+      item.modifyVisible(visibleMark === '!');
+      item.modifyFontSize(Number(fontSize));
+      item.modifyDecimals(Number(decimals));
+      item.modifyName(name);
+      geometryManager.addObject(item);
+    });
+  };
+  window.applyMetricText = applyMetricText;
+
   /**
    * gmt 解析 过程函数
    * 把 gmt（原版游戏关卡预绘制文件）的作图指令翻译成画板几何对象
@@ -3047,6 +3146,8 @@
     geometryManager.duplicatedFlag = false;
     if (typeof refreshOpenedGeometryItem === 'function') refreshOpenedGeometryItem();
     Object.keys(lists).forEach(key => { geometryElementLists[key] = new Set(lists[key]); });
+    // 制题器 / 求解器：测量对象不能标记，导入的 gmt 里即便手工写了也要剥掉
+    if (typeof window.stripMeasurementMarks === 'function') window.stripMeasurementMarks();
     // 读入口径：同时写在 initial 与 named 里的对象按 named 算
     if (typeof window.normalizeGivenMarks === 'function') window.normalizeGivenMarks();
     // 网格关卡：登记网格对象、藏起辅助对象、按 #gridstyle= 上样式（没有网格就清掉）
@@ -3212,6 +3313,31 @@
   window.markBlockedOutsideGrid = id => restrictMarkOutsideGrid
     && !!geometryManager
     && isItemOutsideGrid(geometryManager.get(id));
+  /**
+   * 某个对象能不能按 key 标记：画布标记工具与元素一览共用同一套允许范围
+   * @param {string} id
+   * @param {string} key initial / named / movepoints / result / resultShown / explore
+   * @returns {string|null} 不能标记时给提示文案，能标记返回 null
+   */
+  const markAllowedMessage = (id, key) => {
+    const item = geometryManager && geometryManager.get(id);
+    // 制题器 / 求解器：测量对象只是读数展示，不进题面条件 / 目标，不能标记
+    if (markBlockedForMeasurement(id)) return t('board.metricNoMark');
+    // 网格当作一整块、不接受任何标记：它在 gmt / 记录里由 #grid= 两行带出，
+    // 标了既进不了「给定」栏（栏里只占一行「格线」），导出时还会多出一堆普通对象
+    if (isGridId(id)) return t('board.gridNoMark');
+    // 完全落在网格范围外的图形不许标记（会把它写进题面 / 已知条件）
+    if (window.markBlockedOutsideGrid(id)) return t('board.markOutsideGrid');
+    // 可移动点只能是「拖得动的点」：自由点（base.type === 'none'）或落在图形上的点
+    // （线上 / 圆上点，base.type === 'online'）—— 这两类在 modifyPointCoordinate 里都会真正移动，
+    // 交点 / 中点 / 圆心这类构造点拖不动，标了也没用
+    if (key === 'movepoints' && (item?.getType() !== 'point'
+      || !['none', 'online'].includes(item.getBase()?.type))) {
+      return t('board.movepointOnlyFree');
+    }
+    return null;
+  };
+  window.boardMarkAllowedMessage = markAllowedMessage;
   window.boardGmt = {
     /**
      * 画布上的作图文本 过程函数
@@ -5310,6 +5436,9 @@
       refreshSearchProgress();
     };
 
+    // 本段实际跑 worker 的起点：只统计真正搜索的时间，不把求解页面的停留时间算进去
+    let searchRunStartedAt = 0;
+
     /**
      * 切换按钮状态 过程函数
      * 搜索中 = 「停止求解」；手动停下后 = 「继续求解」+「结束求解」；其余 = 「开始求解」
@@ -5317,6 +5446,16 @@
      * @param {{paused?: boolean}} [options] paused：这次是手动停止，要留下断点
      */
     const setSearching = (searching, options = {}) => {
+      // 起止之间才是真正跑 worker 的时间（含暂停前的那一段），收尾时累加到本机统计
+      if (searching && !searchRunStartedAt) {
+        searchRunStartedAt = performance.now();
+      } else if (!searching && searchRunStartedAt) {
+        const runMs = performance.now() - searchRunStartedAt;
+        searchRunStartedAt = 0;
+        if (typeof window.eurevivalStats?.add === 'function') {
+          window.eurevivalStats.add('search', runMs);
+        }
+      }
       // 正常收尾 / 出错 / 清空都把断点清掉，只有手动停止才留着供「继续求解」
       if (!searching && !options.paused) {
         searchPaused = false;
@@ -6254,6 +6393,10 @@
   // 当前标记的集合名（initial / named / movepoints / result / resultShown）与当前标记工具（given / goal）
   let marking = null;
   let markingTool = null;
+  // 绘制层判断探索显示名单是否仍按「题面目标」整条画实色：
+  // 游玩页的 explore 是关卡定义，照旧实色；制题器 / 求解器只有正在用探索显示标记工具时才实色。
+  // 退出标记模式后 explore 名单仍保留（不丢 gmt 数据），但两点直线 / 射线的延长段恢复半透明
+  window.boardExploreMarkSolid = () => (mode !== 'maker' && mode !== 'solver') || marking === 'explore';
   /**
    * 标记模式下「光标指着哪个对象」 过程函数（逻辑坐标）
    * **点优先，其余按离光标最近**（near 本身是距离优先）。标记是逐个对象点的操作：
@@ -6266,7 +6409,7 @@
    */
   const markTargetAt = (x, y, ignore = []) => {
     // 与作图取对象同一套口径（点优先、其余按距离，见 geometry.js 的 near）
-    const [id] = geometryManager.near([x, y], ['point', 'line', 'circle'], 1, ignore);
+    const [id] = geometryManager.near([x, y], ['point', 'line', 'circle', 'measurement'], 1, ignore);
     return id || null;
   };
   // 标记色与样式色分离：标记期间显示色固定为标记色，
@@ -6371,7 +6514,11 @@
   const autoPlayModeColor = item => {
     if (item?.getType() !== 'point') return '#808080';
     const baseType = item.getBase()?.type;
-    return (baseType === 'none' || baseType === 'online') ? '#ff0000' : '#808080';
+    // 与 geometry.js 的 applyAutoStyle 同一口径：自由点是深红，图形上的点才是亮红。
+    // 往返试玩后 markedStyles 会重建，若这里把 none 也算亮红，取消标记就会恢复错色
+    if (baseType === 'none') return '#b30000';
+    if (baseType === 'online') return '#ff0000';
+    return '#808080';
   };
   /**
    * 记下带入图形的样式色 过程函数
@@ -6414,6 +6561,35 @@
     if (mode !== 'maker' && mode !== 'solver') return;
     allMarkIds().forEach(id => applyMarkToElement(id));
     drawContent();
+  };
+  /**
+   * 元素一览里点一格标记：与画布标记工具同一套校验 / 互斥 / 切换规则 过程函数
+   * @param {string} id
+   * @param {string} key initial / movepoints / result / explore
+   * @param {Set<string>} set 要写入的标记集合（多解时由调用方给对应那一组）
+   * @returns {boolean} 有没有真的改动标记
+   */
+  window.boardToggleMark = (id, key, set) => {
+    if ((mode !== 'maker' && mode !== 'solver') || !set) return false;
+    const blocked = markAllowedMessage(id, key);
+    if (blocked) {
+      toast(blocked);
+      return false;
+    }
+    if (set.has(id)) {
+      set.delete(id);
+      // 取消带标签给定时，标记带来的标签也要收起（与画布标记工具一致）
+      if (key === 'named') dropNamedLabel(id);
+    } else {
+      markExclusive(id, key);
+      set.add(id);
+    }
+    applyMarkToElement(id);
+    refreshMarkHighlight();
+    if (typeof loadGeometryElements === 'function') loadGeometryElements();
+    if (typeof refreshMarks === 'function') refreshMarks();
+    if (typeof notifyStorageChange === 'function') notifyStorageChange('mark');
+    return true;
   };
   /**
    * 输入标签 过程函数
@@ -6474,23 +6650,10 @@
     // 手机端：这个手势按在图形上，整个手势都归标记，后续的 touchmove 不要再拿去平移画布
     markingGesture = true;
     const item = geometryManager.get(id);
-    // 网格当作一整块、不接受任何标记：它在 gmt / 记录里由 #grid= 两行带出，
-    // 标了既进不了「给定」栏（栏里只占一行「格线」），导出时还会多出一堆普通对象
-    if (isGridId(id)) {
-      toast(t('board.gridNoMark'));
-      return;
-    }
-    // 制题器 / 求解器：完全落在网格范围外的图形不许标记（会把它写进题面 / 已知条件）
-    if (window.markBlockedOutsideGrid(id)) {
-      toast(t('board.markOutsideGrid'));
-      return;
-    }
-    // 可移动点只能是「拖得动的点」：自由点（base.type === 'none'）或落在图形上的点
-    // （线上 / 圆上点，base.type === 'online'）—— 这两类在 modifyPointCoordinate 里都会真正移动，
-    // 线上点还会按当前基底反解参数；交点 / 中点 / 圆心这类构造点拖不动，标了也没用
-    if (marking === 'movepoints' && (item?.getType() !== 'point'
-      || !['none', 'online'].includes(item.getBase()?.type))) {
-      toast(t('board.movepointOnlyFree'));
+    // 允许范围与元素一览共用同一套判断（测量 / 网格 / 网格外 / 可移动点）
+    const blocked = markAllowedMessage(id, marking);
+    if (blocked) {
+      toast(blocked);
       return;
     }
     // 多解：所求判定 / 所求显示写进当前选中的那一组解
@@ -7530,6 +7693,12 @@
     const typeLabel = element => {
       const type = element.getType();
       if (type === 'point') return t('board.objectPoint');
+      if (type === 'measurement') {
+        const metricType = element.getMetricType?.();
+        if (metricType === 'd') return t('board.itemMetricAngle');
+        if (metricType === 'a') return t('board.itemMetricArea');
+        return t('board.itemMetricLength');
+      }
       if (type === 'circle') {
         const baseType = element.getBase?.()?.type;
         if (baseType === 'semicircle') return t('board.objectSemicircle');
@@ -7847,6 +8016,8 @@
           // 再叠一个点预览只会互相干扰
           || tool === 'styleBrush'
           || tool === 'lineType'
+          // 测量工具只选已有图形，不会在光标处落点，不显示跟随光标的预览点
+          || tool === 'metric'
           // 刚点完一下、指针还没真的移动：点预览也等指针动过再出现，
           // 免得「点完一条线」的瞬间就冒出「过该点的平行线 / 垂线」那一下的落点预览
           // （与画布上半成品草稿图的规则一致，见 canvas.js 的 previewWaiting）

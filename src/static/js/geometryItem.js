@@ -383,6 +383,63 @@ function loadGeometryElements() {
                 point2.setAttribute("stroke-width", '10');
                 point2.setAttribute("fill", 'white');
                 svg.appendChild(point2);
+            }else if (type === "measurement") {
+                // 测量对象：按类型画一个缩略符号（长度虚线 / 角弧 / 三角填充）
+                const color = element.getColor() || '#008000';
+                const metricType = element.getMetricType?.() || 'l';
+                if (metricType === 'a') {
+                    const polygon = document.createElementNS(svgNS, "polygon");
+                    // 不规则四边形，与预设图标同一形状（四周留余量，下底边不贴边）
+                    polygon.setAttribute("points",
+                        `${size * 0.14},${size * 0.86} ${size * 0.86},${size * 0.86} `
+                        + `${size * 0.72},${size * 0.26} ${size * 0.33},${size * 0.42}`);
+                    polygon.setAttribute("fill", color + '40');
+                    polygon.setAttribute("stroke", color);
+                    polygon.setAttribute("stroke-width", '10');
+                    polygon.setAttribute("stroke-linejoin", 'round');
+                    svg.appendChild(polygon);
+                } else if (metricType === 'd') {
+                    const shape = document.createElementNS(svgNS, "path");
+                    shape.setAttribute("d",
+                        `M ${size * 0.16} ${size * 0.8} L ${size * 0.84} ${size * 0.8} `
+                        + `M ${size * 0.16} ${size * 0.8} L ${size * 0.76} ${size * 0.2}`);
+                    shape.setAttribute("fill", 'none');
+                    shape.setAttribute("stroke", color);
+                    shape.setAttribute("stroke-width", '10');
+                    shape.setAttribute("stroke-linecap", 'round');
+                    svg.appendChild(shape);
+                    // 角弧：与画布上的角度记号同款
+                    const arc = document.createElementNS(svgNS, "path");
+                    arc.setAttribute("d",
+                        `M ${size * 0.4} ${size * 0.8} A ${size * 0.24} ${size * 0.24} 0 0 0 ${size * 0.33} ${size * 0.63}`);
+                    arc.setAttribute("fill", 'none');
+                    arc.setAttribute("stroke", color);
+                    arc.setAttribute("stroke-width", '8');
+                    arc.setAttribute("stroke-linecap", 'round');
+                    svg.appendChild(arc);
+                } else {
+                    const line = document.createElementNS(svgNS, "line");
+                    line.setAttribute("x1", size * 0.18);
+                    line.setAttribute("y1", size * 0.5);
+                    line.setAttribute("x2", size * 0.82);
+                    line.setAttribute("y2", size * 0.5);
+                    line.setAttribute("stroke", color);
+                    line.setAttribute("stroke-width", '10');
+                    line.setAttribute("stroke-dasharray", '20 14');
+                    svg.appendChild(line);
+                    // 两端 | 标注：与长度记号的画法一致
+                    [0.18, 0.82].forEach(x => {
+                        const tick = document.createElementNS(svgNS, "line");
+                        tick.setAttribute("x1", size * x);
+                        tick.setAttribute("y1", size * 0.34);
+                        tick.setAttribute("x2", size * x);
+                        tick.setAttribute("y2", size * 0.66);
+                        tick.setAttribute("stroke", color);
+                        tick.setAttribute("stroke-width", '10');
+                        tick.setAttribute("stroke-linecap", 'round');
+                        svg.appendChild(tick);
+                    });
+                }
             }
             return svg;
         }
@@ -527,6 +584,22 @@ function selectElementByOverview(event) {
                 // 有效性行（放在上层构造下面）
                 dataItem = validRow(element);                
                 viewerMode.appendChild(dataItem);
+            }else if (type === "measurement") {
+                dataItem = titleRow(type, element);
+                viewerMode.appendChild(dataItem);
+                dataItem = idRow(element);
+                viewerMode.appendChild(dataItem);
+                const styleCol = document.createElement('div');
+                styleCol.className = "item-container-plain";
+                viewerMode.appendChild(styleCol);
+                if (typeof renderMetricStyleControls === 'function') {
+                    renderMetricStyleControls(styleCol, element, () => {
+                        if (typeof drawContent === 'function') drawContent();
+                        if (typeof notifyStorageChange === 'function') notifyStorageChange('style');
+                    });
+                }
+                dataItem = validRow(element);
+                viewerMode.appendChild(dataItem);
             }
         }else{
             // 电脑端
@@ -617,6 +690,31 @@ function selectElementByOverview(event) {
                 body.appendChild(container3);
                 viewerMode.appendChild(body);
                 syncOverviewListHeight(viewerMode);
+            }else if (type === "measurement") {
+                dataItem = titleRowDesktop(type, element);
+                viewerMode.appendChild(dataItem);
+                const body = document.createElement('div');
+                body.className = "item-container-row";
+                // 列顺序与点 / 线 / 圆一致：定义（基底）在左、样式居中、有效性在右
+                const baseCol = document.createElement('div');
+                baseCol.className = "item-container-column";
+                body.appendChild(baseCol);
+                const styleCol = document.createElement('div');
+                styleCol.className = "item-container-column";
+                body.appendChild(styleCol);
+                const validityCol = document.createElement('div');
+                validityCol.className = "item-container-column";
+                body.appendChild(validityCol);
+                baseCol.appendChild(baseRow(element));
+                if (typeof renderMetricStyleControls === 'function') {
+                    renderMetricStyleControls(styleCol, element, () => {
+                        if (typeof drawContent === 'function') drawContent();
+                        if (typeof notifyStorageChange === 'function') notifyStorageChange('style');
+                    });
+                }
+                validityCol.appendChild(validRow(element));
+                viewerMode.appendChild(body);
+                syncOverviewListHeight(viewerMode);
             }
         }
     }
@@ -644,6 +742,11 @@ function selectElementByOverview(event) {
             textNode.innerText = itemText('board.itemLine', '线');
         }else if (type === "circle") {
             textNode.innerText = itemText('board.itemCircle', '圆');
+        }else if (type === "measurement") {
+            const metricType = element.getMetricType?.();
+            textNode.innerText = metricType === 'd' ? itemText('board.itemMetricAngle', '角度')
+                : metricType === 'a' ? itemText('board.itemMetricArea', '面积')
+                : itemText('board.itemMetricLength', '长度');
         }
         dataItem.appendChild(textNode);
 
@@ -675,6 +778,11 @@ function selectElementByOverview(event) {
             textNode.innerText = itemText('board.itemLine', '线');
         }else if (type === "circle") {
             textNode.innerText = itemText('board.itemCircle', '圆');
+        }else if (type === "measurement") {
+            const metricType = element.getMetricType?.();
+            textNode.innerText = metricType === 'd' ? itemText('board.itemMetricAngle', '角度')
+                : metricType === 'a' ? itemText('board.itemMetricArea', '面积')
+                : itemText('board.itemMetricLength', '长度');
         }
         dataItem.appendChild(textNode);
 
@@ -796,6 +904,24 @@ function selectElementByOverview(event) {
         const type = element.getType();
         const elementBase = element.getBase();
 
+        // 测量对象：数值单独占第一行（标题「值」），基底放第二行，避免一行太宽
+        if (type === 'measurement') {
+            const valueRow = document.createElement("div");
+            valueRow.className = "item-container-row";
+            const valueLabel = document.createElement('p');
+            valueLabel.innerText = itemText('board.itemMetricValue', '值');
+            valueRow.appendChild(valueLabel);
+            const geometry = element.getMetricGeometry?.();
+            const decimals = element.getDecimals?.() ?? 2;
+            const unit = element.getMetricType?.() === 'd' ? '°' : '';
+            const valueInput = document.createElement('input');
+            valueInput.value = geometry ? Number(geometry.value).toFixed(decimals) + unit : '—';
+            valueInput.disabled = true;
+            valueInput.id = `item-${element.getId()}-metric-value-input`;
+            valueRow.appendChild(valueInput);
+            dataItem.appendChild(valueRow);
+        }
+
         const dataItem1 = document.createElement("div");
         dataItem1.className = "item-container-row";
 
@@ -824,7 +950,10 @@ function selectElementByOverview(event) {
                 bases = elementBase.bases;
             }else if (type === "line" || type === "circle") {
                 bases = elementBase.figure;
+            }else if (type === "measurement") {
+                bases = elementBase.figure || elementBase.bases || [];
             }
+            bases = bases || [];
 
             bases.forEach((item) => {
                 const textNode = document.createElement('p');
@@ -958,24 +1087,15 @@ function selectElementByOverview(event) {
             drawContent();
             return;
         }
-        // 制题器 / 求解器：完全落在网格范围外的图形不许标记（见 board-tools.js 的 markBlockedOutsideGrid）
-        // —— 这条在「隐藏」档之外，隐藏只是看不看得见，与题面无关
-        if (typeof window.markBlockedOutsideGrid === 'function' && window.markBlockedOutsideGrid(id)) {
-            if (typeof window.boardToast === 'function') window.boardToast(t('board.markOutsideGrid'));
-            return;
-        }
-        // 这些档位是「看看有哪些标好的」：已经标上的不再点掉（免得误触取消标记、把画布上的高亮弄没），
-        // 只有还没标的才补上。要取消标记请用画布上的标记工具
-        if (set.has(id)) return;
-        // 标记互斥（见 board-tools.js 的 markExclusive）：给定三项只能有一个，
-        // 所求判定 / 所求显示 / 探索显示彼此能共存，但与给定三类互斥 ——
-        // 在「所求」档补一个已经标了给定的图形，就顺手把它的给定标记撤掉
-        if (typeof window.markExclusive === 'function') window.markExclusive(id, overviewPanelSelect);
-        set.add(id);
-        target.classList.add('select');
-        // 标记集合变了，画布上的黑 / 蓝 / 金高亮跟着重画（撤掉的给定色也要退回去）
-        if (typeof window.refreshMarkHighlight === 'function') window.refreshMarkHighlight();
-        drawContent();
+        // 制题器 / 求解器：与画布标记工具共用同一套允许范围 / 互斥 / 切换规则
+        // —— 再点一下取消标记；隐藏档仍按上面的显示状态切换，不走这里
+        if (typeof window.boardToggleMark !== 'function') return;
+        if (!window.boardToggleMark(id, overviewPanelSelect, set)) return;
+        // 多解下对象可能仍在别的解里：按全部判定集合决定这一行亮不亮
+        const selected = overviewPanelSelect === 'result'
+          ? overviewResultJudgedSets().some(item => item.has(id))
+          : set.has(id);
+        target.classList.toggle('select', selected);
     }
 }
 

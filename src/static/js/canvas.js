@@ -657,6 +657,8 @@ function drawContent() {
     // 高级工具标注层：浅灰、最细，先于图形绘制 —— 压在图形最底层，
     // 连线 / 圆会自然盖住它，所以不必判断「有没有连线」，也不参与任何交互
     drawToolNotationLayer();
+    // 测量对象的图形部分（虚线 / 角弧 / 填充）压在最底层
+    drawMeasurementLayer();
 
     // 绘制图形
     drawShapes();
@@ -672,6 +674,9 @@ function drawContent() {
 
     // 绘制光标
     drawPointer();
+
+    // 测量对象的数字部分压在最顶层
+    drawMeasurementLabels();
 
     // 恢复状态
     ct.restore();
@@ -1526,6 +1531,233 @@ function ensureSourceHighlightAnimation(active) {
  * 所以不必判断「有没有连线」；只是绘制，不参与命中测试，永远不可交互。
  * 记号的半长 / 间距沿用线段多层记号（drawSegmentMark）的参数。
  * ------------------------------------------------------------------ */
+/** 画布上可见的测量对象 过程函数 */
+function visibleMeasurements() {
+    if (typeof geometryManager === 'undefined' || typeof geometryManager.getAllByOrder !== 'function') return [];
+    return geometryManager.getAllByOrder().filter(item =>
+        item && item.getType?.() === 'measurement' && item.getValid?.() && item.getVisible?.());
+}
+
+/** 某个测量对象是否在任一工具的选中栏里 过程函数 */
+function isMeasurementSelected(id) {
+    if (typeof geometryManager === 'undefined' || !geometryManager.choice) return false;
+    return Object.values(geometryManager.choice).some(entries => {
+        if (!entries) return false;
+        return Object.values(entries).some(entry => entry && entry.quote === id);
+    });
+}
+
+/**
+ * 线对象（直线 / 射线 / 线段）是否覆盖某个点 过程函数
+ * 直线只看共线；射线 / 线段还要求点落在它们的覆盖范围内。
+ * checkVisibility=false 时只看几何范围：被隐藏的定义线依然定义角度。
+ */
+function metricLineCoversPoint(item, x, y, tolerance, checkVisibility = true) {
+    if (!item || item.getType?.() !== 'line') return false;
+    if (item.getValid?.() === false) return false;
+    if (checkVisibility && item.getVisible?.() === false) return false;
+    const coord = item.getCoordinate?.();
+    if (!Array.isArray(coord) || coord.length < 2) return false;
+    const px = coord[0][0], py = coord[0][1];
+    const dx = coord[1][0] - px, dy = coord[1][1] - py;
+    const length = Math.hypot(dx, dy);
+    if (!(length > 1e-12)) return false;
+    const limit = tolerance || 1e-6 * Math.max(1, Math.abs(px), Math.abs(py),
+        Math.abs(coord[1][0]), Math.abs(coord[1][1]), Math.abs(x), Math.abs(y));
+    // 点不在所在直线上：只是相交，不算覆盖
+    const cross = Math.abs(dx * (y - py) - dy * (x - px)) / length;
+    if (cross > limit) return false;
+    const drawType = item.getDrawType?.() || 'line';
+    if (drawType === 'line') return true;
+    const dot = (x - px) * dx + (y - py) * dy;
+    if (dot < -limit * length) return false;
+    if (drawType === 'ray') return true;
+    return dot <= length * length + limit * length;
+}
+
+/** 一段测量虚线是不是已经被已有的直线 / 射线 / 线段覆盖 过程函数 */
+function metricDashCovered(x1, y1, x2, y2) {
+    if (typeof geometryManager === 'undefined' || typeof geometryManager.getAllByOrder !== 'function') return false;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const tolerance = 1e-6 * Math.max(1, Math.abs(x1), Math.abs(y1),
+        Math.abs(x2), Math.abs(y2), Math.abs(mx), Math.abs(my));
+    return geometryManager.getAllByOrder().some(item => metricLineCoversPoint(item, mx, my, tolerance));
+}
+
+/**
+ * 两线角度的交点是否落在两条线的有效范围内 过程函数
+ * 三点角度不适用：返回 true，沿用原来的覆盖判断
+ */
+function metricAngleIntersectionValid(item, shape) {
+    if (!shape || shape.kind !== 'angle') return true;
+    const figures = item.getFigures?.() || [];
+    if (figures.length !== 2 || figures.some(figure => figure?.getType?.() !== 'line')) return true;
+    return figures.every(line => {
+        const coord = line.getCoordinate?.();
+        if (!Array.isArray(coord) || coord.length < 2) return false;
+        const tolerance = 1e-6 * Math.max(1, Math.abs(shape.center.x), Math.abs(shape.center.y),
+            Math.abs(coord[0][0]), Math.abs(coord[0][1]), Math.abs(coord[1][0]), Math.abs(coord[1][1]));
+        return metricLineCoversPoint(line, shape.center.x, shape.center.y, tolerance, false);
+    });
+}
+
+/**
+ * 交点落在线段 / 射线有效范围外时，返回这段虚线的起止点 过程函数
+ * 角度方向朝向有效范围本体：交点 → 边界端点；朝向外面的空侧：边界端点 → 交点沿角度方向再伸出一段距离。
+ * 直线没有范围外部分，三点角度也不走这里。
+ */
+function metricLineOutOfRangeDash(line, point, angleDir, extensionLength) {
+    if (!line || line.getType?.() !== 'line' || !point) return null;
+    const coord = line.getCoordinate?.();
+    if (!Array.isArray(coord) || coord.length < 2) return null;
+    const ax = coord[0][0], ay = coord[0][1];
+    const dx = coord[1][0] - ax, dy = coord[1][1] - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!(lengthSquared > 1e-24)) return null;
+    const drawType = line.getDrawType?.() || 'line';
+    if (drawType === 'line') return null;
+    // t 是把交点投到这条线参数化上的位置：线段有效区间 [0,1]，射线有效区间 [0,+∞)
+    const t = ((point.x - ax) * dx + (point.y - ay) * dy) / lengthSquared;
+    const epsilon = 1e-9;
+    let boundary = null;
+    if (drawType === 'ray') {
+        if (t >= -epsilon) return null;
+        boundary = [ax, ay];
+    } else {
+        if (t >= -epsilon && t <= 1 + epsilon) return null;
+        boundary = t < 0 ? [ax, ay] : [coord[1][0], coord[1][1]];
+    }
+    // 角度方向对着有效范围本体：交点画到边界；否则那一侧是空的，从边界一路画到交点外 50px
+    const towardBody = angleDir
+        && angleDir.x * (boundary[0] - point.x) + angleDir.y * (boundary[1] - point.y) > 0;
+    const inToBoundary = {start: [point.x, point.y], end: boundary};
+    if (towardBody || !angleDir) return inToBoundary;
+    const unit = notationUnit({x: 0, y: 0}, angleDir);
+    if (!unit) return inToBoundary;
+    return {start: boundary, end: [point.x + unit.x * extensionLength, point.y + unit.y * extensionLength]};
+}
+
+/** 画一段测量虚线：已有线覆盖且交点范围有效时跳过 过程函数 */
+function strokeMetricDash(x1, y1, x2, y2, allowSkip = true) {
+    if (allowSkip && metricDashCovered(x1, y1, x2, y2)) return;
+    ct.beginPath();
+    ct.moveTo(x1, y1);
+    ct.lineTo(x2, y2);
+    ct.stroke();
+}
+
+/** 测量对象的图形部分（虚线 / 角弧 / 填充），画在最底层 过程函数 */
+function drawMeasurementLayer() {
+    const items = visibleMeasurements();
+    if (!items.length) return;
+    ct.save();
+    ct.lineCap = 'round';
+    ct.lineJoin = 'round';
+    items.forEach(item => {
+        const shape = item.getMetricGeometry?.();
+        if (!shape) return;
+        const color = item.getColor();
+        ct.strokeStyle = color;
+        ct.fillStyle = color;
+        const selected = isMeasurementSelected(item.getId());
+        const strokeAlpha = selected ? 1 : 0.65;
+        ct.lineWidth = (LINE_WIDTH_BASE * (item.getWidth() || 1)) / transform.scale * (selected ? 2 : 1);
+        // 角弧 / 直角符号用实线，长度与面积的连接线才用虚线
+        ct.setLineDash(shape.kind === 'angle' ? [] : [4 / transform.scale, 4 / transform.scale]);
+        // 细线半透明：与高级工具标注的观感一致，压在图形之下不抢视线；选中时提高不透明度
+        ct.globalAlpha = strokeAlpha;
+        if (shape.kind === 'length') {
+            strokeMetricDash(shape.points[0][0], shape.points[0][1], shape.points[1][0], shape.points[1][1]);
+        } else if (shape.kind === 'angle') {
+            const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
+            const size = metricAngleRadius(level, shape.value) / transform.scale;
+            // 90° 直接画直角符号（沿用角弧半径作为符号大小），其余角度仍画弧
+            if (Math.abs(shape.value - 90) < 1e-6) {
+                const from = notationUnit({x: 0, y: 0}, shape.from);
+                const to = notationUnit({x: 0, y: 0}, shape.to);
+                if (from && to) notationRightAngle(shape.center.x, shape.center.y, from, to, size);
+            } else {
+                notationAngleArc(shape.center.x, shape.center.y, shape.from, shape.to, size);
+            }
+            // 虚线口径：三点角度连到两边上的点；两线角度只画交点在有效范围外的那段延长线
+            // 只有交点本身落在两条线的有效范围内时，才允许因为覆盖而省略虚线
+            const intersectionValid = metricAngleIntersectionValid(item, shape);
+            const figures = item.getFigures?.() || [];
+            const twoLines = figures.length === 2
+                && figures.every(figure => figure?.getType?.() === 'line');
+            ct.setLineDash([4 / transform.scale, 4 / transform.scale]);
+            if (twoLines) {
+                figures.forEach((line, index) => {
+                    const direction = index === 0 ? shape.from : shape.to;
+                    const dash = metricLineOutOfRangeDash(line, shape.center, direction, 50 / transform.scale);
+                    if (dash) {
+                        strokeMetricDash(dash.start[0], dash.start[1], dash.end[0], dash.end[1], intersectionValid);
+                    }
+                });
+            } else {
+                strokeMetricDash(shape.center.x + shape.from.x, shape.center.y + shape.from.y,
+                    shape.center.x, shape.center.y, intersectionValid);
+                strokeMetricDash(shape.center.x, shape.center.y,
+                    shape.center.x + shape.to.x, shape.center.y + shape.to.y, intersectionValid);
+            }
+        } else if (shape.kind === 'area') {
+            const points = shape.points;
+            // 填充仍是完整多边形；描边逐段判断，已被线覆盖的边不重复画
+            ct.beginPath();
+            ct.moveTo(points[0][0], points[0][1]);
+            for (let i = 1; i < points.length; i++) ct.lineTo(points[i][0], points[i][1]);
+            ct.closePath();
+            ct.globalAlpha = item.getFillOpacity?.() ?? 0.1;
+            ct.fill();
+            ct.globalAlpha = strokeAlpha;
+            for (let i = 0; i < points.length; i++) {
+                const p = points[i], q = points[(i + 1) % points.length];
+                strokeMetricDash(p[0], p[1], q[0], q[1]);
+            }
+        }
+    });
+    ct.setLineDash([]);
+    ct.globalAlpha = 1;
+    ct.restore();
+}
+
+/** 测量对象的数字部分，画在最顶层 过程函数 */
+function drawMeasurementLabels() {
+    const items = visibleMeasurements();
+    if (!items.length) return;
+    ct.save();
+    ct.setTransform(canvasRatio, 0, 0, canvasRatio, 0, 0);
+    ct.textBaseline = 'middle';
+    items.forEach(item => {
+        if (!item.getShowName?.()) return;
+        const shape = item.getMetricGeometry?.();
+        if (!shape || !shape.label) return;
+        const decimals = item.getDecimals?.() ?? 2;
+        const fontSize = item.getFontSize?.() || 15;
+        const text = Number(shape.value).toFixed(decimals) + (shape.kind === 'angle' ? '°' : '');
+        let anchorX = shape.label.x;
+        let anchorY = shape.label.y;
+        // 长度写在线的正方向左侧；角度写在角弧外侧，并随弧半径移动
+        if (shape.labelDir) {
+            const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
+            const offset = shape.kind === 'angle'
+                ? (metricAngleRadius(level, shape.value) + 10) / transform.scale
+                : 12 / transform.scale;
+            anchorX += shape.labelDir.x * offset;
+            anchorY += shape.labelDir.y * offset;
+        }
+        const px = transform.x + anchorX * transform.scale;
+        const py = transform.y + anchorY * transform.scale;
+        ct.font = `${fontSize}px serif`;
+        // 角度数值左对齐：小数位变多时向右扩展，不会盖到顶点上
+        ct.textAlign = shape.kind === 'angle' ? 'left' : 'center';
+        // 不描边：避免在面积填充上挖出一圈白边（看起来像透明破洞）
+        ct.fillStyle = item.getColor();
+        ct.fillText(text, px, py);
+    });
+    ct.restore();
+}
+
 const NOTATION_COLOR = 'rgb(210, 210, 210)';
 // 最细档：与样式面板「最细」一致（LINE_WIDTH_BASE × 0.5 = 1.5 屏幕像素）
 const NOTATION_WIDTH = 0.5;
@@ -2014,9 +2246,35 @@ function drawLabel(element) {
     if (!element.getShowName()) return;
     const coordinate = element.getCoordinate();
     if (!coordinate) return;
-    // 点为 [x, y]，直线与圆为 [[x1, y1], [x2, y2]]，取第一个定义点作为标签位置
+    // 标签位置：点就在自身右上角；线取 index=0.5（两渲染点中点）再往正方向左侧挪一点；
+    // 圆取 index=-π+1 的圆上点再沿半径往圆外挪一点。后两者用居中对齐，避免文字压在图形上
     const isPoint = typeof coordinate[0] === 'number';
-    const [x, y] = isPoint ? coordinate : coordinate[0];
+    let x, y, offsetX = 0, offsetY = 0, centered = false;
+    if (isPoint) {
+        [x, y] = coordinate;
+        offsetX = -20;
+        offsetY = -15;
+    } else if (element.getType() === 'circle') {
+        const center = {x: coordinate[0][0], y: coordinate[0][1]};
+        const radiusPoint = {x: coordinate[1][0], y: coordinate[1][1]};
+        const at = ToolsFunction.radianToCoordinate(center, radiusPoint, -Math.PI + 1);
+        const rx = at.x - center.x, ry = at.y - center.y;
+        const len = Math.hypot(rx, ry) || 1;
+        x = at.x + rx / len * (12 / transform.scale);
+        y = at.y + ry / len * (12 / transform.scale);
+        centered = true;
+    } else {
+        const ax = coordinate[0][0], ay = coordinate[0][1];
+        const bx = coordinate[1][0], by = coordinate[1][1];
+        const dx = bx - ax, dy = by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        x = (ax + bx) / 2;
+        y = (ay + by) / 2;
+        // 屏幕 y 轴向下，(dy, -dx) 是正方向的视觉左手侧
+        x += dy / len * (14 / transform.scale);
+        y -= dx / len * (14 / transform.scale);
+        centered = true;
+    }
     const color = element.getColor();
     const backgroundColor = autoBackgroundColor(color);
     // 标签按**屏幕坐标**画、字号固定 20px（先退回 CSS 像素坐标系）：
@@ -2024,8 +2282,10 @@ function drawLabel(element) {
     // 比例与 drawContent 用同一份（canvasRatio），否则标签会与图形错位
     ct.save();
     ct.setTransform(canvasRatio, 0, 0, canvasRatio, 0, 0);
-    const px = transform.x + x * transform.scale + (isPoint ? -20 : 14);
-    const py = transform.y + y * transform.scale + (isPoint ? -15 : 6);
+    ct.textAlign = centered ? 'center' : 'left';
+    ct.textBaseline = centered ? 'middle' : 'alphabetic';
+    const px = transform.x + x * transform.scale + offsetX;
+    const py = transform.y + y * transform.scale + offsetY;
     const name = String(element.getName() || '');
     // m^n / m_n：主体（可多字符）按 20px 画，上 / 下标按 14px 贴在主体右上角 / 右下角。
     // 没有 ^ / _ 时整串照旧画；符号本身不写进画布
@@ -2036,10 +2296,14 @@ function drawLabel(element) {
     } else {
         const [, base, mark, script] = scripted;
         ct.font = '20px serif';
-        drawStrokedText(ct, base, px, py, color, backgroundColor, 3);
         const baseWidth = ct.measureText(base).width;
+        drawStrokedText(ct, base, px, py, color, backgroundColor, 3);
         ct.font = '14px serif';
-        drawStrokedText(ct, script, px + baseWidth + 1,
+        const scriptWidth = ct.measureText(script).width;
+        const scriptX = centered
+            ? px + baseWidth / 2 + scriptWidth / 2 + 1
+            : px + baseWidth + 1;
+        drawStrokedText(ct, script, scriptX,
             py + (mark === '^' ? -8 : 6), color, backgroundColor, 2);
     }
     ct.restore();
@@ -2109,6 +2373,10 @@ function isMarkedLineElement(id) {
     const activeGroup = typeof window.boardActiveResult === 'function' ? window.boardActiveResult() : null;
     for (const [key, value] of Object.entries(geometryElementLists)) {
         if (!MARKED_LINE_KEY.test(key)) continue;
+        // 制题器 / 求解器退出探索显示标记模式后，explore 名单还在，但已经不是当前画布上的目标：
+        // 延长段按普通两点直线 / 射线画成半透明（游玩页的 explore 仍是关卡目标，照旧实色）
+        if (key === 'explore' && typeof window.boardExploreMarkSolid === 'function'
+          && !window.boardExploreMarkSolid()) continue;
         if (activeGroup !== null) {
             const resultKey = /^result(?:Shown)?(\d*)$/.exec(key);
             if (resultKey && (resultKey[1] ? Number(resultKey[1]) : 1) !== activeGroup) continue;

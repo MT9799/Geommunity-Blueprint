@@ -55,7 +55,7 @@ class MoveTool {
         // 点 / 线 / 圆放在一起比距离：光标压着哪个就拖哪个
         //（原来点是「半径内有就先选」，于是光标明明压在线上，附近随便一个点也会把它抢走 ——
         // 与 near 的距离优先口径统一）
-        const [pickedId] = geometryManager.near([x, y], ["point", "line", "circle"]);
+        const [pickedId] = geometryManager.near([x, y], ["point", "line", "circle", "measurement"]);
         if (!pickedId) {
             // 点在空白处：清空选中栏（多选也一起清掉）
             if (!multi) geometryManager.deleteTool(this.toolName);
@@ -206,6 +206,8 @@ class MoveTool {
         // 一个都动不了（构造出来的交点、被约束住的点、牵着别的图形的图形）时照旧拖画布
         const movingPoints = new Map();
         choices.forEach(item => {
+            // 测量对象只供选中 / 改样式，拖动不改变它的定义图形
+            if (item.getType() === "measurement") return;
             if (item.getType() === "point") {
                 movingPoints.set(item.getId(), item);
             }else{
@@ -234,6 +236,104 @@ class MoveTool {
      */
     clear() {
         geometryManager.deleteTool(this.toolName);
+    }
+}
+
+/**
+ * 测量工具：长度 / 角度 / 面积
+ * 选中的图形交给 Measurement 对象保存，数值与图形由 canvas.js 的独立 pass 绘制
+ */
+class MetricTool {
+    constructor() {
+        this.toolName = 'metric';
+        this.selected = [];
+    }
+
+    toolEvent(type, oriX, oriY) {
+        if (type !== 'click') return;
+        const x = (oriX - transform.x) / transform.scale;
+        const y = (oriY - transform.y) / transform.scale;
+        this.handleClick(x, y);
+    }
+
+    handleClick(x, y) {
+        const kind = subTool || 'metricLength';
+        if (kind === 'metricRelation') return;   // 关系判断留到下一轮
+        const isArea = kind === 'metricArea';
+        const first = this.selected[0];
+        let type = first ? (first.getType() === 'line' ? 'line' : 'point') : null;
+        let ids;
+        if (type) {
+            ids = geometryManager.near([x, y], [type]);
+        } else {
+            // 点优先：光标压在点上就先选点，压不到点才考虑线（面积只选点）。
+            // 否则线上点点在线上时会先命中那条线
+            ids = geometryManager.near([x, y], ['point']);
+            type = 'point';
+            if (!ids.length && !isArea) {
+                ids = geometryManager.near([x, y], ['line']);
+                type = 'line';
+            }
+        }
+        if (!ids.length) return;
+        const id = ids[0];
+        // 面积：再点一次第一个点就闭合
+        if (isArea && this.selected.length >= 3 && this.selected[0].getId() === id) {
+            this.create(kind);
+            return;
+        }
+        if (this.selected.some(item => item.getId() === id)) return;   // 同一个图形不重复选
+        this.addSelection(geometryManager.get(id));
+        this.checkDone(kind);
+        drawContent();
+    }
+
+    /** 加进选中栏：与其他工具一样走 manager 的 choice，画布上才有选中高亮 过程函数 */
+    addSelection(item) {
+        if (!item) return;
+        this.selected.push(item);
+        const used = Object.keys(geometryManager.choice?.[this.toolName] || {});
+        const key = ['choice', 'choice2', 'choice3', 'choice4', 'choice5']
+            .find(name => !used.includes(name)) || `choice${used.length + 1}`;
+        geometryManager.addToolObject(this.toolName, key, 'quote', item.getId());
+    }
+
+    checkDone(kind) {
+        const first = this.selected[0];
+        if (!first) return;
+        const limit = kind === 'metricLength' ? (first.getType() === 'line' ? 1 : 2)
+            : kind === 'metricAngle' ? (first.getType() === 'line' ? 2 : 3) : Infinity;
+        if (this.selected.length >= limit) this.create(kind);
+    }
+
+    create(kind) {
+        const metricType = kind === 'metricLength' ? 'l' : kind === 'metricAngle' ? 'd' : 'a';
+        const id = geometryManager.getId('measurement');
+        const item = new Measurement(id, metricType, this.selected.slice());
+        const preset = typeof geometryStyle !== 'undefined' && geometryStyle.metric;
+        if (preset) {
+            if (preset.color) item.modifyColor(preset.color);
+            if (preset.width) item.modifyWidth(preset.width);
+            if (typeof preset.showName === 'boolean') item.modifyShowName(preset.showName);
+            // 预设里的字号 / 位数 / 透明度 / 角弧半径也要带过来
+            if (typeof preset.fontSize === 'number') item.modifyFontSize(preset.fontSize);
+            if (typeof preset.decimals === 'number') item.modifyDecimals(preset.decimals);
+            if (typeof preset.fillOpacity === 'number') item.modifyFillOpacity(preset.fillOpacity);
+            if (typeof preset.angleRadiusLevel === 'number') item.modifyAngleRadiusLevel(preset.angleRadiusLevel);
+        }
+        geometryManager.addObject(item);
+        this.selected = [];
+        // 清掉选中高亮：测量对象已经生成，原来的点 / 线不该继续发光
+        geometryManager.deleteTool(this.toolName);
+        // 面积那条路径是「点回首点 → 直接 create 后 return」，这里必须自己重绘，
+        // 否则画布停在旧画面，看着像「点完没反应」
+        if (typeof drawContent === 'function') drawContent();
+        window.dispatchEvent(new CustomEvent('storage', {detail: {type: 'metric'}}));
+    }
+
+    clear() {
+        this.selected = [];
+        if (typeof geometryManager !== 'undefined') geometryManager.deleteTool(this.toolName);
     }
 }
 
@@ -295,7 +395,7 @@ class EraserTool {
             });
             window.dispatchEvent(event);
         }else{
-            const [id] = geometryManager.near([x, y], ["point", 'line', 'circle']);
+            const [id] = geometryManager.near([x, y], ["point", 'line', 'circle', 'measurement']);
             if (!id) return;
             // 关卡自带的图形是题目的一部分，游玩时不允许擦掉
             if (typeof isProtectedElement === 'function' && isProtectedElement(id)) {

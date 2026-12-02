@@ -653,6 +653,31 @@ textarea {
     gap: 6px;
     min-height: 26px;
 }
+/* 测量对象菜单里「标题 + 控件」的行（粗细 / 弧半径 / 字号 / 位数 / 透明度） */
+.selection-context-metric-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+}
+.selection-context-metric-row .style-width-bar {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+}
+/* 角度「大小」里的档位条：标题独占一行，条铺满整行，免得右侧几挡顶出浮窗 */
+.selection-context-metric-row-stacked {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 4px;
+}
+.selection-context-metric-row-stacked .selection-context-switch-label {
+    flex: 0 0 100%;
+}
+.selection-context-metric-row-stacked .style-width-bar {
+    flex: 0 0 100%;
+    width: 100%;
+}
 .selection-context-switch-label {
     flex: 1;
     min-width: 48px;
@@ -770,6 +795,12 @@ textarea {
     .selection-context-switch-row {
     min-width: 0;
 }
+/* 测量对象的选项一行里还要放数字框 / 滑条，不跟着两列网格挤 */
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 .selection-context-menu[data-mode='mobile'].has-sub .selection-context-width-row .style-width-bar {
     width: 100%;
 }
@@ -822,6 +853,30 @@ textarea {
 .style-popup-row-pair {
     gap: 4px;
     flex-wrap: nowrap;
+}
+
+/* 测量对象样式里的窄数字输入框：与 app 其它输入框同一套观感 */
+.style-popup .style-inline-number,
+.style-inline-holder .style-inline-number,
+.selection-context-menu .style-inline-number {
+    width: 54px;
+    padding: 3px 6px;
+    font: inherit;
+    font-size: 13px;
+    color: inherit;
+    background: #fff;
+    border: 1px solid rgb(200, 200, 205);
+    border-radius: 6px;
+}
+
+/* 面积填充透明度的滑动条 */
+.style-popup .style-metric-slider,
+.style-inline-holder .style-metric-slider,
+.selection-context-menu .style-metric-slider {
+    flex: 1;
+    min-width: 90px;
+    margin: 0;
+    accent-color: rgb(0, 128, 0);
 }
 
 .style-popup-color {
@@ -939,6 +994,14 @@ textarea {
     border-radius: 50%;
     background-color: #191919;
     opacity: 0.35;
+}
+
+/* 角弧半径档位条：档位值直接是 1..5，圆点按档位递增，不再套用粗细条 22px 的上限 */
+.style-level-bar .style-width-seg::before {
+    max-width: none;
+    max-height: none;
+    width: calc(4px + 3px * var(--seg-width, 1));
+    height: calc(4px + 3px * var(--seg-width, 1));
 }
 
 .style-width-seg:hover {

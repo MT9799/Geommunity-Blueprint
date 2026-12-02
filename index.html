@@ -134,6 +134,9 @@
         .rec-main-body { padding: 12px 18px 20px; overflow: auto; scrollbar-gutter: stable; }
         .rec-note { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
         .rec-group-title { margin: 14px 0 8px; font-size: 14px; }
+        .rec-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+        .rec-stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; }
+        .rec-stat strong { white-space: nowrap; }
         .rec-sub-title { margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
         .rec-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
         .rec-row.select { border-color: var(--blue); }
@@ -267,6 +270,7 @@
     </style>
     <!-- 词典先就位：跨文档过渡的 pagereveal 要在页面首次渲染前挂上 vt-reveal -->
     <script src="./src/static/js/i18n.js"></script>
+    <script src="./src/static/js/stats.js"></script>
 </head>
 <body>
     <div class="page">
@@ -309,7 +313,7 @@
                 <li><a href="https://www.euclidea.xyz/" target="_blank" rel="noreferrer" data-i18n="index.euclidea">Euclidea 官网</a></li>
                 <li><a href="https://www.geogebra.org/" target="_blank" rel="noreferrer" data-i18n="index.ggb">GeoGebra 官网</a></li>
                 <li class="footer-readme-item"><button type="button" class="footer-readme" data-readme-button data-i18n="index.sourceLink">项目说明</button></li>
-                <li class="footer-clear-item"><button type="button" class="footer-readme" data-clear-cache-button data-i18n="index.clearCache">清除缓存</button></li>
+                <li class="footer-clear-item"><button type="button" class="footer-readme" data-clear-cache-button data-i18n="index.statsTitle">统计数据</button></li>
             </ul>
             <p class="footer-note" data-i18n="index.footer">Geommunity Blueprint · GitHub Page</p>
         </footer>

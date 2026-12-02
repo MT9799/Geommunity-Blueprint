@@ -88,6 +88,7 @@ const tools = {
     move: new MoveTool(),
     eraser: new EraserTool(),
     styleBrush: new StyleBrushTool(),
+    metric: new MetricTool(),
     point: new PointTool(),
     line: new LineTool(),
     ray: new RayTool(),
@@ -902,6 +903,12 @@ const infDict = {
     "explore-mode": {title: "探索模式", context: "显示所求几何对象，方便研究"},
     "design-mode": {title: "设计模式", context: "切换到几何设计模式"},
     "explore": {title: "探索", context: "切换到探索视图，查看目标对象"},
+    "metric": {title: "测量工具", context: "长度 / 角度 / 面积 / 关系判断"},
+    "metricLength": {title: "长度", context: "选择两个点或一条线，标出长度"},
+    "metricAngle": {title: "角度", context: "选择三个点或两条线，标出角度"},
+    "metricArea": {title: "面积", context: "依次选择多个点，最后再点第一个点闭合，标出面积"},
+    "metricRelation": {title: "关系判断", context: "选两个图形，查看它们的关系"},
+    "metricStyle": {title: "配置测量样式", context: "设置新测量对象的颜色 / 粗细 / 标签"},
     "mark-initial": {title: "标记给定", context: "点击对象标记为给定的条件（黑色）"},
     "mark-given": {title: "给定", context: "点击对象标记为给定的条件（黑色）"},
     "mark-named": {title: "带标签给定", context: "点击对象标记为带标签的给定（黑色 + 标签），会弹出命名框"},
@@ -1091,6 +1098,9 @@ function dataLoad() {
 
         drawContent();
     }
+
+    // 制题器 / 求解器：会话里恢复的标记表若带测量对象，清掉再上色
+    if (typeof window.stripMeasurementMarks === 'function') window.stripMeasurementMarks();
 
     // 构造记录
     const constructRecordJSON = sessionStorage.getItem('constructRecord');

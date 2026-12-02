@@ -1,0 +1,17 @@
+# 5 points on circle 1 polar line
+A=[11.0879820142,69.5518871803]
+B=[255.075648054,-40.3305458336]
+c1=Circle[A,B]
+C=Linepoint[c1,-1.5767239109270774]
+D=Linepoint[c1,-2.586100421546058]
+E=Linepoint[c1,2.559195005113417]
+F=Linepoint[c1,1.1629875754012815]
+G=[569.8796929713,263.9800309198]
+s1=PolarLine[G,c1]
+
+initial=F,E,D,C,B
+named=G.P
+movepoints=A
+hidden=
+result=s1
+explore=s1

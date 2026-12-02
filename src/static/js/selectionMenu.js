@@ -24,7 +24,8 @@
         properties: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
         back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     };
-    const SWATCHES = ['#ff0000', '#191919', '#808080', '#277f96', '#ffd200', '#8e44ad'];
+    // 第一格在 buildColor 里按当前对象自身样式色动态生成，这里只放后面五个固定色
+    const SWATCHES = ['#ff9900', '#00cc00', '#00ccff', '#9966ff', '#c0c0c0'];
     const DESKTOP_ITEMS = [
         {key: 'color', icon: 'color', label: 'board.styleColor', sub: 'color'},
         {key: 'size', icon: 'size', label: 'board.styleSize', sub: 'size'},
@@ -77,6 +78,20 @@
     const isSegment = item => item.getType?.() === 'line'
         && item.getDrawType?.() === 'lineSegment';
 
+    /** 右键 / 长按的那个对象是不是测量对象（混选时以当前对象为准） */
+    const currentElement = () => currentId && geometryManager.get(currentId);
+    const isMeasurementMenu = () => {
+        const element = currentElement();
+        if (element) return element.getType?.() === 'measurement';
+        const list = targetsOf();
+        return list.length > 0 && list.every(item => item.getType?.() === 'measurement');
+    };
+    /** l 长度 / d 角度 / a 面积 */
+    const metricTypeOf = () => {
+        const element = currentElement();
+        return element && element.getType?.() === 'measurement' ? element.getMetricType?.() : null;
+    };
+
     /**
      * 某个样式项能不能作用到这个对象 过程函数
      * 菜单按「选中里存在适用对象就显示」（最大化覆盖），应用时只改适用的那些对象：
@@ -112,6 +127,12 @@
             visible: element.getVisible(),
             dashed: element.getDashed(),
             mark: typeof element.getMark === 'function' ? element.getMark() : 0,
+            // 测量对象专属样式：菜单里要用字号 / 位数 / 透明度 / 弧半径
+            fontSize: typeof element.getFontSize === 'function' ? element.getFontSize() : 15,
+            decimals: typeof element.getDecimals === 'function' ? element.getDecimals() : 2,
+            fillOpacity: typeof element.getFillOpacity === 'function' ? element.getFillOpacity() : 0.1,
+            angleRadiusLevel: typeof element.getAngleRadiusLevel === 'function'
+                ? element.getAngleRadiusLevel() : 3,
         };
     };
 
@@ -127,6 +148,19 @@
             if (patch.dashed !== undefined && supportsStyle(item, 'dashed')) item.modifyDashed(patch.dashed);
             if (patch.mark !== undefined && supportsStyle(item, 'mark')
                 && typeof item.modifyMark === 'function') item.modifyMark(patch.mark);
+            // 测量对象专属：方法不存在时自动跳过，混选也不会误伤点线圆
+            if (patch.fontSize !== undefined && typeof item.modifyFontSize === 'function') {
+                item.modifyFontSize(patch.fontSize);
+            }
+            if (patch.decimals !== undefined && typeof item.modifyDecimals === 'function') {
+                item.modifyDecimals(patch.decimals);
+            }
+            if (patch.fillOpacity !== undefined && typeof item.modifyFillOpacity === 'function') {
+                item.modifyFillOpacity(patch.fillOpacity);
+            }
+            if (patch.angleRadiusLevel !== undefined && typeof item.modifyAngleRadiusLevel === 'function') {
+                item.modifyAngleRadiusLevel(patch.angleRadiusLevel);
+            }
         });
         if (typeof refreshToolFloating === 'function') refreshToolFloating();
         if (typeof drawContent === 'function') drawContent();
@@ -262,9 +296,13 @@
         body.className = 'selection-context-sub';
         menu.appendChild(body);
         if (kind === 'color') buildColor(body);
-        else if (kind === 'size') buildSize(body, 'size');
-        else if (kind === 'style') buildStyle(body);
-        else buildSwitches(body, 'switches');
+        else if (kind === 'size') {
+            // 角度的「大小」再拆成粗细与弧半径两条，其余测量类型仍只有粗细
+            if (metricTypeOf() === 'd') buildMetricSize(body, kind);
+            else buildSize(body, kind);
+        } else if (kind === 'style') buildStyle(body);
+        else if (isMeasurementMenu()) buildMetricOptions(body, kind);
+        else buildSwitches(body, kind);
         layout();
     };
 
@@ -274,13 +312,15 @@
         const row = document.createElement('div');
         row.className = 'selection-context-swatches';
         const style = styleOf();
-        SWATCHES.forEach(color => {
+        // 第一格始终是当前对象自身的样式色（styleOf 已优先取 ownStyleOfElement，不吃标记显示色）
+        const currentColor = style && style.color ? style.color : '#191919';
+        [currentColor, ...SWATCHES].forEach((color, index) => {
             const swatch = document.createElement('button');
             swatch.type = 'button';
             swatch.className = 'selection-context-swatch';
             swatch.style.backgroundColor = color;
-            swatch.title = color;
-            if (style && String(style.color).toLowerCase() === color) swatch.classList.add('active');
+            swatch.title = index === 0 ? text('board.contextCurrentColor', '当前样式色') : color;
+            if (index === 0) swatch.classList.add('active');
             swatch.addEventListener('click', () => { apply({color}); close(); });
             row.appendChild(swatch);
         });
@@ -315,6 +355,84 @@
         body.appendChild(row);
     };
 
+    /** 测量对象菜单的一行：左边标题，右边控件；stacked 时标题独占一行 */
+    const metricRow = (body, label, stacked = false) => {
+        const row = document.createElement('div');
+        row.className = `selection-context-metric-row${stacked ? ' selection-context-metric-row-stacked' : ''}`;
+        const labelNode = document.createElement('span');
+        labelNode.className = 'selection-context-switch-label';
+        labelNode.textContent = label;
+        row.appendChild(labelNode);
+        body.appendChild(row);
+        return row;
+    };
+
+    /** 角度的「大小」：粗细 + 弧半径两条档位条 */
+    const buildMetricSize = (body, kind) => {
+        const style = styleOf();
+        if (typeof addWidthBar === 'function') {
+            const row = metricRow(body, text('board.styleWidth', '粗细'), true);
+            addWidthBar(row, style ? style.width : 1, false, value => {
+                apply({width: value});
+                renderSub(kind);
+            });
+        }
+        if (typeof addLevelBar === 'function') {
+            const row = metricRow(body, text('board.styleMetricRadius', '弧半径'), true);
+            addLevelBar(row, style ? style.angleRadiusLevel : 3, 5, value => {
+                apply({angleRadiusLevel: value});
+                renderSub(kind);
+            });
+        }
+    };
+
+    /** 开关行（通用「选项」与测量对象「选项」共用） */
+    const addSwitchRow = (body, labelKey, active, onToggle) => {
+        const row = document.createElement('div');
+        row.className = 'selection-context-switch-row';
+        const label = document.createElement('span');
+        label.className = 'selection-context-switch-label';
+        label.textContent = text(labelKey, labelKey);
+        row.appendChild(label);
+        row.appendChild(createStyleSwitch(active, label.textContent, '', onToggle));
+        body.appendChild(row);
+    };
+
+    /** 测量对象的「选项」：标签 / 字号 / 位数，面积再加透明度 */
+    const buildMetricOptions = (body, kind) => {
+        const style = styleOf();
+        addSwitchRow(body, 'board.styleLabel', !!(style && style.showName),
+            () => { apply({showName: !(style && style.showName)}); renderSub(kind); });
+        if (typeof createInlineNumber === 'function') {
+            const fontSizeRow = metricRow(body, text('board.styleMetricFontSize', '字号'));
+            fontSizeRow.appendChild(createInlineNumber(style ? style.fontSize : 15, 6, 72, value => {
+                apply({fontSize: value});
+                renderSub(kind);
+            }));
+            const decimalsRow = metricRow(body, text('board.styleMetricDecimals', '位数'));
+            decimalsRow.appendChild(createInlineNumber(style ? style.decimals : 2, 0, 15, value => {
+                apply({decimals: value});
+                renderSub(kind);
+            }));
+        }
+        if (metricTypeOf() === 'a') {
+            const row = metricRow(body, text('board.styleMetricOpacity', '透明度'));
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = 0;
+            slider.max = 100;
+            slider.value = Math.round((style ? style.fillOpacity : 0.1) * 100);
+            slider.className = 'style-metric-slider';
+            // 拖动中只预览，松开才记一步快照（与元素一览里的透明度滑条一致）
+            slider.addEventListener('input', () => apply({fillOpacity: Number(slider.value) / 100}, true));
+            slider.addEventListener('change', () => {
+                apply({fillOpacity: Number(slider.value) / 100});
+                renderSub(kind);
+            });
+            row.appendChild(slider);
+        }
+    };
+
     const buildSwitches = (body, kind) => {
         const style = styleOf();
         const list = targetsOf();
@@ -325,24 +443,14 @@
         const markOf = () => styleOf(item => supportsStyle(item, 'mark'));
         const hasDashed = list.some(item => supportsStyle(item, 'dashed'));
         const hasSegments = list.some(item => supportsStyle(item, 'mark'));
-        const addSwitch = (labelKey, active, onToggle) => {
-            const row = document.createElement('div');
-            row.className = 'selection-context-switch-row';
-            const label = document.createElement('span');
-            label.className = 'selection-context-switch-label';
-            label.textContent = text(labelKey, labelKey);
-            row.appendChild(label);
-            row.appendChild(createStyleSwitch(active, label.textContent, '', onToggle));
-            body.appendChild(row);
-        };
-        addSwitch('board.styleLabel', !!(style && style.showName),
+        addSwitchRow(body, 'board.styleLabel', !!(style && style.showName),
             () => { apply({showName: !(style && style.showName)}); renderSub(kind); });
         if (hasDashed) {
             const dashedStyle = dashedOf();
-            addSwitch('board.styleDashed', !!(dashedStyle && dashedStyle.dashed),
+            addSwitchRow(body, 'board.styleDashed', !!(dashedStyle && dashedStyle.dashed),
                 () => { apply({dashed: !(dashedStyle && dashedStyle.dashed)}); renderSub(kind); });
         }
-        addSwitch('board.styleHide', !!(style && !style.visible),
+        addSwitchRow(body, 'board.styleHide', !!(style && !style.visible),
             // 开关的「开」表示已隐藏：点一下要把 visible 取反，写成当前值等于没改
             () => { apply({visible: !(style && style.visible)}); close(); });
         if (hasSegments && typeof createMarkSelect === 'function') {
@@ -369,11 +477,18 @@
         body.appendChild(color);
         const size = document.createElement('div');
         size.className = 'selection-context-size-block';
-        buildSize(size, 'style');
+        if (metricTypeOf() === 'd') buildMetricSize(size, 'style');
+        else buildSize(size, 'style');
         body.appendChild(size);
         const switches = document.createElement('div');
         switches.className = 'selection-context-switch-block';
-        buildSwitches(switches, 'style');
+        if (isMeasurementMenu()) {
+            // 测量对象的「选项」换成标签 / 字号 / 位数（面积再加透明度），不再有虚线 / 隐藏 / 记号
+            switches.classList.add('selection-context-metric-options');
+            buildMetricOptions(switches, 'style');
+        } else {
+            buildSwitches(switches, 'style');
+        }
         body.appendChild(switches);
     };
 
@@ -433,7 +548,7 @@
         const rect = canvas.getBoundingClientRect();
         const x = (clientX - rect.left - transform.x) / transform.scale;
         const y = (clientY - rect.top - transform.y) / transform.scale;
-        return geometryManager.near([x, y], ['point', 'line', 'circle'])[0] || null;
+        return geometryManager.near([x, y], ['point', 'line', 'circle', 'measurement'])[0] || null;
     };
 
     const selectOnly = id => {

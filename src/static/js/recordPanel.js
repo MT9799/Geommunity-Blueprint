@@ -317,6 +317,9 @@
             undolist: undolist,
             // 样式表要看「哪些是玩家画的」才能决定要不要写显隐，所以把名单一起给它
             styles: options.styles !== undefined ? options.styles : stylesOfCanvas(Array.isArray(undolist) ? undolist : null),
+            // 测量对象不进 gmt，随记录的 metrics= 行单独存
+            metrics: options.metrics !== undefined ? options.metrics
+                : (typeof global.metricTextOfCanvas === 'function' ? global.metricTextOfCanvas() : ''),
             thumbnail: isPlay ? thumbnailOf() : null,
         };
     }
@@ -556,6 +559,10 @@
             global.loadStorageSnapshot({elements: dict.geometryElement, lists: dict.geometryElementLists || {}});
         }else{
             return false;
+        }
+        // 测量对象不进 gmt，单独从记录的 metrics= 行还原
+        if (dict.metrics && typeof global.applyMetricText === 'function') {
+            global.applyMetricText(dict.metrics);
         }
         // 预绘制部分对不上：以记录为准当这一关（关卡名单 / 所求分组都换成记录里的）
         if (adoptAsLevel) adoptRecordAsLevel(recordGmt, recordUndolist);

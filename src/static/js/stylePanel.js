@@ -364,7 +364,7 @@ function openStylePopup(options) {
                 style.showName ? styleText('board.styleShowLabel', '显示标签') : styleText('board.styleHideLabel', '不显示标签'),
                 () => { apply({showName: !style.showName}); draw(); }));
         }
-        if (!isPoint) {
+        if (!isPoint && !options.hideDashed) {
             const dashed = style.dashed === true;
             appendStyleControl(labelRow, dashedTip, createStyleSwitch(dashed, dashedTip,
                 dashed ? styleText('board.styleDashedOnTip', '虚线，点一下变回实线') : styleText('board.styleDashedOffTip', '实线，点一下变虚线'),
@@ -378,6 +378,8 @@ function openStylePopup(options) {
             hideRow.appendChild(createStyleSwitch(hidden, styleText('board.styleHideObject', '隐藏对象'),
                 hidden ? styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示') : styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象'),
                 () => { apply({visible: hidden ? true : false}); draw(); }));
+            // 测量对象等需要额外行的类型：把弹层、addRow、apply、draw 交回去自行追加
+            if (typeof options.extraRows === 'function') options.extraRows(popup, addRow, apply, draw);
             // 线段记号的下拉放在「隐藏」开关右边
             if (options.showMark) {
                 appendStyleControl(hideRow, styleText('board.styleMark', '记号'), createMarkSelect(style.mark || 0,
@@ -484,6 +486,49 @@ function openObjectStylePopup(anchor) {
     // 选中的全是线段时才给「记号」（直线 / 射线 / 圆没有中央记号）
     const allSegments = !isGrid && targetsOf().every(item => item.getType?.() === 'line'
         && item.getDrawType?.() === 'lineSegment');
+    // 选中的全是测量对象时：隐藏虚线开关（它的线型固定为细虚线），
+    // 并追加字号 / 位数 / 透明度或角弧半径这几个专属调节项
+    const allMetrics = !isGrid && targetsOf().every(item => item.getType?.() === 'measurement');
+    // 测量对象走专用弹层：行布局与通用样式弹层不同（标签+隐藏同行、字号+位数同行、
+    // 角弧半径是档位条、面积有透明度滑条），也不该出现虚线开关
+    if (allMetrics) {
+        objectStyleRedraw = openMetricStylePopup(button, {
+            key: 'object',
+            get: () => {
+                const target = targetsOf()[0];
+                const own = ownStyleOfElement(target);
+                return {
+                    color: own ? own.color : target.getColor(),
+                    width: target.getWidth(),
+                    fontSize: target.getFontSize(),
+                    decimals: target.getDecimals(),
+                    fillOpacity: target.getFillOpacity?.(),
+                    angleRadiusLevel: target.getAngleRadiusLevel?.(),
+                    showName: own ? own.showName : target.getShowName(),
+                    visible: target.getVisible(),
+                    metricType: target.getMetricType(),
+                };
+            },
+            apply: (patch, live) => {
+                targetsOf().forEach(item => {
+                    if (patch.color !== undefined) item.modifyColor(patch.color);
+                    if (patch.width !== undefined) item.modifyWidth(patch.width);
+                    if (patch.fontSize !== undefined) item.modifyFontSize(patch.fontSize);
+                    if (patch.decimals !== undefined) item.modifyDecimals(patch.decimals);
+                    if (patch.fillOpacity !== undefined) item.modifyFillOpacity(patch.fillOpacity);
+                    if (patch.angleRadiusLevel !== undefined) item.modifyAngleRadiusLevel(patch.angleRadiusLevel);
+                    if (patch.showName !== undefined) item.modifyShowName(patch.showName);
+                    if (patch.visible !== undefined) setElementVisible(item, patch.visible);
+                });
+                refreshToolFloating();
+                drawContent();
+                if (!live) notifyStorageChange('style');
+            },
+            showHide: true,
+        });
+        objectStyleSelectionKey = currentSelectionKey();
+        return;
+    }
     objectStyleRedraw = openStylePopup({
         anchor: button,
         key: 'object',
@@ -514,6 +559,14 @@ function openObjectStylePopup(anchor) {
                 if (!isGrid && patch.mark !== undefined) item.modifyMark(patch.mark);
                 if (!isGrid && patch.showName !== undefined) item.modifyShowName(patch.showName);
                 if (!isGrid && patch.visible !== undefined) setElementVisible(item, patch.visible);
+                if (patch.fontSize !== undefined && typeof item.modifyFontSize === 'function') item.modifyFontSize(patch.fontSize);
+                if (patch.decimals !== undefined && typeof item.modifyDecimals === 'function') item.modifyDecimals(patch.decimals);
+                if (patch.fillOpacityPercent !== undefined && typeof item.modifyFillOpacity === 'function') {
+                    item.modifyFillOpacity(patch.fillOpacityPercent / 100);
+                }
+                if (patch.angleRadiusLevel !== undefined && typeof item.modifyAngleRadiusLevel === 'function') {
+                    item.modifyAngleRadiusLevel(patch.angleRadiusLevel);
+                }
             });
             // 网格样式只认 gmt 里的 #gridstyle= 那一行（记录里不写 styles）：改完追平它。
             // 改色时把选中的颜色直接传过去 —— 回头读对象的颜色会读成标记显示色（见 syncGridStyle）
@@ -565,6 +618,247 @@ function setElementVisible(element, visible) {
  * @param {boolean} [readOnly] 只读展示（游玩界面用）：只显示色块与文字，不能改
  * @returns {Function} 重画一次
  */
+/**
+ * 测量对象的专用样式控件：颜色 / 粗细 / 字号 / 小数位 / 透明度或角度半径 / 标签 / 隐藏
+ * 图形画在最底、数字画在最顶，样式字段存在 Measurement 对象自身（见 geometry.js）
+ */
+/** app 风格的窄数字输入框 过程函数 */
+function createInlineNumber(value, min, max, onCommit) {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = min;
+    input.max = max;
+    input.step = 1;
+    input.value = value;
+    input.className = 'style-inline-number';
+    input.addEventListener('change', () => onCommit(Number(input.value)));
+    return input;
+}
+
+/** 1..max 的档位选择条（角弧半径与粗细同一观感） 过程函数 */
+function addLevelBar(row, current, max, onPick) {
+    const bar = document.createElement('div');
+    // style-level-bar：档位值就是 1..max，圆点大小按它递增（不吃粗细条那套上限）
+    bar.className = 'style-width-bar style-level-bar';
+    for (let level = 1; level <= max; level++) {
+        const seg = document.createElement('button');
+        seg.type = 'button';
+        seg.className = 'style-width-seg';
+        seg.style.setProperty('--seg-width', level);
+        seg.title = String(level);
+        if (Math.round(current) === level) seg.classList.add('active');
+        seg.addEventListener('click', () => onPick(level));
+        bar.appendChild(seg);
+    }
+    row.appendChild(bar);
+    return bar;
+}
+
+/**
+ * 测量对象的样式行（元素一览内嵌 / 移动工具弹层共用） 过程函数
+ * 布局：颜色 → 粗细 →（角度）角弧半径 → 标签 + 隐藏同一行 → 字号 + 位数同一行
+ *      →（面积）透明度滑动条
+ * @param {Object} container 容器
+ * @param {Object} style 当前样式值
+ * @param {Object} handlers 各项改动回调
+ * @param {Object} [options] {showHide}
+ */
+function buildMetricStyleRows(container, style, handlers, options = {}) {
+    const addRow = (title, pair) => {
+        const row = document.createElement('div');
+        row.className = pair ? 'style-popup-row style-popup-row-pair' : 'style-popup-row';
+        const label = document.createElement('span');
+        label.className = 'style-popup-title';
+        label.textContent = title;
+        row.appendChild(label);
+        container.appendChild(row);
+        return row;
+    };
+    const showRadius = style.metricType === 'd' || style.metricType === 'all';
+    const showOpacity = style.metricType === 'a' || style.metricType === 'all';
+
+    // 颜色
+    const colorRow = addRow(styleText('board.styleColor', '颜色'));
+    const colorButton = document.createElement('button');
+    colorButton.type = 'button';
+    colorButton.className = 'style-popup-color';
+    colorButton.style.backgroundColor = style.color;
+    colorButton.setAttribute('aria-label', styleText('board.stylePickColor', '选择颜色'));
+    colorButton.addEventListener('click', () => handlers.color(colorButton));
+    colorRow.appendChild(colorButton);
+
+    // 粗细
+    addWidthBar(addRow(styleText('board.styleWidth', '粗细')), style.width || 1, false,
+        value => handlers.width(value));
+
+    // 角弧半径：紧跟粗细下面，档位条而不是数字
+    if (showRadius) {
+        addLevelBar(addRow(styleText('board.styleMetricRadius', '角弧半径')), style.angleRadiusLevel || 3, 5,
+            value => handlers.angleRadius(value));
+    }
+
+    // 标签 + 隐藏 同一行
+    const switchRow = addRow(styleText('board.styleLabel', '标签'), true);
+    switchRow.appendChild(createStyleSwitch(!!style.showName,
+        styleText('board.styleShowLabel', '显示标签'),
+        style.showName ? styleText('board.styleShowLabel', '显示标签') : styleText('board.styleHideLabel', '不显示标签'),
+        () => handlers.showName(!style.showName)));
+    if (options.showHide !== false) {
+        const hidden = style.visible === false;
+        appendStyleControl(switchRow, styleText('board.styleHide', '隐藏'),
+            createStyleSwitch(hidden, styleText('board.styleHideObject', '隐藏对象'),
+                hidden ? styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示')
+                    : styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象'),
+                () => handlers.visible(hidden)));
+    }
+
+    // 字号 + 位数 同一行
+    const numberRow = addRow(styleText('board.styleMetricFontSize', '字号'), true);
+    numberRow.appendChild(createInlineNumber(style.fontSize, 6, 72, value => handlers.fontSize(value)));
+    appendStyleControl(numberRow, styleText('board.styleMetricDecimals', '位数'),
+        createInlineNumber(style.decimals, 0, 15, value => handlers.decimals(value)));
+
+    // 面积：透明度滑动条单独一行
+    if (showOpacity) {
+        const opacityRow = addRow(styleText('board.styleMetricOpacity', '透明度'));
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = 0;
+        slider.max = 100;
+        slider.value = Math.round((style.fillOpacity ?? 0.1) * 100);
+        slider.className = 'style-metric-slider';
+        // 拖动中只预览不记快照，松开（change）才记一步，避免大幅调节要连续撤回
+        slider.addEventListener('input', () => handlers.opacity(Number(slider.value) / 100, true));
+        slider.addEventListener('change', () => handlers.opacity(Number(slider.value) / 100, false));
+        opacityRow.appendChild(slider);
+    }
+}
+
+/** 关闭所有样式弹层 过程函数 */
+function closeAllStylePopups() {
+    document.querySelectorAll('.style-popup.open').forEach(node => node.remove());
+}
+
+/**
+ * 测量对象的样式弹层（移动工具的「调整对象样式」/ 预设样式共用） 过程函数
+ * @param {Object} anchor 定位按钮
+ * @param {Object} options {key, get, apply, showHide}
+ * @returns {Function} 重画函数
+ */
+function openMetricStylePopup(anchor, options) {
+    closeAllStylePopups();
+    const popup = document.createElement('div');
+    popup.className = 'board-popup style-popup open';
+    popup.dataset.key = options.key || 'metricObject';
+    popup.addEventListener('click', event => event.stopPropagation());
+    document.body.appendChild(popup);
+    const draw = () => {
+        const style = options.get();
+        popup.innerHTML = '';
+        buildMetricStyleRows(popup, style, {
+            color: (button, live) => {
+                let picked = style.color;
+                const commit = () => { options.apply({color: picked}, false); draw(); };
+                pickStyleColor(style.color,
+                    value => { picked = value; button.style.backgroundColor = value; options.apply({color: value}, true); },
+                    commit);
+            },
+            width: value => { options.apply({width: value}, false); draw(); },
+            angleRadius: value => { options.apply({angleRadiusLevel: value}, false); draw(); },
+            fontSize: value => { options.apply({fontSize: value}, false); draw(); },
+            decimals: value => { options.apply({decimals: value}, false); draw(); },
+            opacity: (value, live) => { options.apply({fillOpacity: value}, live); if (!live) draw(); },
+            showName: value => { options.apply({showName: value}, false); draw(); },
+            visible: value => { options.apply({visible: value}, false); draw(); },
+        }, {showHide: options.showHide !== false});
+    };
+    draw();
+    popup.style.visibility = 'hidden';
+    const rect = anchor.getBoundingClientRect();
+    const box = popup.getBoundingClientRect();
+    popup.style.position = 'fixed';
+    popup.style.left = `${Math.max(8, Math.min(rect.left, Math.max(8, window.innerWidth - box.width - 8)))}px`;
+    const above = rect.top - box.height - 8;
+    popup.style.top = `${above >= 8 ? above : Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - box.height - 8))}px`;
+    popup.style.visibility = 'visible';
+    return draw;
+}
+
+/** 测量工具的预设样式弹层：显示颜色 / 粗细 / 角弧半径 / 字号 / 位数 / 透明度全部选项 过程函数 */
+function openMetricStyleConfig() {
+    if (typeof geometryStyle === 'undefined') return;
+    if (!geometryStyle.metric) {
+        geometryStyle.metric = {
+            color: '#008000', width: 0.5, fontSize: 15, decimals: 2,
+            fillOpacity: 0.1, angleRadiusLevel: 3, showName: true,
+        };
+    }
+    const preset = geometryStyle.metric;
+    const anchor = document.getElementById('button-metric-metricStyle');
+    if (!anchor) return;
+    openMetricStylePopup(anchor, {
+        key: 'metricStyle',
+        // 按当前小项只显示对应选项：长度没有角弧半径 / 透明度，角度没有透明度，面积没有角弧半径
+        get: () => Object.assign({}, preset, {
+            metricType: subTool === 'metricAngle' ? 'd' : subTool === 'metricArea' ? 'a' : 'l',
+            visible: true,
+        }),
+        apply: patch => {
+            Object.assign(preset, patch);
+            // 预设按钮本身就是预览：改完立刻重画画布上的图标
+            if (typeof drawMetricStyle === 'function') drawMetricStyle();
+        },
+        showHide: false,
+    });
+}
+
+function renderMetricStyleControls(container, element, onChange) {
+    const targetId = typeof element.getId === 'function' ? element.getId() : null;
+    const current = () => (targetId && typeof geometryManager !== 'undefined' && geometryManager.get(targetId)) || element;
+    const holder = document.createElement('div');
+    holder.className = 'style-inline-holder';
+    container.appendChild(holder);
+    const done = () => {
+        if (typeof drawContent === 'function') drawContent();
+        if (typeof onChange === 'function') onChange();
+    };
+    const draw = () => {
+        const target = current();
+        holder.innerHTML = '';
+        buildMetricStyleRows(holder, {
+            color: target.getColor(),
+            width: target.getWidth() || 1,
+            fontSize: target.getFontSize(),
+            decimals: target.getDecimals(),
+            fillOpacity: target.getFillOpacity?.(),
+            angleRadiusLevel: target.getAngleRadiusLevel?.(),
+            showName: target.getShowName(),
+            visible: target.getVisible(),
+            metricType: target.getMetricType(),
+        }, {
+            color: (button, live) => {
+                let picked = target.getColor();
+                pickStyleColor(picked,
+                    value => { picked = value; current().modifyColor(value); button.style.backgroundColor = value; },
+                    () => { current().modifyColor(picked); draw(); done(); });
+            },
+            width: value => { current().modifyWidth(value); draw(); done(); },
+            angleRadius: value => { current().modifyAngleRadiusLevel(value); draw(); done(); },
+            fontSize: value => { current().modifyFontSize(value); draw(); done(); },
+            decimals: value => { current().modifyDecimals(value); draw(); done(); },
+            opacity: (value, live) => {
+                current().modifyFillOpacity(value);
+                if (typeof drawContent === 'function') drawContent();
+                // 只有松手这一次才走 onChange（其中会 notifyStorageChange 记快照）
+                if (!live && typeof onChange === 'function') onChange();
+            },
+            showName: value => { current().modifyShowName(value); draw(); done(); },
+            visible: value => { setElementVisible(current(), value); draw(); done(); },
+        }, {showHide: true});
+    };
+    draw();
+}
+
 function renderInlineStyleControls(container, element, onChange, readOnly) {
     // 撤销 / 重做会把图形整批重建（重新解析 gmt 文本），详情面板手里那个旧对象就脱离了画板，
     // 再调它的样式自然看不出变化 —— 所以一律按 id 现取当前对象，不缓存引用
@@ -888,11 +1182,102 @@ function createStyleSample(type, style, options = {}) {
  * @param {string} color 
  * @returns {Object} SVG元素
  */
-function createStyleSampleLabel(text, x, y, color) {
+/**
+ * 测量预设按钮的示例图：按当前预设画出长度 / 角度 / 面积的合体预览
+ * 颜色、粗细、角弧半径、透明度、标签都在这一张图上体现
+ */
+function createMetricStyleSample(kind, style) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const width = style.width || 0.5;
+    const color = style.color || '#008000';
+    const decimals = style.decimals ?? 2;
+    // 只示意小数位数（.2 / .5 / .15），不再写完整数值 —— 位数一大就会顶出图标
+    const sampleText = `.${decimals}${kind === 'd' ? '°' : ''}`;
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.classList.add('svg-icon');
+    const paint = (node, dashed) => {
+        node.setAttribute('stroke', color);
+        node.setAttribute('stroke-width', 4 * width);
+        node.setAttribute('fill', 'none');
+        node.setAttribute('stroke-linecap', 'round');
+        node.setAttribute('stroke-linejoin', 'round');
+        if (dashed) node.setAttribute('stroke-dasharray', '8 6');
+        return node;
+    };
+    if (kind === 'a') {
+        // 不规则四边形（与画布 / 元素一览的面积图标同一形状），四边留出余量
+        const points = '14,81 86,81 72,21 33,37';
+        // 浅灰实底：填充透明度越低越接近灰底，高低对比一眼能看出
+        const backdrop = document.createElementNS(svgNS, 'polygon');
+        backdrop.setAttribute('points', points);
+        backdrop.setAttribute('fill', '#dfe6e9');
+        backdrop.setAttribute('fill-opacity', '0.85');
+        backdrop.setAttribute('stroke', 'none');
+        svg.appendChild(backdrop);
+        const polygon = document.createElementNS(svgNS, 'polygon');
+        polygon.setAttribute('points', points);
+        polygon.setAttribute('fill', color);
+        polygon.setAttribute('fill-opacity', String(style.fillOpacity ?? 0.1));
+        paint(polygon, true);   // 边是虚线
+        svg.appendChild(polygon);
+        if (style.showName !== false) {
+            svg.appendChild(createStyleSampleLabel(sampleText, 38, 65, color, style.fontSize, 20));
+        }
+        // 透明度百分比：拖滑块时这个数字直接变，小图标上也看得出差别
+        const alphaLabel = createStyleSampleLabel(
+            `${Math.round((style.fillOpacity ?? 0.1) * 100)}%`, 16, 22, '#7f8c8d', 14, 14);
+        alphaLabel.setAttribute('font-weight', 'normal');
+        svg.appendChild(alphaLabel);
+    } else if (kind === 'd') {
+        const rays = document.createElementNS(svgNS, 'path');
+        rays.setAttribute('d', 'M 14 80 L 86 80 M 14 80 L 78 22');
+        paint(rays, true);      // 两边是虚线
+        svg.appendChild(rays);
+        const radius = [8, 12, 16, 20, 24][Math.max(1, Math.min(5, style.angleRadiusLevel || 3)) - 1];
+        const arc = document.createElementNS(svgNS, 'path');
+        arc.setAttribute('d', `M ${14 + radius} 80 A ${radius} ${radius} 0 0 0 ${14 + radius * 0.71} ${80 - radius * 0.71}`);
+        paint(arc, false);      // 角弧实线
+        svg.appendChild(arc);
+        if (style.showName !== false) {
+            // 写在角弧外侧（沿角平分线再远一点）
+            const bis = Math.PI / 4;
+            svg.appendChild(createStyleSampleLabel(sampleText,
+                30 + (radius + 12) * Math.cos(bis) - 4,
+                83 - (radius + 12) * Math.sin(bis) + 5, color, style.fontSize, 20));
+        }
+    } else {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', 16);
+        line.setAttribute('y1', 65);
+        line.setAttribute('x2', 84);
+        line.setAttribute('y2', 65);
+        paint(line, true);      // 虚线；长度图标不加两端 | 记号
+        svg.appendChild(line);
+        if (style.showName !== false) {
+            svg.appendChild(createStyleSampleLabel(sampleText, 36, 49, color, style.fontSize, 20));
+        }
+    }
+    return svg;
+}
+
+/** 刷新测量预设按钮的图标（随当前小项画长度 / 角度 / 面积） 过程函数 */
+function drawMetricStyle() {
+    const button = document.getElementById('button-metric-metricStyle');
+    if (!button) return;
+    const preset = (typeof geometryStyle !== 'undefined' && geometryStyle.metric) || {};
+    const kind = subTool === 'metricAngle' ? 'd' : subTool === 'metricArea' ? 'a' : 'l';
+    button.innerHTML = '';
+    button.appendChild(createMetricStyleSample(kind, preset));
+}
+
+function createStyleSampleLabel(text, x, y, color, fontSize, baseSize) {
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", x);
     label.setAttribute("y", y);
-    label.setAttribute("font-size", "34");
+    // 字号以 15px 为基准等比缩放（测量对象的样例文字才会跟着字号变）
+    const size = (baseSize || 34) * ((fontSize || 15) / 15);
+    label.setAttribute("font-size", String(Math.round(size * 10) / 10));
     label.setAttribute("font-weight", "bold");
     label.setAttribute("fill", color);
     label.setAttribute("stroke", "none");

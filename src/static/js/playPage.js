@@ -1286,10 +1286,11 @@ function exploreMode() {
         setExploreVisibility(true);
         // 探索模式不限制工具：工具栏给全
         if (typeof refreshToolLimit === 'function') refreshToolLimit();
-        // 探索视图是研究用画布：移动工具下「给定自由点临时染蓝」的显示不该带进来，
-        // 否则一进探索，题目里的给定点就不是黑色了。要放在 refreshToolLimit 之后 ——
-        // 它内部的 choiceTool('move') 会把蓝色重新染上；退出探索时再按当前工具补染回来
-        if (typeof showMovePoints === 'function') showMovePoints(false);
+        // 蓝色可移动点按**当前工具**保持：移动工具下切进探索不该把它们刷成黑色，
+        // 否则进探索后蓝点突然变黑、退出又变回去，看着像状态丢了。
+        // 必须放在 refreshToolLimit 之后 —— 它内部的 choiceTool('move') 会先染一次蓝；
+        // 非移动工具下仍按原样隐藏 / 还原本色
+        if (typeof showMovePoints === 'function') showMovePoints(tool === "move" && subTool === "choiceDraw");
         // 再按标记刷一次：万一上面那套颜色映射已经被清掉（例如在探索里开过记录面板、染色落在另一套实例上），
         // 这一步能把给定点重新刷回黑色
         if (typeof refreshElementListColors === 'function') refreshElementListColors();

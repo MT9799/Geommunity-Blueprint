@@ -660,7 +660,7 @@ class LineTypeTool {
         const y = (oriY - transform.y) / transform.scale;
         // 点 / 线 / 圆放在一起比距离：光标压在点（比如交点）上时就不该去换它下面那条线的类型
         //（以前这里只取线，于是在交点上点一下会把 s1 的线型换掉）
-        const [id] = geometryManager.near([x, y], ['point', 'line', 'circle']);
+        const [id] = geometryManager.near([x, y], ['point', 'line', 'circle', 'measurement']);
         if (!id) return;
         const line = geometryManager.get(id);
         // 只处理线：点和圆不是这一档的对象（取到了就什么也不做，不再顺延到别的线上）
@@ -1557,7 +1557,7 @@ class StyleBrushTool {
      * @param {number} y
      */
     hideEventFunction(x, y) {
-        const [id] = geometryManager.near([x, y], ["point", "line", "circle"]);
+        const [id] = geometryManager.near([x, y], ["point", "line", "circle", "measurement"]);
         if (!id) return;
         // 网格当作一整块：隐藏刷刷不动它
         if (typeof window.isGridObjectId === 'function' && window.isGridObjectId(id)) return;
@@ -1579,7 +1579,7 @@ class StyleBrushTool {
      * @param {number} y
      */
     clickEventFunctionStyleBrush(x, y) {
-        const [id] = geometryManager.near([x, y], ["point", "line", "circle"]);
+        const [id] = geometryManager.near([x, y], ["point", "line", "circle", "measurement"]);
         // 点在空白处不算数：只有切换工具 / 再点来源才取消选中
         if (!id) return;
         // 网格当作一整块：既不能当样式来源，也不能被样式刷刷
@@ -1592,6 +1592,12 @@ class StyleBrushTool {
             return;
         }
         if (this.sourceId) {
+            // 测量对象与普通图形互不通用：来源 / 目标必须同属一类，否则这一步不算数
+            const source = geometryManager.get(this.sourceId);
+            const target = geometryManager.get(id);
+            const sourceMetric = !!source && source.getType() === 'measurement';
+            const targetMetric = !!target && target.getType() === 'measurement';
+            if (sourceMetric !== targetMetric) return;
             this.applyStyleTo(id);
             // 目标用另一个键：这样「样式来源」的选中标记不会被顶掉，来源与目标一起高亮
             geometryManager.addToolObject(this.toolName, "choice", "quote", id);
@@ -1627,6 +1633,13 @@ class StyleBrushTool {
             && item.getType() === 'line' && item.getDrawType?.() === 'lineSegment';
         if (isSegment(target) && typeof target.modifyMark === 'function') {
             target.modifyMark(isSegment(source) && source.getMark ? source.getMark() : 0);
+        }
+        // 测量对象的专属样式字段：字号 / 位数 / 透明度 / 角度半径
+        if (target.getType() === 'measurement' && source.getType() === 'measurement') {
+            target.modifyFontSize(source.getFontSize());
+            target.modifyDecimals(source.getDecimals());
+            target.modifyFillOpacity(source.getFillOpacity());
+            target.modifyAngleRadiusLevel(source.getAngleRadiusLevel());
         }
     }
 

@@ -5,7 +5,7 @@ const toolMenus = {
     // 后面用一条分隔线跟「作图类」工具分开（见 toolMenuDividers）
     // 橡皮擦已并进「刷/擦」工具的浮层（样式刷的第 3 项），这里不再单列
     'general': [
-        'move', 'styleBrush', 'point', 'line', 'circle', 'lineSegment', 'compass', 'intersection'
+        'move', 'styleBrush', 'metric', 'point', 'line', 'circle', 'lineSegment', 'compass', 'intersection'
     ],
     'point': [
         'point', 'intersection'
@@ -42,7 +42,8 @@ const toolMenuDefaultValue = {
 }
 // 工具栏里的分隔线：值为「某个工具之后插一条竖线」，用来把功能性质不同的工具分组
 const toolMenuDividers = {
-    'general': ['styleBrush'],
+    // 测量与刷擦同属「辅助」一组，分隔线放到测量之后
+    'general': ['metric'],
     'line': ['lineSegment'],
     'circle': ['compass'],
 }
@@ -61,6 +62,12 @@ const toolItems = {
     },
     'eraser': {
         "switch": ["any", "choicePoint"],
+    },
+    // 测量工具组：长度 / 角度 / 面积 / 关系判断（关系判断本轮先占位）
+    'metric': {
+        'switch': ['metricLength', 'metricAngle', 'metricArea', 'metricRelation'],
+        // 先「取消选择」再「预设样式」（与其他工具一致，预设按钮放最后）
+        "button": ['clear', 'metricStyle'],
     },
     'point': {
         "button": ["pointStyle"],
@@ -437,6 +444,8 @@ function choiceToolSwitch(selectTool) {
 
     subTool = selectTool;
     document.getElementById(`button-${tool}-${selectTool}`).classList.add('active');
+    // 切换测量小项时清掉上一项的取点进度（否则残留的选择会让新一项看起来点不动）
+    if (tool === 'metric' && typeof tools?.metric?.clear === 'function') tools.metric.clear();
     drawContent();
     loadChoice(tool);
     refreshToolFloating();
@@ -500,6 +509,8 @@ function refreshToolFloating() {
                 drawStyle("line");
             }else if (item === 'circleStyle'){
                 drawStyle("circle");
+            }else if (item === 'metricStyle'){
+                if (typeof drawMetricStyle === 'function') drawMetricStyle();
             }else if (item === 'objectStyle'){
                 setObjectStyleAble(item);
             }else if (item === 'deleteObject'){
@@ -751,6 +762,10 @@ function clickToolFloatingButton(action, event) {
         // 配置后续绘制的图形样式：颜色 / 粗细 / 标签
         event?.stopPropagation();
         openStyleConfigPopup(action.slice(0, -'Style'.length));
+    }else if (action === 'metricStyle') {
+        // 测量工具的预设样式：颜色 / 粗细 / 标签（字号 / 位数等在元素一览里调）
+        event?.stopPropagation();
+        if (typeof openMetricStyleConfig === 'function') openMetricStyleConfig();
     }else if (action === 'objectStyle') {
         // 调整已选中对象的样式
         event?.stopPropagation();

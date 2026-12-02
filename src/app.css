@@ -295,6 +295,43 @@
      color: #277f96
  }
 
+ .pack-info .pack-progress {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 5px;
+     margin-top: 8px
+ }
+
+ .pack-info .pack-progress-chip {
+     display: inline-flex;
+     align-items: center;
+     gap: 4px;
+     padding: 3px 7px;
+     border: 1px solid #dbe7ea;
+     border-radius: 999px;
+     background: #f4f8f9;
+     font: 500 11px 'DM Mono', monospace;
+     color: #4a5a60;
+     line-height: 1.2;
+     white-space: nowrap
+ }
+
+ .pack-info .pack-progress-key {
+     font-weight: 700;
+     color: #277f96
+ }
+
+ .pack-info .pack-progress-l,
+ .pack-info .pack-progress-e {
+     border-color: #f0e1ba;
+     background: #fff9ec
+ }
+
+ .pack-info .pack-progress-l .pack-progress-key,
+ .pack-info .pack-progress-e .pack-progress-key {
+     color: #a87800
+ }
+
  .pack-info p {
      margin: 14px 0 0;
      color: #68757a;
@@ -1014,6 +1051,17 @@
          margin: 4px 0 6px;
          font-size: 21px;
          overflow-wrap: anywhere
+     }
+
+     .pack-info .pack-progress {
+         gap: 5px;
+         margin-top: 6px
+     }
+
+     .pack-info .pack-progress-chip {
+         gap: 4px;
+         padding: 2px 7px;
+         font-size: 11px
      }
 
      .pack-info p {

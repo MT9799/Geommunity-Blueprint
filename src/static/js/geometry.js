@@ -7,6 +7,23 @@
  * 几何对象
  * @class
  */
+/**
+ * 测量角弧半径的 5 个档位（屏幕像素，对应样式面板里的 1–5 挡）
+ * 想手动调档位大小就改这里；画布绘制与命中测试都读这一份
+ */
+const METRIC_ANGLE_RADII = [8, 11, 14, 18, 23];
+
+/**
+ * 角度对象某一档的有效弧半径（屏幕像素） 过程函数
+ * 小角度的弧太短会选不中：0° 时比 180° 多出 2 倍，多出的倍数随角度逐渐减到 0。
+ */
+function metricAngleRadius(level, angleDegrees) {
+    const index = Math.max(1, Math.min(5, Math.round(Number(level) || 1))) - 1;
+    const base = METRIC_ANGLE_RADII[index] || METRIC_ANGLE_RADII[0];
+    const angle = Math.max(0, Math.min(180, Number(angleDegrees) || 0));
+    return base * (0.58578643762690495 + 1 / (angle / 90 + 0.41421356237309505));
+}
+
 class GeometryElement {
     /**
      * @param {string} id
@@ -608,6 +625,170 @@ function defaultElementWidth(type) {
     return 0.75;
 }
 
+/**
+ * 测量数值对象（长度 l / 角度 d / 面积 a）
+ * 图形部分（虚线 / 角弧 / 填充）画在最底层，数字画在最顶层，见 canvas.js 的
+ * drawMeasurementLayer / drawMeasurementLabels。不进 gmt，只在记录的 metrics= 行里存定义与样式。
+ */
+class Measurement extends GeometryElement {
+    constructor(id, metricType, figures) {
+        super(id);
+        this.type = 'measurement';
+        this.metricType = metricType || 'l';
+        this.figures = Array.isArray(figures) ? figures.slice() : [];
+        // 样式：标签默认开，角度半径默认最小挡
+        this.fontSize = 15;
+        this.decimals = 2;
+        this.fillOpacity = 0.1;
+        // 角弧半径默认第 3 挡（第 1 挡太小，字容易压到弧上）
+        this.angleRadiusLevel = 3;
+        this.color = '#008000';
+        this.showName = true;
+        // 默认第 1 档（0.5，最细）：角弧用实线、虚线段用虚线，都按这一档粗细
+        this.width = 0.5;
+        this.metricGeometry = null;
+        this.updateCoordinate();
+    }
+
+    getBase() {
+        return {type: 'metric', bases: this.figures, figure: this.figures, value: 0};
+    }
+    getMetricType() { return this.metricType; }
+    modifyMetricType(value) { this.metricType = value; }
+    getFigures() { return this.figures; }
+    modifyFigures(list) { this.figures = Array.isArray(list) ? list.slice() : []; this.updateCoordinate(); }
+    getFontSize() { return this.fontSize; }
+    modifyFontSize(value) { this.fontSize = Math.max(6, Math.min(72, Number(value) || 15)); }
+    getDecimals() { return this.decimals; }
+    modifyDecimals(value) { this.decimals = Math.max(0, Math.min(15, Number(value) || 0)); }
+    getFillOpacity() { return this.fillOpacity; }
+    modifyFillOpacity(value) { this.fillOpacity = Math.max(0, Math.min(1, Number(value))); }
+    getAngleRadiusLevel() { return this.angleRadiusLevel; }
+    modifyAngleRadiusLevel(value) { this.angleRadiusLevel = Math.max(1, Math.min(5, Number(value) || 1)); }
+    getMetricGeometry() { return this.metricGeometry; }
+
+    /** 给命中测试 / 标签定位用的锚点 过程函数 */
+    getCoordinate() {
+        const shape = this.metricGeometry;
+        if (!shape) return null;
+        if (shape.label) return [shape.label.x, shape.label.y];
+        if (shape.points && shape.points.length) return shape.points[0];
+        return null;
+    }
+
+    /** 按当前定义图形重算数值与绘制数据；定义失效时自身也失效 过程函数 */
+    updateCoordinate() {
+        const figures = this.figures.filter(item => item && item.getValid?.() !== false);
+        if (!figures.length || figures.length !== this.figures.length) {
+            this.metricGeometry = null;
+            this.modifyValid(false);
+            return;
+        }
+        const pointOf = item => {
+            if (item.getType?.() !== 'point') return null;
+            const coord = item.getCoordinate?.();
+            if (!Array.isArray(coord) || typeof coord[0] !== 'number' || typeof coord[1] !== 'number') return null;
+            return {x: coord[0], y: coord[1]};
+        };
+        const lineOf = item => {
+            if (item.getType?.() !== 'line') return null;
+            const coord = item.getCoordinate?.();
+            if (!Array.isArray(coord) || !Array.isArray(coord[0]) || !Array.isArray(coord[1])) return null;
+            return [{x: coord[0][0], y: coord[0][1]}, {x: coord[1][0], y: coord[1][1]}];
+        };
+        // 两个方向向量的夹角，统一取 0–180 度
+        const angleBetween = (a, b) => Math.atan2(Math.abs(a.x * b.y - a.y * b.x), a.x * b.x + a.y * b.y) * 180 / Math.PI;
+        // 角平分线单位向量：数值写在弧的外侧（与定值角一致）
+        const angleBisectorDir = (from, to) => {
+            const l1 = Math.hypot(from.x, from.y) || 1;
+            const l2 = Math.hypot(to.x, to.y) || 1;
+            let x = from.x / l1 + to.x / l2;
+            let y = from.y / l1 + to.y / l2;
+            const len = Math.hypot(x, y);
+            if (len < 1e-9) return {x: -from.y / l1, y: from.x / l1};
+            return {x: x / len, y: y / len};
+        };
+        let shape = null;
+        if (this.metricType === 'l') {
+            let a = null, b = null;
+            if (figures.length === 2) {
+                a = pointOf(figures[0]); b = pointOf(figures[1]);
+            } else if (figures.length === 1) {
+                const line = lineOf(figures[0]);
+                if (line) { a = line[0]; b = line[1]; }
+            }
+            if (a && b) {
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const len = Math.hypot(dx, dy) || 1;
+                shape = {kind: 'length', points: [[a.x, a.y], [b.x, b.y]],
+                    label: {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2},
+                    // 数值放在线的正方向左侧，与线标签同一口径
+                    labelDir: {x: dy / len, y: -dx / len},
+                    value: Math.hypot(dx, dy)};
+            }
+        } else if (this.metricType === 'd') {
+            if (figures.length === 3) {
+                const p1 = pointOf(figures[0]), vertex = pointOf(figures[1]), p2 = pointOf(figures[2]);
+                if (p1 && vertex && p2) {
+                    const from = {x: p1.x - vertex.x, y: p1.y - vertex.y};
+                    const to = {x: p2.x - vertex.x, y: p2.y - vertex.y};
+                    shape = {kind: 'angle', center: vertex, from, to,
+                        label: {x: vertex.x, y: vertex.y},
+                        labelDir: angleBisectorDir(from, to),
+                        value: angleBetween(from, to)};
+                }
+            } else if (figures.length === 2) {
+                const l1 = lineOf(figures[0]), l2 = lineOf(figures[1]);
+                if (l1 && l2) {
+                    const result = ToolsFunction.lineIntersection(l1[0], l1[1], l2[0], l2[1]);
+                    if (result.flag) {
+                        const from = {x: l1[1].x - l1[0].x, y: l1[1].y - l1[0].y};
+                        const to = {x: l2[1].x - l2[0].x, y: l2[1].y - l2[0].y};
+                        shape = {kind: 'angle', center: result.value, from, to,
+                            label: {x: result.value.x, y: result.value.y},
+                            labelDir: angleBisectorDir(from, to),
+                            value: angleBetween(from, to)};
+                    }
+                }
+            }
+        } else if (this.metricType === 'a') {
+            const points = figures.map(pointOf);
+            if (points.length >= 3 && points.every(Boolean)) {
+                let crossSum = 0, cx = 0, cy = 0;
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i], q = points[(i + 1) % points.length];
+                    const cross = p.x * q.y - q.x * p.y;
+                    crossSum += cross;
+                    cx += (p.x + q.x) * cross;
+                    cy += (p.y + q.y) * cross;
+                }
+                // 形心（面积加权）；退化时用顶点平均兜底，不让中心跑到无穷远
+                const center = Math.abs(crossSum) > 1e-12
+                    ? {x: cx / (3 * crossSum), y: cy / (3 * crossSum)}
+                    : {x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+                       y: points.reduce((sum, p) => sum + p.y, 0) / points.length};
+                shape = {kind: 'area', points: points.map(p => [p.x, p.y]), center, label: center,
+                    value: Math.abs(crossSum) / 2};
+            }
+        }
+        this.metricGeometry = shape;
+        this.modifyValid(!!shape);
+    }
+
+    getDict() {
+        return {
+            id: this.id, name: this.name, type: this.type,
+            metricType: this.metricType,
+            fontSize: this.fontSize, decimals: this.decimals,
+            fillOpacity: this.fillOpacity, angleRadiusLevel: this.angleRadiusLevel,
+            showName: this.showName, visible: this.visible, valid: this.valid,
+            color: this.color, width: this.width, dashed: this.dashed, mark: this.mark,
+            internal: this.internal, layer: this.layer || 'result',
+            base: {type: 'metric', basesId: this.figures.map(item => item.getId())},
+        };
+    }
+}
+
 class GeometryElementManager {
     /**
      * 数据格式
@@ -732,6 +913,8 @@ class GeometryElementManager {
         let list = Object.values(this.repository);
         list.forEach((element) => {
             const type = element.getType();
+            // 测量对象由 canvas.js 的两个独立 pass 绘制（图形最底 / 数字最顶），不进普通绘制分组
+            if (type === "measurement") return;
             if (type === "point") {
                 const id = element.getId();
                 if (isOnResultLayer(id)) {
@@ -1380,6 +1563,10 @@ class GeometryElementManager {
             collect(all.filter(element => element.getType() === "circle"), () => 1, circleRank,
                 (element, reach) => nearCircle(x, y, element, reach));
         }
+        if (types.includes("measurement")) {
+            collect(all.filter(element => element.getType() === "measurement"), () => 1, () => 5,
+                (element, reach) => nearMeasurement(x, y, element, reach));
+        }
         // 「一样近」按浮点噪声也认：交点上压着的点与那条线，距离算出来可能是 1e-13 与 0 ——
         // 不给一点容差的话，档位（点先于线）就永远轮不到，压在点上也照样选中下面的线
         const sameDistance = (one, two) => Math.abs(one.distance - two.distance) < 1e-6;
@@ -1431,6 +1618,73 @@ class GeometryElementManager {
             }
             return distance;
         }
+        function nearMeasurement(x, y, element, minDistance) {
+            const shape = element.getMetricGeometry?.();
+            if (!shape) return null;
+            const point = {x, y};
+            let best = null;
+            const track = distance => {
+                if (distance === null || distance === undefined) return;
+                if (best === null || distance < best) best = distance;
+            };
+            const segmentDistance = (a, b) => {
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const square = dx * dx + dy * dy;
+                if (square > 1e-20) {
+                    const t = ((x - a.x) * dx + (y - a.y) * dy) / square;
+                    // 投影落在线段外时只认端点距离：否则边的延长线上也会命中面积
+                    if (t < 0 || t > 1) return Math.min(Math.hypot(x - a.x, y - a.y), Math.hypot(x - b.x, y - b.y));
+                }
+                const result = ToolsFunction.pointToLineDistance(a, b, point);
+                return result.flag ? result.value
+                    : Math.min(Math.hypot(x - a.x, y - a.y), Math.hypot(x - b.x, y - b.y));
+            };
+            if (shape.kind === 'length') {
+                const a = {x: shape.points[0][0], y: shape.points[0][1]};
+                const b = {x: shape.points[1][0], y: shape.points[1][1]};
+                track(segmentDistance(a, b));
+                track(Math.hypot(x - shape.label.x, y - shape.label.y));
+            } else if (shape.kind === 'angle') {
+                // 顶点附近与角弧上都能选中（原来只测顶点，点在弧上选不中）
+                const centerDistance = Math.hypot(x - shape.center.x, y - shape.center.y);
+                track(centerDistance);
+                const level = Math.max(1, Math.min(5, element.getAngleRadiusLevel?.() || 2));
+                const radius = metricAngleRadius(level, shape.value) / (transform.scale || 1);
+                // 只有真正画出来的那段弧才命中，不能整个等半径圆都能选中
+                if (centerDistance > 1e-9 && shape.from && shape.to) {
+                    const a1 = Math.atan2(shape.from.y, shape.from.x);
+                    const a2 = Math.atan2(shape.to.y, shape.to.x);
+                    let delta = a2 - a1;
+                    while (delta > Math.PI) delta -= Math.PI * 2;
+                    while (delta < -Math.PI) delta += Math.PI * 2;
+                    let offset = Math.atan2(y - shape.center.y, x - shape.center.x) - a1;
+                    while (offset > Math.PI) offset -= Math.PI * 2;
+                    while (offset < -Math.PI) offset += Math.PI * 2;
+                    // 容差按弧长换算回角度，端点附近也留一点余量
+                    const slack = Math.min(Math.PI, minDistance / Math.max(radius, 1e-9));
+                    const onArc = delta >= 0
+                        ? offset >= -slack && offset <= delta + slack
+                        : offset <= slack && offset >= delta - slack;
+                    if (onArc) track(Math.abs(centerDistance - radius));
+                }
+            } else if (shape.kind === 'area') {
+                const vertices = shape.points.map(p => ({x: p[0], y: p[1]}));
+                vertices.forEach((a, index) => {
+                    const b = vertices[(index + 1) % vertices.length];
+                    track(segmentDistance(a, b));
+                    track(Math.hypot(x - shape.center.x, y - shape.center.y));
+                });
+                // 多边形内部也算命中（射线法）
+                let inside = false;
+                for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+                    const a = vertices[i], b = vertices[j];
+                    if ((a.y > y) !== (b.y > y)
+                        && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                }
+                if (inside) track(0);
+            }
+            return best !== null && best < minDistance ? best : null;
+        }
         function nearCircle(x, y, element, minDistance) {
             const coordList = element.getCoordinate?.();
             // 退化 / 无效圆（坐标缺失）当没命中
@@ -1472,6 +1726,7 @@ class GeometryElementManager {
         let kind = "line";
         if (type === "point") kind = "point";
         else if (type === "circle") kind = "circle";
+        else if (type === "measurement") kind = "metric";
         else if (drawType === "lineSegment") kind = "segment";
         return ToolsFunction.nextIdOf(kind, taken) || (type === "point" ? "A" : "s1");
     }
@@ -1759,6 +2014,11 @@ class GeometryElementManager {
             });
             processedId.add(currentElementId);
         }
+        // 测量对象不在普通依赖链里（base 是 metric，不是 point / line / circle），
+        // 这里统一重算一次：否则拖动图形后数值和虚线都停在原处
+        Object.values(this.repository).forEach(item => {
+            if (item && item.getType?.() === 'measurement') item.updateCoordinate?.();
+        });
     }
     
     /**
@@ -1880,6 +2140,9 @@ class GeometryElementManager {
                 currentElement.modifyBase(basesType, objectList, bases.value, bases.excludeId ? this.get(bases.excludeId) : null);
             }else if (currentElementType === 'line' || currentElementType === 'circle') {
                 currentElement.modifyDefine(basesType, objectList, bases.value);
+            }else if (currentElementType === 'measurement') {
+                // 测量对象的定义图形也是按 id 接回来的，接好再重算数值
+                currentElement.modifyFigures(objectList);
             }
         }
 
@@ -1920,6 +2183,12 @@ class GeometryElementManager {
                 element.modifyDrawType(elementDict.drawType);
             }else if (type === 'circle') {
                 element = new Circle(id);
+            }else if (type === 'measurement') {
+                element = new Measurement(id, elementDict.metricType, []);
+                element.modifyFontSize(elementDict.fontSize);
+                element.modifyDecimals(typeof elementDict.decimals === 'number' ? elementDict.decimals : 2);
+                element.modifyFillOpacity(typeof elementDict.fillOpacity === 'number' ? elementDict.fillOpacity : 0.1);
+                element.modifyAngleRadiusLevel(elementDict.angleRadiusLevel);
             }
             // 归属层随存档走（老存档没有就按管理器默认）
             element.layer = elementDict.layer || managerLayer;

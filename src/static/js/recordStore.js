@@ -64,7 +64,7 @@
         info: '# info=',
     };
     // 现在这套附加信息（导出文本末尾那一段）的键
-    const META_KEYS = ['recordname', 'time', 'saved', 'mode', 'pack', 'levelid', 'reached', 'steps', 'undolist', 'styles'];
+    const META_KEYS = ['recordname', 'time', 'saved', 'mode', 'pack', 'levelid', 'reached', 'steps', 'undolist', 'styles', 'metrics'];
     // styles 的符号表（% 是显示名：改了名字的图形靠它记，与 gmt 的 named= 行是两回事 ——
     // named= 只表示「带标签给定」那个标记，显示名归样式这边）
     const STYLE_MARKS = {
@@ -748,6 +748,8 @@
             `steps=${info.mode === 'level' ? stepsToText(info.steps) : ''}`,
             `undolist=${(Array.isArray(dict.undolist) ? dict.undolist : []).join(',')}`,
             `styles=${stylesToText(dict.styles)}`,
+            // 测量对象不进 gmt，单独存一行（和 styles 一样属于附加信息，导出 gmt 文件时不带）
+            `metrics=${oneLine(dict.metrics)}`,
         ];
     }
 
@@ -855,6 +857,7 @@
                         .map(item => Number(item.trim()))
                         .filter(value => Number.isFinite(value) && value > 0),
                     styles: stylesFromText(meta.styles || ''),
+                    metrics: meta.metrics || '',
                     info: {
                         mode: meta.mode || null,
                         pack: meta.pack || null,

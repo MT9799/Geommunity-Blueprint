@@ -7,6 +7,7 @@
     <link rel="icon" href="./static/images/favicon.ico">
     <!-- 词典要在模式标题之前就位，否则标签页会先闪一下「画板」 -->
     <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/stats.js"></script>
     <script>
         (function () {
             const mode = new URLSearchParams(location.search).get('mode') || 'normal';
@@ -611,6 +612,64 @@ fill="transparent" stroke-width="10"  stroke-linejoin="round"/>
 <line x1="40" y1="130" x2="160" y2="130" fill="transparent" stroke-width="10" stroke-linecap="round"/>
 </svg>
             <!-- 其它 -->
+        </template>
+        <!-- 测量工具组：入口 + 长度 / 角度 / 面积 / 关系判断 + 样式 -->
+        <template id="svg-metric">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<polygon points="70,175 175,70 130,25 25,130" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="110" y1="45" x2="130" y2="65" stroke-width="10" stroke-linecap="round"/>
+<line x1="90" y1="65" x2="110" y2="85" stroke-width="8" stroke-linecap="round"/>
+<line x1="70" y1="85" x2="90" y2="105" stroke-width="8" stroke-linecap="round"/>
+<line x1="50" y1="105" x2="70" y2="125" stroke-width="8" stroke-linecap="round"/>
+</svg>
+        </template>
+        <template id="svg-metricLength">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<polyline points="70,125 50,135 70,145" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(128, 200, 255)"/>
+<polyline points="130,125 150,135 130,145" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(128, 200, 255)"/>
+<polyline points="85,50 85,100 115,100" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(128, 200, 255)"/>
+<line x1="45" y1="135" x2="155" y2="135" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<circle cx="35" cy="135" r="10" stroke-width="8" fill="none"/>
+<circle cx="165" cy="135" r="10" stroke-width="8" fill="none"/>
+</svg>
+        </template>
+        <template id="svg-metricAngle">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<line x1="50" y1="150" x2="150" y2="150" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<line x1="43" y1="142" x2="130" y2="55" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<path d="M 95 150 A 55 55 0 0 0 80 108" fill="transparent" stroke-width="8" stroke="rgb(128, 200, 255)"/>
+<circle cx="35" cy="150" r="10" stroke-width="8" fill="none"/>
+<circle cx="165" cy="150" r="10" stroke-width="8" fill="none"/>
+<circle cx="139" cy="47" r="10" stroke-width="8" fill="none"/>
+<text x="110" y="120" font-size="50" fill="rgb(128, 200, 255)" stroke="rgb(128, 200, 255)">α</text>
+</svg>
+        </template>
+        <template id="svg-metricArea">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<line x1="38" y1="157" x2="162" y2="157" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<line x1="170" y1="147" x2="147" y2="47" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<line x1="134" y1="41" x2="76" y2="64" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<line x1="62" y1="78" x2="32" y2="147" stroke-width="8" stroke-linecap="round" stroke="rgb(128, 200, 255)"/>
+<circle cx="28" cy="157" r="10" stroke-width="8" fill="none"/>
+<circle cx="172" cy="157" r="10" stroke-width="8" fill="none"/>
+<circle cx="144" cy="37" r="10" stroke-width="8" fill="none"/>
+<circle cx="66" cy="69" r="10" stroke-width="8" fill="none"/>
+<text x="70" y="125" font-size="50" fill="rgb(128, 200, 255)" stroke="rgb(128, 200, 255)">m²</text>
+</svg>
+        </template>
+        <template id="svg-metricRelation">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<circle cx="70" cy="100" r="38" fill="transparent" stroke-width="9"/>
+<circle cx="135" cy="100" r="38" fill="transparent" stroke-width="9"/>
+</svg>
+        </template>
+        <template id="svg-metricStyle">
+<svg class="button-icon-toolbar svg-icon" viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="60" fill="transparent" stroke-width="9"/>
+<circle cx="75" cy="80" r="10" stroke-width="8"/>
+<circle cx="125" cy="80" r="10" stroke-width="8"/>
+<circle cx="100" cy="130" r="10" stroke-width="8"/>
+</svg>
         </template>
         <!-- 样式刷的两种模式（浮动栏里的两个模式按钮）：样式刷 / 隐藏刷 -->
         <template id="svg-brushStyle">

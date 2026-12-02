@@ -17,6 +17,72 @@ applyI18n();
 // 点击搜索框进入搜索页
 if (searchBox) searchBox.addEventListener('click', () => { location.href = './search.html'; });
 
+/**
+ * 本机关卡记录按关卡编号分组 过程函数
+ * 只遍历一次全部记录，给关卡包总览一次性算完成情况
+ * @returns {Map<string, Object[]>}
+ */
+function levelRecordInfos() {
+    const byLevel = new Map();
+    try {
+        recordStore.listRecords({mode: 'level'}).forEach(dict => {
+            const info = recordStore.infoOf(dict);
+            if (!info.levelId) return;
+            if (!byLevel.has(info.levelId)) byLevel.set(info.levelId, []);
+            byLevel.get(info.levelId).push(info);
+        });
+    } catch (error) {
+        // 隐私模式 / 存档坏了：按没有记录处理
+    }
+    return byLevel;
+}
+
+/**
+ * 某一关的达标情况 过程函数
+ * 与 recordStore.reachedTargetOf / 统计面板口径一致：先作出所求，再看 L / E 步数
+ * @param {Object[]} infos
+ * @param {{l: number|null, e: number|null}} target
+ * @returns {{done: boolean, l: boolean, e: boolean}}
+ */
+function reachedFromInfos(infos, target) {
+    const result = {done: false, l: false, e: false};
+    (infos || []).forEach(info => {
+        if (!info.reached || !info.steps) return;
+        result.done = true;
+        if (typeof target.l === 'number' && typeof info.steps.l === 'number' && info.steps.l <= target.l) result.l = true;
+        if (typeof target.e === 'number' && typeof info.steps.e === 'number' && info.steps.e <= target.e) result.e = true;
+    });
+    return result;
+}
+
+/**
+ * 关卡包完成情况 HTML 过程函数
+ * √ 的分母是包内全部关卡数；L / E 的分母只数实际设了该目标的关卡
+ * @param {Object} pack
+ * @param {Map<string, Object[]>} infosByLevel
+ * @returns {string}
+ */
+function packProgressHTML(pack, infosByLevel) {
+    const total = pack.levels.length;
+    const count = {done: 0, l: 0, e: 0};
+    let totalL = 0, totalE = 0;
+    pack.levels.forEach(level => {
+        const target = recordStore.targetStepsFromText(level.targetSteps);
+        // 有的关卡只有 E 目标或只有 L 目标，L / E 的分母各自按实际有的算
+        if (typeof target.l === 'number') totalL++;
+        if (typeof target.e === 'number') totalE++;
+        const reached = reachedFromInfos(infosByLevel.get(level.id), target);
+        if (reached.done) count.done++;
+        if (reached.l) count.l++;
+        if (reached.e) count.e++;
+    });
+    const chip = (kind, key, value, title) =>
+        `<span class="pack-progress-chip pack-progress-${kind}" title="${title}"><span class="pack-progress-key">${key}</span><span class="pack-progress-value">${value}</span></span>`;
+    return chip('done', '√', `${count.done}/${total}`, t('index.statLevels'))
+        + chip('l', 'L', `${count.l}/${totalL}`, t('index.statLStar'))
+        + chip('e', 'E', `${count.e}/${totalE}`, t('index.statEStar'));
+}
+
 loadLevelsData().then(({ packs }) => {
     // 把「包 id → 名称」记在会话里：关卡包页面要等同一份数据到位才知道包名，
     // 有了这份缓存就能在解析阶段先把标题填上，不会先闪一下占位文字
@@ -29,6 +95,7 @@ loadLevelsData().then(({ packs }) => {
     }
     // 先渲染条目，不等封面探测：探测要真的把图下下来，慢网下整页会一直空着。
     // 这里只用数据里现成的 cover / icon 作为 data-src，真正的下载交给 observeLevelThumbs 按需加载
+    const infosByLevel = levelRecordInfos();
     root.innerHTML = packs.map((pack, index) => {
         const icon = pack.cover || packIcon(pack);
         // 卡片图标用压缩图；原图留作兜底（新包还没跑 npm run thumbs 时）
@@ -39,7 +106,8 @@ loadLevelsData().then(({ packs }) => {
         const iconHTML = icon
             ? `<div class="pack-icon" data-src="../data/${iconThumb}" data-fallback="../data/${icon}"><span>⌁</span></div>`
             : '<div class="pack-icon"><span>⌁</span></div>';
-        return `<a class="pack-card" href="${href}">${iconHTML}<div class="pack-info"><h2>${pack.name}</h2><strong>${t('pack.levels', {count: pack.levels.length})}</strong><p>${description}</p></div><span class="card-action">→</span></a>`;
+        const progress = packProgressHTML(pack, infosByLevel);
+        return `<a class="pack-card" href="${href}">${iconHTML}<div class="pack-info"><h2>${pack.name}</h2><strong>${t('pack.levels', {count: pack.levels.length})}</strong><span class="pack-progress">${progress}</span><p>${description}</p></div><span class="card-action">→</span></a>`;
     }).join('');
     observeLevelThumbs();
     // 从关卡包返回时停在第几行就是第几行，而不是回到顶部

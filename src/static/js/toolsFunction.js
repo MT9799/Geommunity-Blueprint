@@ -218,8 +218,8 @@ class ToolsFunction {
             }
             return null;
         }
-        // 直线 / 射线都是 s 开头；线段 S；圆 c
-        const prefix = kind === 'segment' ? 'S' : kind === 'circle' ? 'c' : 's';
+        // 直线 / 射线都是 s 开头；线段 S；圆 c；测量数值对象 m
+        const prefix = kind === 'segment' ? 'S' : kind === 'circle' ? 'c' : kind === 'metric' ? 'm' : 's';
         for (let index = 1; index < 100000; index++) {
             const name = `${prefix}${index}`;
             if (!used.has(name)) return name;
