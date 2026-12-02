@@ -4607,7 +4607,7 @@
         "file": "levels/c-s-pzls-other/032.equtriintripbisetroupoi/equtriintripbisetroupoi.gmt",
         "title": "内接正三角形中垂线过点",
         "subtitle": "构造内接等边三角形，使得正三角形其中一边的垂直平分线过给定点。",
-        "targetSteps": "23L / 51E",
+        "targetSteps": "13L / 16E",
         "diagram": "levels/c-s-pzls-other/032.equtriintripbisetroupoi/equtriintripbisetroupoi.png",
         "note": "",
         "keywords": [
@@ -4621,6 +4621,14 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "13L",
+                "file": "levels/c-s-pzls-other/032.equtriintripbisetroupoi/13L.png"
+            },
+            {
+                "star": "16E",
+                "file": "levels/c-s-pzls-other/032.equtriintripbisetroupoi/16E.png"
+            },
             {
                 "star": "23L 51E",
                 "file": "levels/c-s-pzls-other/032.equtriintripbisetroupoi/23l51e.jpg"
@@ -8144,7 +8152,7 @@
         "file": "levels/sprfes/sfp2025-03/sfp2025-03.gmt",
         "title": "25p.3 胡不归",
         "subtitle": "在每个小正方形的边长为1的网格中，A、B为格点，C、D在格线上，给出A、B、C外接圆，求作一端在BC上的线段PD，使得PC+√2*PD最小。",
-        "targetSteps": "6E",
+        "targetSteps": "4E",
         "diagram": "levels/sprfes/sfp2025-03/sfp2025-03.png",
         "note": "",
         "tools":"grid",
@@ -8159,6 +8167,10 @@
         ],
         "solutions": [
             {
+                "star": "4E",
+                "file": "levels/sprfes/sfp2025-03/4E.png"
+            },
+            {
                 "star": "6E",
                 "file": "levels/sprfes/sfp2025-03/6E.jpg"
             }
@@ -8170,7 +8182,7 @@
         "file": "levels/sprfes/sfp2025-05/sfp2025-05.gmt",
         "title": "25p.5 线上1.5倍角",
         "subtitle": "在每个小正方形的边长为1的网格中，O、A为格点，以O为圆心，OA为半径作圆，与格线交于B、C，请作出∠APC，满足点P在线段OB上，且2∠APC=3∠AOC。",
-        "targetSteps": "8E",
+        "targetSteps": "5E",
         "diagram": "levels/sprfes/sfp2025-05/sfp2025-05.png",
         "note": "",
         "tools":"grid",
@@ -8183,6 +8195,10 @@
             "网格"
         ],
         "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/sprfes/sfp2025-05/5E.png"
+            },
             {
                 "star": "8E",
                 "file": "levels/sprfes/sfp2025-05/8E.jpg"
@@ -8227,7 +8243,7 @@
         "file": "levels/sprfes/sfp2025-07/sfp2025-07.gmt",
         "title": "25p.7 圆心为内心",
         "subtitle": "已知圆I和圆外一点A，请作出三角形ABC，使得点B、C在圆I上，且内心为I。",
-        "targetSteps": "19E",
+        "targetSteps": "16E",
         "diagram": "levels/sprfes/sfp2025-07/sfp2025-07.png",
         "note": "",
         "tools":"straightedge",
@@ -8240,6 +8256,10 @@
         ],
         "solutions": [
             {
+                "star": "16E",
+                "file": "levels/sprfes/sfp2025-07/16E.png"
+            },
+            {
                 "star": "20E",
                 "file": "levels/sprfes/sfp2025-07/20E.jpg"
             }
@@ -8251,7 +8271,7 @@
         "file": "levels/sprfes/sf2025-01/sf2025-01.gmt",
         "title": "25.1 粒子轨迹",
         "subtitle": "空间中圆O外存在垂直于屏幕的匀强磁场，圆O内无磁场。圆外一点A可以发射接收速度不同带电粒子，一粒子发射后经过点O，最终回到点A被接收，求作任意一条满足条件的粒子轨迹。",
-        "targetSteps": "11E",
+        "targetSteps": "7L / 11E",
         "diagram": "levels/sprfes/sf2025-01/sf2025-01.jpg",
         "note": "",
         "keywords": [
@@ -8262,6 +8282,10 @@
             "磁场与粒子"
         ],
         "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/sprfes/sf2025-01/7L.png"
+            },
             {
                 "star": "11E",
                 "file": "levels/sprfes/sf2025-01/01-11E.png"
@@ -8274,7 +8298,7 @@
         "file": "levels/sprfes/sf2025-02/sf2025-02.gmt",
         "title": "25.2 三折线",
         "subtitle": "给定圆O内一点A，求作如图等长三折线，首尾为圆O某条直径的两端点。",
-        "targetSteps": "9E",
+        "targetSteps": "8L / 9E",
         "diagram": "levels/sprfes/sf2025-02/sf2025-02.jpg",
         "note": "",
         "keywords": [
@@ -8286,6 +8310,10 @@
             "折线"
         ],
         "solutions": [
+            {
+                "star": "8L",
+                "file": "levels/sprfes/sf2025-02/8L.png"
+            },
             {
                 "star": "9E",
                 "file": "levels/sprfes/sf2025-02/02-9E.png"
@@ -8302,7 +8330,7 @@
         "file": "levels/sprfes/sf2025-03/sf2025-03.gmt",
         "title": "25.3 三弦和",
         "subtitle": "给定圆O上一点A和弦BC，求作圆上一点D，使得线段AD交BC于E且CD+ED=BD。",
-        "targetSteps": "8E",
+        "targetSteps": "5L / 8E",
         "diagram": "levels/sprfes/sf2025-03/sf2025-03.jpg",
         "note": "",
         "keywords": [
@@ -8314,6 +8342,10 @@
             "等式"
         ],
         "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/sprfes/sf2025-03/5L.png"
+            },
             {
                 "star": "8E",
                 "file": "levels/sprfes/sf2025-03/03-8E.png"
@@ -8330,7 +8362,7 @@
         "file": "levels/sprfes/sf2025-04/sf2025-04.gmt",
         "title": "25.4 线上的两对等角",
         "subtitle": "直线l两侧分别有A、B和C、D两点，求作l上两点P、Q，使得对应角相等。",
-        "targetSteps": "18E",
+        "targetSteps": "11L / 15E",
         "diagram": "levels/sprfes/sf2025-04/sf2025-04.jpg",
         "note": "",
         "keywords": [
@@ -8340,6 +8372,14 @@
             "根轴"
         ],
         "solutions": [
+            {
+                "star": "11L",
+                "file": "levels/sprfes/sf2025-04/11L.png"
+            },
+            {
+                "star": "15E",
+                "file": "levels/sprfes/sf2025-04/15E.png"
+            },
             {
                 "star": "18E",
                 "file": "levels/sprfes/sf2025-04/04-18E.png"
@@ -8352,7 +8392,7 @@
         "file": "levels/sprfes/sf2025-05/sf2025-05.gmt",
         "title": "25.5 互垂切线",
         "subtitle": "给定相切两圆A、B，求作每个圆的一条切线，使得两切线垂直，且存在一圆与两线两圆相切。",
-        "targetSteps": "19E",
+        "targetSteps": "12L / 17E",
         "diagram": "levels/sprfes/sf2025-05/sf2025-05.jpg",
         "note": "",
         "keywords": [
@@ -8364,6 +8404,14 @@
             "垂直"
         ],
         "solutions": [
+            {
+                "star": "12L",
+                "file": "levels/sprfes/sf2025-05/12L.png"
+            },
+            {
+                "star": "17E",
+                "file": "levels/sprfes/sf2025-05/17E.png"
+            },
             {
                 "star": "19E",
                 "file": "levels/sprfes/sf2025-05/05-19E.png"
@@ -8509,7 +8557,7 @@
         "file": "levels/sprfes/sf2026-01/sf2026-01.gmt",
         "title": "26.1 三角形等乘线",
         "subtitle": "给定三角形ABC满足b<c<2b，求作线段DE，其中D在线段AB上，E在线段AC上，使得BD=CE且AD·AE=BD·CE.",
-        "targetSteps": "9E",
+        "targetSteps": "5L / 9E",
         "diagram": "levels/sprfes/sf2026-01/sf2026-01.png",
         "note": "",
         "keywords": [
@@ -8520,6 +8568,10 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/sprfes/sf2026-01/5L.png"
+            },
             {
                 "star": "9E",
                 "file": "levels/sprfes/sf2026-01/01-9E.png"
@@ -8532,7 +8584,7 @@
         "file": "levels/sprfes/sf2026-02/sf2026-02.gmt",
         "title": "26.2 张直角平行弦",
         "subtitle": "已知圆O和内部一点A，过A作相互垂直的两条直线，分别与圆有交点B、C，使得BC和给定直线平行。",
-        "targetSteps": "13E",
+        "targetSteps": "7L / 13E",
         "diagram": "levels/sprfes/sf2026-02/sf2026-02.png",
         "note": "",
         "keywords": [
@@ -8545,6 +8597,10 @@
         ],
         "solutions": [
             {
+                "star": "7L",
+                "file": "levels/sprfes/sf2026-02/7L.png"
+            },
+            {
                 "star": "13E",
                 "file": "levels/sprfes/sf2026-02/02-13E.png"
             }
@@ -8556,7 +8612,7 @@
         "file": "levels/sprfes/sf2026-03/sf2026-03.gmt",
         "title": "26.3 线外的角比",
         "subtitle": "直线上顺次排列有四点A、B、C、D，求作直线外一点P，使得∠APB:∠BPC:∠CPD=3:1:2。",
-        "targetSteps": "10E",
+        "targetSteps": "9L / 10E",
         "diagram": "levels/sprfes/sf2026-03/sf2026-03.png",
         "note": "",
         "keywords": [
@@ -8564,6 +8620,10 @@
             "角度比例"
         ],
         "solutions": [
+            {
+                "star": "9L",
+                "file": "levels/sprfes/sf2026-03/9L.png"
+            },
             {
                 "star": "10E",
                 "file": "levels/sprfes/sf2026-03/03-10E.png"
@@ -8576,7 +8636,7 @@
         "file": "levels/sprfes/sf2026-04/sf2026-04.gmt",
         "title": "26.4 平行线上的切圆",
         "subtitle": "已知两平行线和两点A、B，过A作直线分别交两平行线于两点C、D，使得圆（BCD）与两平行线中的一条相切。",
-        "targetSteps": "11E",
+        "targetSteps": "6L / 9E",
         "diagram": "levels/sprfes/sf2026-04/sf2026-04.png",
         "note": "",
         "keywords": [
@@ -8587,6 +8647,14 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/sprfes/sf2026-04/6L.png"
+            },
+            {
+                "star": "9E",
+                "file": "levels/sprfes/sf2026-04/9E.png"
+            },
             {
                 "star": "11E",
                 "file": "levels/sprfes/sf2026-04/04-11E.png"
@@ -8599,7 +8667,7 @@
         "file": "levels/sprfes/sf2026-05/sf2026-05.gmt",
         "title": "26.5 旁切圆极线复原三角形",
         "subtitle": "三角形ABC中，记点A所对的旁切圆与直线AB、AC的切点连线为l_A，同理定义l_B、l_C，仅给出l_A、l_B、l_C，复原三角形。",
-        "targetSteps": "18E",
+        "targetSteps": "11L / 16E",
         "diagram": "levels/sprfes/sf2026-05/sf2026-05.png",
         "note": "",
         "keywords": [
@@ -8609,6 +8677,14 @@
             "复原三角形"
         ],
         "solutions": [
+            {
+                "star": "11L",
+                "file": "levels/sprfes/sf2026-05/11L.png"
+            },
+            {
+                "star": "16E",
+                "file": "levels/sprfes/sf2026-05/16E.png"
+            },
             {
                 "star": "18E",
                 "file": "levels/sprfes/sf2026-05/05-18E.png"
@@ -9847,7 +9923,7 @@
         "file": "levels/straightedge-only-pzls/996.17gon/17gon.gmt",
         "title": "正十七边形",
         "subtitle": "单尺作一个内接于圆的正十七边形，其中一个顶点已给出。",
-        "targetSteps": "42E",
+        "targetSteps": "41E",
         "diagram": "levels/straightedge-only-pzls/996.17gon/17gon.png",
         "note": "Everything is possible.",
         "tools": "straightedge",
@@ -9858,6 +9934,14 @@
             "单尺正十七"
         ],
         "solutions": [
+            {
+                "star": "41E 近景",
+                "file": "levels/straightedge-only-pzls/996.17gon/41E近景.png"
+            },
+            {
+                "star": "41E 远景",
+                "file": "levels/straightedge-only-pzls/996.17gon/41E远景.png"
+            },
             {
                 "star": "42E",
                 "file": "levels/straightedge-only-pzls/996.17gon/42E.jpg"
@@ -12140,7 +12224,7 @@
         "file": "levels/geomcontest/gc2025-9/gc2025-9.gmt",
         "title": "25.9 切线长之和",
         "subtitle": "已知两相离的圆及两圆外一直线，在直线上找一点，使其到两圆的切线长之和最小。",
-        "targetSteps": "9L / 12E",
+        "targetSteps": "7L / 12E",
         "diagram": "levels/geomcontest/gc2025-9/gc2025-9.png",
         "note": "",
         "keywords": [
@@ -12154,12 +12238,16 @@
         ],
         "solutions": [
             {
-                "star": "9L",
-                "file": "levels/geomcontest/gc2025-9/9L.png"
+                "star": "7L",
+                "file": "levels/geomcontest/gc2025-9/7L.png"
             },
             {
                 "star": "12E",
                 "file": "levels/geomcontest/gc2025-9/gc25-9-12E.PNG"
+            },
+            {
+                "star": "9L",
+                "file": "levels/geomcontest/gc2025-9/9L.png"
             }
         ]
     },
@@ -12169,7 +12257,7 @@
         "file": "levels/geomcontest/gc2025-10-1/gc2025-10-1.gmt",
         "title": "25.10.1 过点圆内接四边形",
         "subtitle": "给定点E和三直线AB、m、n，过点E作直线交m、n于C、D，使得四边形ABCD可以内接于某个圆。",
-        "targetSteps": "4L / 5E",
+        "targetSteps": "3L / 5E",
         "diagram": "levels/geomcontest/gc2025-10-1/gc2025-10-1.png",
         "note": "",
         "keywords": [
@@ -12182,12 +12270,16 @@
         ],
         "solutions": [
             {
-                "star": "4L",
-                "file": "levels/geomcontest/gc2025-10-1/4L.png"
+                "star": "3L",
+                "file": "levels/geomcontest/gc2025-10-1/3L.png"
             },
             {
                 "star": "5E",
                 "file": "levels/geomcontest/gc2025-10-1/gc25-10-1-5E.jpg"
+            },
+            {
+                "star": "4L",
+                "file": "levels/geomcontest/gc2025-10-1/4L.png"
             }
         ]
     },
@@ -12197,7 +12289,7 @@
         "file": "levels/geomcontest/gc2025-10-2/gc2025-10-2.gmt",
         "title": "25.10.2 三线共点的自反射四边形",
         "subtitle": "给定一可以内接于圆的四边形ABCD四边所在直线，作其一个内接四边形PQRS，使得P在AB上，Q在BC上，R在CD上，S在AD上，∠APS=∠BPQ，∠BQP=∠CQR，∠CRQ=∠DRS，∠DSR=∠ASP，且BC、AD、PR三线共点。",
-        "targetSteps": "16L / 17E",
+        "targetSteps": "11L / 17E",
         "diagram": "levels/geomcontest/gc2025-10-2/gc2025-10-2.png",
         "note": "",
         "keywords": [
@@ -12211,12 +12303,16 @@
         ],
         "solutions": [
             {
-                "star": "16L",
-                "file": "levels/geomcontest/gc2025-10-2/16L.png"
+                "star": "11L",
+                "file": "levels/geomcontest/gc2025-10-2/11L.png"
             },
             {
                 "star": "17E",
                 "file": "levels/geomcontest/gc2025-10-2/gc25-10-2-17E.jpg"
+            },
+            {
+                "star": "16L",
+                "file": "levels/geomcontest/gc2025-10-2/16L.png"
             },
             {
                 "star": "18E",
@@ -12944,7 +13040,7 @@
         "file": "levels/geom-contest-refresh/gcr16/gcr16.gmt",
         "title": "角平分线（5）",
         "subtitle": "给定圆及内两点P、Q，过一给定点P作弦，交圆于两点A、B，使与另一给定点Q所成的三角形QAB在角Q上的角平分线过P。",
-        "targetSteps": "10L / 15E",
+        "targetSteps": "4L / 7E",
         "diagram": "levels/geom-contest-refresh/gcr16/gcr16.png",
         "note": "",
         "keywords": [
@@ -12954,6 +13050,14 @@
             "直线过点"
         ],
         "solutions": [
+            {
+                "star": "4L",
+                "file": "levels/geom-contest-refresh/gcr16/4L.png"
+            },
+            {
+                "star": "7E",
+                "file": "levels/geom-contest-refresh/gcr16/7E.png"
+            }
         ]
     },
     {
@@ -12962,7 +13066,7 @@
         "file": "levels/geom-contest-refresh/gcr17/gcr17.gmt",
         "title": "三截棍",
         "subtitle": "给定外切两圆，作一直线，使其被两圆截成的三线段长度相等。",
-        "targetSteps": "7L / 9E",
+        "targetSteps": "6L / 8E",
         "diagram": "levels/geom-contest-refresh/gcr17/gcr17.png",
         "note": "",
         "keywords": [
@@ -12972,6 +13076,14 @@
             "长度相等"
         ],
         "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/geom-contest-refresh/gcr17/6L.png"
+            },
+            {
+                "star": "8E",
+                "file": "levels/geom-contest-refresh/gcr17/8E.png"
+            }
         ]
     },
     {
@@ -12990,6 +13102,10 @@
             "比例"
         ],
         "solutions": [
+            {
+                "star": "4L 4E",
+                "file": "levels/geom-contest-refresh/gcr18/4L4E.png"
+            }
         ]
     },
     {
@@ -12998,7 +13114,7 @@
         "file": "levels/geom-contest-refresh/gcr19/gcr19.gmt",
         "title": "趁热打铁（1）",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，点A、F均在格点上，点E在水平网格线上，过点A、E、F作圆，经过圆与水平网格线的交点作切线，分别与AE、AF的延长线相交于点B、C，△AEF中，点M在边AE上，点N在边EF上。请用无刻度的直尺，画出点M、N，使AM=2FN，MN⊥AB。",
-        "targetSteps": "6E",
+        "targetSteps": "3E",
         "diagram": "levels/geom-contest-refresh/gcr19/gcr19.png",
         "note": "",
         "tools": "grid",
@@ -13010,6 +13126,10 @@
             "2025天津中考"
         ],
         "solutions": [
+            {
+                "star": "3E",
+                "file": "levels/geom-contest-refresh/gcr19/3E.png"
+            }
         ]
     },
     {
@@ -13018,7 +13138,7 @@
         "file": "levels/geom-contest-refresh/gcr20/gcr20.gmt",
         "title": "趁热打铁（2）",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，△ABC的顶点A、C均落在格点上，点B在网格线上，以AB为直径的半圆的圆心为O，在线段AB上有一点P，满足AP=AC。点M在AP延长线上，点N在AC延长线上。请用无刻度的直尺，画出点M、N，使CN=2PM，MN⊥AB。",
-        "targetSteps": "15E",
+        "targetSteps": "7E",
         "diagram": "levels/geom-contest-refresh/gcr20/gcr20.png",
         "note": "",
         "tools": "grid",
@@ -13030,6 +13150,10 @@
             "2025天津中考"
         ],
         "solutions": [
+            {
+                "star": "7E",
+                "file": "levels/geom-contest-refresh/gcr20/7E.png"
+            }
         ]
     },
     {
@@ -13038,7 +13162,7 @@
         "file": "levels/geom-contest-refresh/gcr21/gcr21.gmt",
         "title": "趁热打铁（3）",
         "subtitle": "如图，给定∠BAC，线段BC（未画出）上一点P，在线段AB上作一点M，线段AC上作一点N，使得MN⊥AB，且BM/CN=BP/CP。",
-        "targetSteps": "12L / 12E",
+        "targetSteps": "4L / 8E",
         "diagram": "levels/geom-contest-refresh/gcr21/gcr21.png",
         "note": "",
         "keywords": [
@@ -13048,6 +13172,14 @@
             "2025天津中考"
         ],
         "solutions": [
+            {
+                "star": "4L",
+                "file": "levels/geom-contest-refresh/gcr21/4L.png"
+            },
+            {
+                "star": "8E",
+                "file": "levels/geom-contest-refresh/gcr21/8E.png"
+            }
         ]
     },
     {
@@ -13056,7 +13188,7 @@
         "file": "levels/geom-contest-refresh/gcr22/gcr22.gmt",
         "title": "最小接截弦圆",
         "subtitle": "如图，给定一圆、圆内两点，过其中一点作弦，使其与另一点形成的三角形的外接圆最小。",
-        "targetSteps": "7L / 9E",
+        "targetSteps": "5L / 6E",
         "diagram": "levels/geom-contest-refresh/gcr22/gcr22.png",
         "note": "",
         "keywords": [
@@ -13067,6 +13199,14 @@
             "极小值"
         ],
         "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/geom-contest-refresh/gcr22/5L.png"
+            },
+            {
+                "star": "6E",
+                "file": "levels/geom-contest-refresh/gcr22/6E.png"
+            }
         ]
     },
     {
@@ -13075,7 +13215,7 @@
         "file": "levels/geom-contest-refresh/gcr23/gcr23.gmt",
         "title": "对角相似内接三角形",
         "subtitle": "如图，给定三角形及其某边上一点，在另两边上各找一点，使与给定点形成的三角形与原三角形对应相似（对角相等）。",
-        "targetSteps": "11L / 23E",
+        "targetSteps": "6L / 9E",
         "diagram": "levels/geom-contest-refresh/gcr23/gcr23.png",
         "note": "",
         "keywords": [
@@ -13085,6 +13225,14 @@
             "瓜豆原理"
         ],
         "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/geom-contest-refresh/gcr23/6L.png"
+            },
+            {
+                "star": "9E",
+                "file": "levels/geom-contest-refresh/gcr23/9E.png"
+            }
         ]
     },
     {
@@ -13093,7 +13241,7 @@
         "file": "levels/geom-contest-refresh/gcr24/gcr24.gmt",
         "title": "切切交圆",
         "subtitle": "如图，给定两直线、它们的交点A、其中一条直线上的点B、C，作一个与直线BC相切于A的圆，记其与另一条给定直线的交点为D，BD交圆于E，满足CE也是该圆的切线。",
-        "targetSteps": "5L / 9E",
+        "targetSteps": "5L / 8E",
         "diagram": "levels/geom-contest-refresh/gcr24/gcr24.png",
         "note": "",
         "keywords": [
@@ -13104,6 +13252,14 @@
             "三点共线"
         ],
         "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/geom-contest-refresh/gcr24/5L.png"
+            },
+            {
+                "star": "8E",
+                "file": "levels/geom-contest-refresh/gcr24/8E.png"
+            }
         ]
     },
     {
@@ -13112,7 +13268,7 @@
         "file": "levels/geom-contest-refresh/gcr25/gcr25.gmt",
         "title": "角上圆截弦等腰",
         "subtitle": "如图，给定一角O及一边上一点A，在另一边上作一个过A的圆，记其与角的两边靠近顶点的两交点分别为B、C，其中B在OA上，满足BC=CO。",
-        "targetSteps": "6L / 8E",
+        "targetSteps": "3L / 4E",
         "diagram": "levels/geom-contest-refresh/gcr25/gcr25.png",
         "note": "",
         "keywords": [
@@ -13123,6 +13279,14 @@
             "圆心在线上"
         ],
         "solutions": [
+            {
+                "star": "3L",
+                "file": "levels/geom-contest-refresh/gcr25/3L.png"
+            },
+            {
+                "star": "4E",
+                "file": "levels/geom-contest-refresh/gcr25/4E.png"
+            }
         ]
     },
     {
@@ -13131,7 +13295,7 @@
         "file": "levels/geom-contest-refresh/gcr26/gcr26.gmt",
         "title": "代数极值直径",
         "subtitle": "如图，给定一圆及其内A、B两点，试作一直径使得a²+2b²取得最小值。",
-        "targetSteps": "4L / 5E",
+        "targetSteps": "3L / 3E",
         "diagram": "levels/geom-contest-refresh/gcr26/gcr26.png",
         "note": "",
         "keywords": [
@@ -13142,6 +13306,10 @@
             "加权平方和"
         ],
         "solutions": [
+            {
+                "star": "3L 3E",
+                "file": "levels/geom-contest-refresh/gcr26/3L3E.png"
+            }
         ]
     },
     {
@@ -13150,7 +13318,7 @@
         "file": "levels/geom-contest-refresh/gcr27/gcr27.gmt",
         "title": "外接定边长正三角形",
         "subtitle": "如图，作三角形的外接正三角形，使其边长为给定长度。",
-        "targetSteps": "20L / 30E",
+        "targetSteps": "10L / 15E",
         "diagram": "levels/geom-contest-refresh/gcr27/gcr27.png",
         "note": "",
         "keywords": [
@@ -13161,6 +13329,14 @@
             "线段等长"
         ],
         "solutions": [
+            {
+                "star": "10L",
+                "file": "levels/geom-contest-refresh/gcr27/10L.png"
+            },
+            {
+                "star": "15E",
+                "file": "levels/geom-contest-refresh/gcr27/15E.png"
+            }
         ]
     },
     {
@@ -13169,7 +13345,7 @@
         "file": "levels/geom-contest-refresh/gcr28/gcr28.gmt",
         "title": "相似相框",
         "subtitle": "给定矩形ABCD，AB上一点E，作矩形EFGH，使其相似于矩形ABCD且中心重合，并且G在CD上。",
-        "targetSteps": "8L / 15E",
+        "targetSteps": "6L / 9E",
         "diagram": "levels/geom-contest-refresh/gcr28/gcr28.png",
         "note": "",
         "keywords": [
@@ -13180,6 +13356,14 @@
             "中心对称"
         ],
         "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/geom-contest-refresh/gcr28/6L.png"
+            },
+            {
+                "star": "9E",
+                "file": "levels/geom-contest-refresh/gcr28/9E.png"
+            }
         ]
     },
     {
@@ -13188,7 +13372,7 @@
         "file": "levels/geom-contest-refresh/gcr29/gcr29.gmt",
         "title": "双角围切圆最大张角",
         "subtitle": "给定角及角外一点，以该点为顶点作一最大的角，截给定角使得四边存在内切圆。",
-        "targetSteps": "9L / 18E",
+        "targetSteps": "7L / 8E",
         "diagram": "levels/geom-contest-refresh/gcr29/gcr29.png",
         "note": "",
         "keywords": [
@@ -13198,6 +13382,14 @@
             "极大值"
         ],
         "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/geom-contest-refresh/gcr29/7L.png"
+            },
+            {
+                "star": "8E",
+                "file": "levels/geom-contest-refresh/gcr29/8E.png"
+            }
         ]
     },
     {
@@ -13206,7 +13398,7 @@
         "file": "levels/geom-contest-refresh/gcr30/gcr30.gmt",
         "title": "光影",
         "subtitle": "如图，给定两直线，两直线外侧各有一圆A和圆B，在两直线间作一个圆P，使其与两直线相切，且其与圆A的两条外公切线交点在圆B上。",
-        "targetSteps": "10L / 20E",
+        "targetSteps": "8L / 12E",
         "diagram": "levels/geom-contest-refresh/gcr30/gcr30.png",
         "note": "",
         "keywords": [
@@ -13216,6 +13408,14 @@
             "轨迹"
         ],
         "solutions": [
+            {
+                "star": "8L",
+                "file": "levels/geom-contest-refresh/gcr30/8L.png"
+            },
+            {
+                "star": "12E",
+                "file": "levels/geom-contest-refresh/gcr30/12E.png"
+            }
         ]
     },
     {
@@ -13238,6 +13438,10 @@
             "正三角形"
         ],
         "solutions": [
+            {
+                "star": "10E",
+                "file": "levels/geom-contest-refresh/gcr31/10E.png"
+            }
         ]
     },
     {
@@ -13246,7 +13450,7 @@
         "file": "levels/geom-contest-refresh/gcr32/gcr32.gmt",
         "title": "平面镜·Plus",
         "subtitle": "已知A、B两点和a、b两直线，过A和B的两条直线视作平面镜（未给出），一条光线沿直线a入射，经上述两平面镜反射，最终沿直线b出射，试补全中间部分的光路（所在直线）。",
-        "targetSteps": "10L / 16E",
+        "targetSteps": "7L / 12E",
         "diagram": "levels/geom-contest-refresh/gcr32/gcr32.png",
         "note": "",
         "keywords": [
@@ -13258,6 +13462,14 @@
             "角平分线"
         ],
         "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/geom-contest-refresh/gcr32/7L.png"
+            },
+            {
+                "star": "12E",
+                "file": "levels/geom-contest-refresh/gcr32/12E.png"
+            }
         ]
     },
     {
@@ -13266,7 +13478,7 @@
         "file": "levels/geom-contest-refresh/gcr33/gcr33.gmt",
         "title": "角接最小直角三角形",
         "subtitle": "给定角及角内一点，在角的两边各找一点，与给定点构成以给定点为直角顶点的直角三角形，使其面积最小。",
-        "targetSteps": "9L / 16E",
+        "targetSteps": "5L / 7E",
         "diagram": "levels/geom-contest-refresh/gcr33/gcr33.png",
         "note": "",
         "keywords": [
@@ -13278,6 +13490,14 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/geom-contest-refresh/gcr33/5L.png"
+            },
+            {
+                "star": "7E",
+                "file": "levels/geom-contest-refresh/gcr33/7E.png"
+            }
         ]
     },
     {
@@ -13286,7 +13506,7 @@
         "file": "levels/geom-contest-refresh/gcr34/gcr34.gmt",
         "title": "ReT (1)",
         "subtitle": "给定一圆、圆内一点G、一过G的直线，作一个圆内接三角形，使其重心为G，且一边和给定直线平行。",
-        "targetSteps": "8L / 13E",
+        "targetSteps": "7L / 9E",
         "diagram": "levels/geom-contest-refresh/gcr34/gcr34.png",
         "note": "",
         "keywords": [
@@ -13297,6 +13517,10 @@
             "复原三角形"
         ],
         "solutions": [
+            {
+                "star": "7L 9E",
+                "file": "levels/geom-contest-refresh/gcr34/7L9E.png"
+            }
         ]
     },
     {
@@ -13305,7 +13529,7 @@
         "file": "levels/geom-contest-refresh/gcr35/gcr35.gmt",
         "title": "ReT (3)",
         "subtitle": "给定三角形的一顶点A、内心I、 重心G，还原三角形。",
-        "targetSteps": "14L / 20E",
+        "targetSteps": "12L / 16E",
         "diagram": "levels/geom-contest-refresh/gcr35/gcr35.png",
         "note": "",
         "keywords": [
@@ -13316,6 +13540,14 @@
             "复原三角形"
         ],
         "solutions": [
+            {
+                "star": "12L",
+                "file": "levels/geom-contest-refresh/gcr35/12L.png"
+            },
+            {
+                "star": "16E",
+                "file": "levels/geom-contest-refresh/gcr35/16E.png"
+            }
         ]
     },
     {
@@ -13324,7 +13556,7 @@
         "file": "levels/geom-contest-refresh/gcr36/gcr36.gmt",
         "title": "等线段轨迹最值",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，A、S在格点上，B在AS上，AB=4，以AB为边作正方形ABCD。已知线段CD上存在一点M，线段BC上存在一点N，且DM=CN，连接AM、DN交于P。当线段CP的长度取得最小值时，请用无刻度的直尺，在如图所示的网格中，作出点P。",
-        "targetSteps": "5E",
+        "targetSteps": "2E",
         "diagram": "levels/geom-contest-refresh/gcr36/gcr36.png",
         "note": "",
         "tools": "grid",
@@ -13338,6 +13570,10 @@
             "轨迹"
         ],
         "solutions": [
+            {
+                "star": "2E",
+                "file": "levels/geom-contest-refresh/gcr36/2E.png"
+            }
         ]
     },
     {
@@ -13346,7 +13582,7 @@
         "file": "levels/geom-contest-refresh/gcr37/gcr37.gmt",
         "title": "半圆角内饮马",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，A、D均为格点，点B满足AB中点恰好在AD的中垂线上，以AB为直径作半圆，半圆与竖格线的交点为C，AD上有点E满足∠ACB=∠AEC=90°，CE和BC分别交格线于F、G。已知线段FG、线段AC、线段AD上分别存在点P、M、N。请用无刻度的直尺，作出点P、M、N，使△PMN的周长最小。",
-        "targetSteps": "6E",
+        "targetSteps": "4E",
         "diagram": "levels/geom-contest-refresh/gcr37/gcr37.png",
         "note": "",
         "tools": "grid",
@@ -13361,6 +13597,10 @@
             "对称"
         ],
         "solutions": [
+            {
+                "star": "4E",
+                "file": "levels/geom-contest-refresh/gcr37/4E.png"
+            }
         ]
     },
     {
@@ -13369,7 +13609,7 @@
         "file": "levels/geom-contest-refresh/gcr38/gcr38.gmt",
         "title": "线上最小周长定角",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，A、P、Q均为格点，AB为圆的直径，C在格线上，且AB=2BC。已知直线PQ上存在点M、N，始终满足∠MAN=60°，请用无刻度的直尺，作出点M、N，使△MAN的周长取最小值。",
-        "targetSteps": "10E",
+        "targetSteps": "3E",
         "diagram": "levels/geom-contest-refresh/gcr38/gcr38.png",
         "note": "",
         "tools": "grid",
@@ -13382,6 +13622,10 @@
             "周长"
         ],
         "solutions": [
+            {
+                "star": "3E",
+                "file": "levels/geom-contest-refresh/gcr38/3E.png"
+            }
         ]
     },
     {
@@ -13390,7 +13634,7 @@
         "file": "levels/geom-contest-refresh/gcr39/gcr39.gmt",
         "title": "切圆切弦LCC",
         "subtitle": "如图，给定一大圆及其一弦、一与大圆及弦皆相切的小圆，作一个圆，与给定的大圆、小圆、弦皆相切。",
-        "targetSteps": "8L / 9E",
+        "targetSteps": "6L / 7E",
         "diagram": "levels/geom-contest-refresh/gcr39/gcr39.png",
         "note": "",
         "keywords": [
@@ -13401,6 +13645,14 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/geom-contest-refresh/gcr39/6L.png"
+            },
+            {
+                "star": "7E",
+                "file": "levels/geom-contest-refresh/gcr39/7E.png"
+            }
         ]
     },
     {
@@ -13409,7 +13661,7 @@
         "file": "levels/geom-contest-refresh/gcr40/gcr40.gmt",
         "title": "三角形内等大相切圆",
         "subtitle": "如图，给定三直线，它们围成三角形ABC，在∠BAC上作两等大圆，使一个圆与AB和AC相切，另一圆与第一个圆相切，且和BC相切于给定点。",
-        "targetSteps": "15L / 36E",
+        "targetSteps": "12L / 19E",
         "diagram": "levels/geom-contest-refresh/gcr40/gcr40.png",
         "note": "",
         "keywords": [
@@ -13420,6 +13672,14 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "12L",
+                "file": "levels/geom-contest-refresh/gcr40/12L.png"
+            },
+            {
+                "star": "19E",
+                "file": "levels/geom-contest-refresh/gcr40/19E.png"
+            },
             {
                 "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
                 "star": "15L 36E"
@@ -14454,7 +14714,7 @@
         "file": "levels/yulegeom/yg2025-01/yg2025-01.gmt",
         "title": "25.1 无心圆半径三等分点",
         "subtitle": "给定不带圆心的圆及圆上一点，作以该点为端点的半径的三等分点。",
-        "targetSteps": "6E",
+        "targetSteps": "4L / 6E",
         "diagram": "levels/yulegeom/yg2025-01/yg2025-01.png",
         "note": "",
         "keywords": [
@@ -14465,6 +14725,10 @@
             "三等分点"
         ],
         "solutions": [
+            {
+                "star": "4L",
+                "file": "levels/yulegeom/yg2025-01/4L.png"
+            },
             {
                 "file": "levels/yulegeom/yg2025-01/6E.png",
                 "star": "6E"
@@ -14477,7 +14741,7 @@
         "file": "levels/yulegeom/yg2025-02/yg2025-02.gmt",
         "title": "25.2 角上相切双等圆",
         "subtitle": "给定一角两边所在直线，角的两边上各有一点，作两个等大且相切的圆，使它们的圆心分别在角的两边上，且分别过同一边上的给定点。（只需作出外切的、圆心均在角的顶点和给定点之间的一组解即可）",
-        "targetSteps": "10E",
+        "targetSteps": "8L / 10E",
         "diagram": "levels/yulegeom/yg2025-02/yg2025-02.png",
         "note": "",
         "keywords": [
@@ -14491,6 +14755,10 @@
         ],
         "solutions": [
             {
+                "star": "8L",
+                "file": "levels/yulegeom/yg2025-02/8L.png"
+            },
+            {
                 "file": "levels/yulegeom/yg2025-02/10E.png",
                 "star": "10E"
             }
@@ -14502,7 +14770,7 @@
         "file": "levels/yulegeom/yg2025-03/yg2025-03.gmt",
         "title": "25.3 两垂足与一角分线足",
         "subtitle": "给定锐角三角形ABC的顶点A在边BC上的垂足H_a，顶点B在边AC上的垂足H_b，过A的角平分线与BC的交点T_a，复原三角形。",
-        "targetSteps": "10E",
+        "targetSteps": "8L / 9E",
         "diagram": "levels/yulegeom/yg2025-03/yg2025-03.png",
         "note": "",
         "keywords": [
@@ -14516,6 +14784,14 @@
         ],
         "solutions": [
             {
+                "star": "8L",
+                "file": "levels/yulegeom/yg2025-03/8L.png"
+            },
+            {
+                "star": "9E",
+                "file": "levels/yulegeom/yg2025-03/9E.png"
+            },
+            {
                 "file": "levels/yulegeom/yg2025-03/10E.png",
                 "star": "10E"
             }
@@ -14527,7 +14803,7 @@
         "file": "levels/yulegeom/yg2025-04/yg2025-04.gmt",
         "title": "25.4 内接三角形线束共点",
         "subtitle": "给定三角形ABC三边所在直线及外接圆，给定直线AD，与边BC交于点D，与外接圆交于点P。作三角形DEF，使得E在AC上，F在AB上，PE与外接圆交于Q，PF与外接圆交于R，满足QEDFR五点共圆。",
-        "targetSteps": "18E",
+        "targetSteps": "8L / 16E",
         "diagram": "levels/yulegeom/yg2025-04/yg2025-04.png",
         "note": "",
         "keywords": [
@@ -14545,6 +14821,14 @@
                 "star": "8L"
             },
             {
+                "star": "16E",
+                "file": "levels/yulegeom/yg2025-04/16E.png"
+            },
+            {
+                "star": "10L",
+                "file": "levels/yulegeom/yg2025-04/10L.png"
+            },
+            {
                 "file": "levels/yulegeom/yg2025-04/18E.png",
                 "star": "18E"
             }
@@ -14556,7 +14840,7 @@
         "file": "levels/yulegeom/yg2025-05/yg2025-05.gmt",
         "title": "25.5 第14类密铺五边形",
         "subtitle": "给定线段AB，作五边形ABCDE，满足2AE=2BC=CD=DE，∠A=90°，2∠B+∠C=360°，∠C+∠E=180°。",
-        "targetSteps": "20E",
+        "targetSteps": "15L / 17E",
         "diagram": "levels/yulegeom/yg2025-05/yg2025-05.png",
         "note": "",
         "keywords": [
@@ -14570,6 +14854,14 @@
             "线段相等"
         ],
         "solutions": [
+            {
+                "star": "15L",
+                "file": "levels/yulegeom/yg2025-05/15L.png"
+            },
+            {
+                "star": "17E",
+                "file": "levels/yulegeom/yg2025-05/17E.png"
+            },
             {
                 "file": "levels/yulegeom/yg2025-05/20E.png",
                 "star": "20E"
