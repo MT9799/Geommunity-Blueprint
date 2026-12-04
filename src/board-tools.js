@@ -2329,8 +2329,11 @@
    * 缩放一路拽小；它们的定义点本身也是画布上的点，已经在范围里了
    * @returns {{minX: number, maxX: number, minY: number, maxY: number}|null}
    */
-  const visibleBounds = (extraItems) => {
+  const visibleBounds = (extraItems, options) => {
     if (typeof geometryManager === 'undefined' || !geometryManager) return null;
+    // 游玩页会给「初始画幅只认哪些 id」的显式名单：此时不再读可变的 visible 位。
+    // 隐藏的预绘制解即使因备份 / 载入时序被临时翻开，也不会把画幅撑大。
+    const onlyIds = options && options.onlyIds instanceof Set ? options.onlyIds : null;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -2403,12 +2406,17 @@
     const pointsOnly = typeof mode === 'string' && mode !== 'level' && mode !== 'maker-play';
     const collect = (item, force) => {
       if (!item || typeof item.getType !== 'function') return;
-      if (isGridId(item.getId())) return;
-      if (!force) {
+      const id = item.getId();
+      if (isGridId(id)) return;
+      // 无穷远点始终是假想的点，坐标在很远处，任何口径都不该撑画幅（见 loadGmt）
+      if (item.getBase?.()?.type === 'edgePoint') return;
+      if (onlyIds) {
+        // 游玩页初始画幅：只认给定 / 探索 / 可动点这批 id，忽略 visible，
+        // 避免隐藏预绘制图形（或玩家后来作出的图形）改变关卡载入时的视野
+        if (!onlyIds.has(id)) return;
+      } else if (!force) {
         if (typeof item.getVisible === 'function' && !item.getVisible()) return;
         if (typeof item.getValid === 'function' && !item.getValid()) return;
-        // 无穷远点：坐标在很远处，画出来会让画布糊掉一大片（见 loadGmt）
-        if (item.getBase?.()?.type === 'edgePoint') return;
       }
       if (item.getType() === 'point') {
         const [x, y] = item.getCoordinate() || [];
@@ -2481,9 +2489,10 @@
    *   2. 有网格时只按网格范围（网格就是作答区域）；没有网格时按图形各点（含 extraItems）的范围；
    *   3. 按内容自然缩放，不再限制 2 倍 —— 小坐标的图（如 0~10）也能铺满画布。
    * @param {Object[]} [extraItems] 无网格时额外纳入画幅的对象（如关卡「所求」点）
+   * @param {{onlyIds?: Set}} [options] onlyIds 存在时只按这批 id 取画幅，忽略 visible
    * @returns {{centerX: number, centerY: number, scale: number}|null} 逻辑中心与比例
    */
-  const fitViewToContent = (extraItems) => {
+  const fitViewToContent = (extraItems, options) => {
     // 载入后的依赖点可能还没算坐标；先按 gmt / 记录的存储顺序算一遍
     if (typeof geometryManager !== 'undefined' && geometryManager) {
       geometryManager.getAllByOrder().forEach(item => {
@@ -2496,7 +2505,7 @@
       const height = gridMeta.n * gridMeta.unit;
       bounds = {minX: 0, maxX: width, minY: -height, maxY: 0};
     } else {
-      bounds = visibleBounds(extraItems);
+      bounds = visibleBounds(extraItems, options);
     }
     const view = fitViewToBounds(bounds);
     // 记下这一刻的视图：「还原画布变化量」照它复位
@@ -3351,7 +3360,7 @@
      * 导入 gmt / 载入记录用它；游玩页的「初始图形适配」也用它（见 playPage 的 fitInitialView），
      * 那边拿返回的逻辑中心与比例记「初始视图」，供「还原视图」按钮回到这里
      */
-    fitView: (extraItems) => fitViewToContent(extraItems),
+    fitView: (extraItems, options) => fitViewToContent(extraItems, options),
     /**
      * 画板侧记下的「初始视图」 过程函数（逻辑中心 + 比例，或 null）
      * 「还原画布变化量」照它复位（见 index.js 的 resetTransform）；null 表示还没适配过内容，

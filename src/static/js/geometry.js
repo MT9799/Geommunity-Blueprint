@@ -1683,6 +1683,22 @@ class GeometryElementManager {
                 }
                 if (inside) track(0);
             }
+            // 数字本身也要能点中：与绘制共用 canvas.js 的文字布局，
+            // 落在文字矩形（留 6px 手抖余量）里时按 0 距离命中，
+            // 否则长度数字贴着定义线、角度数字离顶点很远，都会被旁边的图形抢走
+            if (typeof measurementLabelLayout === 'function') {
+                const selected = typeof isMeasurementSelected === 'function'
+                    && isMeasurementSelected(element.getId());
+                const layout = measurementLabelLayout(element, selected);
+                if (layout) {
+                    const sx = transform.x + x * transform.scale;
+                    const sy = transform.y + y * transform.scale;
+                    const gapX = Math.max(layout.left - sx, 0, sx - layout.right);
+                    const gapY = Math.max(layout.top - sy, 0, sy - layout.bottom);
+                    const gap = Math.hypot(gapX, gapY);
+                    if (gap <= 6) track(gap / (transform.scale || 1));
+                }
+            }
             return best !== null && best < minDistance ? best : null;
         }
         function nearCircle(x, y, element, minDistance) {

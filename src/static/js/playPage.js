@@ -1952,11 +1952,21 @@ function playStartDataLoad() {
  * 画布坐标原点在左上角，而 gmt / 画板里的坐标以图形为中心，需要平移后才能在视野里
  */
 function fitInitialView() {
-    // 适配口径与画板 / 记录载入完全共用（board-tools.js 的 fitViewToContent）：
-    // 按网格与可见图形（含所求点）的并集适配 —— 扣掉浮层占的地方、留 30% 边距、
-    // 按内容自然缩放（不再限 2 倍；旧的那套是 1.6 边距、非网格关卡不扣浮层）
+    // 适配口径与画板 / 记录载入共用（board-tools.js 的 fitViewToContent）：
+    // 按网格与「给定 + 探索 + 可动点」这批 id 的并集适配（不再依赖可变的 visible 位）——
+    // 扣掉浮层占的地方、留 30% 边距、按内容自然缩放（不再限 2 倍）
     // 所求点（explore）也纳入画幅：进入关卡时玩家就能看清整个作答区域，
     // 而非只框住给定点后被答案点甩在视野外（普通模式下它们被藏起，这里强制计入）
+    // 画幅只认题目里的「给定 + 探索 + 可动点」这批 id。不能只看 visible：
+    // 载入备份 / 记录或时序交错时，隐藏的预绘制解可能临时是 visible=true，
+    // 那样会把画幅按所有图形算小；显式名单不受可见性影响，结果稳定。
+    const viewIds = new Set();
+    const addViewIds = ids => { if (ids) ids.forEach(id => viewIds.add(id)); };
+    addViewIds(geometryElementLists?.initial);
+    addViewIds(geometryElementLists?.named);
+    addViewIds(geometryElementLists?.explore);
+    addViewIds(geometryElementLists?.movepoints);
+
     const extraItems = [];
     if (geometryElementLists && geometryElementLists.explore) {
         geometryElementLists.explore.forEach(id => {
@@ -1972,7 +1982,8 @@ function fitInitialView() {
             if (item) extraItems.push(item);
         });
     }
-    const view = typeof window.boardGmt?.fitView === 'function' ? window.boardGmt.fitView(extraItems) : null;
+    const view = typeof window.boardGmt?.fitView === 'function'
+        ? window.boardGmt.fitView(extraItems, {onlyIds: viewIds}) : null;
     if (!view) return;
     // 记下关卡载入时的视图：这就是「初始视图」，还原画布变化量要回到它，
     // 而不是通用的 initialScale（那是 0.5，小图形会被适配放大，还原时会看着缩小一圈）。

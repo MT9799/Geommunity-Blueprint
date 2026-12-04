@@ -59,6 +59,9 @@
         bottomInf.textContent = levelInfo.targetSteps.replace(/\s*\/\s*/g, ' ');
       }
       loadGeometryElementsStorage();
+      // 与试玩 / 清空重开一致：正常载入关卡时只留给定图形可见，预绘制的解先藏起来
+      // （从制题器 / 求解器返回时按备份原样还原，这里不动）
+      if (!playBackupRestored && typeof showInitialOnly === 'function') showInitialOnly();
       // 网格关卡（gmt 头部的 #grid=）：必须等图形载入之后再登记 ——
       // setGridMeta 要按当前 geometryManager 里的 g* 对象收集 ids，
       // 提前调用只会拿到空集合，之后网格就当普通图形了

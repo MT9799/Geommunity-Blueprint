@@ -1721,6 +1721,48 @@ function drawMeasurementLayer() {
     ct.restore();
 }
 
+/**
+ * 测量数字的文字布局（CSS 像素）：绘制与命中共用同一份数据，避免“看得见点不中”
+ * @param {Object} item 测量对象
+ * @param {boolean} [selected] 选中时用粗体，命中框随之变宽
+ * @returns {{text: string, font: string, px: number, py: number, fontSize: number,
+ *   width: number, align: string, left: number, top: number, right: number, bottom: number}|null}
+ */
+function measurementLabelLayout(item, selected = false) {
+    if (!item || !item.getShowName?.()) return null;
+    const shape = item.getMetricGeometry?.();
+    if (!shape || !shape.label) return null;
+    const decimals = item.getDecimals?.() ?? 2;
+    const fontSize = item.getFontSize?.() || 15;
+    const text = Number(shape.value).toFixed(decimals) + (shape.kind === 'angle' ? '°' : '');
+    let anchorX = shape.label.x;
+    let anchorY = shape.label.y;
+    // 长度写在线的正方向左侧；角度写在角弧外侧，并随弧半径移动
+    if (shape.labelDir) {
+        const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
+        const offset = shape.kind === 'angle'
+            ? (metricAngleRadius(level, shape.value) + 10) / transform.scale
+            : 12 / transform.scale;
+        anchorX += shape.labelDir.x * offset;
+        anchorY += shape.labelDir.y * offset;
+    }
+    const px = transform.x + anchorX * transform.scale;
+    const py = transform.y + anchorY * transform.scale;
+    const font = `${selected ? 'bold ' : ''}${fontSize}px serif`;
+    // measureText 只取决于 font，量完就恢复上下文，命中测试不会改动绘制状态
+    ct.save();
+    ct.font = font;
+    const width = ct.measureText(text).width;
+    ct.restore();
+    // 角度数值左对齐：小数位变多时向右扩展，不会盖到顶点上
+    const align = shape.kind === 'angle' ? 'left' : 'center';
+    const left = align === 'left' ? px : px - width / 2;
+    return {
+        text, font, px, py, fontSize, width, align,
+        left, top: py - fontSize / 2, right: left + width, bottom: py + fontSize / 2,
+    };
+}
+
 /** 测量对象的数字部分，画在最顶层 过程函数 */
 function drawMeasurementLabels() {
     const items = visibleMeasurements();
@@ -1729,31 +1771,21 @@ function drawMeasurementLabels() {
     ct.setTransform(canvasRatio, 0, 0, canvasRatio, 0, 0);
     ct.textBaseline = 'middle';
     items.forEach(item => {
-        if (!item.getShowName?.()) return;
-        const shape = item.getMetricGeometry?.();
-        if (!shape || !shape.label) return;
-        const decimals = item.getDecimals?.() ?? 2;
-        const fontSize = item.getFontSize?.() || 15;
-        const text = Number(shape.value).toFixed(decimals) + (shape.kind === 'angle' ? '°' : '');
-        let anchorX = shape.label.x;
-        let anchorY = shape.label.y;
-        // 长度写在线的正方向左侧；角度写在角弧外侧，并随弧半径移动
-        if (shape.labelDir) {
-            const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
-            const offset = shape.kind === 'angle'
-                ? (metricAngleRadius(level, shape.value) + 10) / transform.scale
-                : 12 / transform.scale;
-            anchorX += shape.labelDir.x * offset;
-            anchorY += shape.labelDir.y * offset;
+        const selected = isMeasurementSelected(item.getId());
+        const layout = measurementLabelLayout(item, selected);
+        if (!layout) return;
+        const color = item.getColor();
+        ct.font = layout.font;
+        ct.textAlign = layout.align;
+        if (selected) {
+            // 选中描边用同色加粗，不形成反色白圈（面积填充上会像透明破洞）
+            ct.strokeStyle = color;
+            ct.lineWidth = 3;
+            ct.lineJoin = 'round';
+            ct.strokeText(layout.text, layout.px, layout.py);
         }
-        const px = transform.x + anchorX * transform.scale;
-        const py = transform.y + anchorY * transform.scale;
-        ct.font = `${fontSize}px serif`;
-        // 角度数值左对齐：小数位变多时向右扩展，不会盖到顶点上
-        ct.textAlign = shape.kind === 'angle' ? 'left' : 'center';
-        // 不描边：避免在面积填充上挖出一圈白边（看起来像透明破洞）
-        ct.fillStyle = item.getColor();
-        ct.fillText(text, px, py);
+        ct.fillStyle = color;
+        ct.fillText(layout.text, layout.px, layout.py);
     });
     ct.restore();
 }
