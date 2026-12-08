@@ -9526,7 +9526,7 @@
         "file": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.gmt",
         "title": "透镜找心",
         "subtitle": "已知相交两圆的公共部分，其余部分被剪去，请仅用一把无刻度直尺作出圆心。",
-        "targetSteps": "27E",
+        "targetSteps": "26E",
         "diagram": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.png",
         "note": "",
         "tools": "straightedge",
@@ -9540,6 +9540,10 @@
             "圆弧"
         ],
         "solutions": [
+            {
+                "star": "26E",
+                "file": "levels/straightedge-only-pzls/028.convex-lens/26E.png"
+            },
             {
                 "star": "27E",
                 "file": "levels/straightedge-only-pzls/028.convex-lens/27E.png"
