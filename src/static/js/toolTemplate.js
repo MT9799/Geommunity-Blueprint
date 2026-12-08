@@ -90,7 +90,7 @@ function prospectiveArcIntersection(toolName, x, y) {
         getCoordinate: () => [center, edge],
         getBase: () => null,
     };
-    const limit = 15 / ((typeof transform !== 'undefined' && transform.scale) || 1);
+    const limit = 10 / ((typeof transform !== 'undefined' && transform.scale) || 1);
     let nearest = null;
     geometryManager.getAllByOrder().forEach(element => {
         if (!element || element.getId?.() === point1.getId() || element.getId?.() === point2.getId()) return;

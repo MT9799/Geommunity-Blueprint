@@ -24,7 +24,7 @@
 - **样式刷**先点一个图形当样式来源，之后点到的图形套用它的颜色 / 粗细 / 标签；**切换线型**点一下就把直线 / 射线 / 线段换成下一种；**橡皮**点击图形可以删除该图形及关联的图形，有普通的橡皮和点擦橡皮（仅能选中点对象）。
 - **测量工具**：包含长度、角度、面积、关系判断等工具，可以测量画板上的图形，或者选择两个图形进行关系判断。
 - **元素一览**（菜单）：看画布上的对象、切换显示或隐藏、查看详情与补标记。
-- 快捷键：`Ctrl/Cmd+Z` 撤回、`Ctrl/Cmd+Shift+Z` 或 `Ctrl/Cmd+Y` 重做、`Ctrl/Cmd+S` 保存记录、`Delete` / `Backspace` 删除选中的图形。
+- 快捷键：`Ctrl/Cmd+Z` 撤回、`Ctrl/Cmd+Shift+Z` 或 `Ctrl/Cmd+Y` 重做、`Ctrl/Cmd+S` 保存记录、`H` 隐藏 / 显示移动工具中选中的图形、`Delete` / `Backspace` 删除选中的图形。
 - 移动模式下，点击图形（手机）或右键（电脑）能调出**菜单浮窗**，快速设置样式。
 
 ## 关卡列表与搜索
@@ -62,7 +62,7 @@
 
 - **关系雷达**：寻找图上各种关系的辅助功能，勾选类别后点「开始探测」，把画板上**多点共线 / 多点共圆 / 平行垂直 / 定点角 / 线上比 / 等距中心 / 角平分线 / 紧圆规**这些隐含关系实时逐条列出来，点一条就在画布上用紫色半透明标出来；图形一动标记跟着走，关系不再成立就标「已失效」。它只判定与显示，不改动画布及插入任何点。
 
-- **鸣谢**：求解器的搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 zzzzzz 共同开发，本项目使用它的 JavaScript 移植版；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。
+- **鸣谢**：求解器的搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 zzzzzz(https://github.com/qssac2) 共同开发，本项目使用它的 JavaScript 移植版；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。
 
 ## 网格作图
 

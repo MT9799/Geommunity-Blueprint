@@ -956,7 +956,6 @@ textarea {
     height: 100%;
     border-radius: 3px;
     background-color: #277f96;
-    transition: width 0.3s ease;
 }
 
 /* 粗细 / 大小的挡位条：一排等宽挡位（小 → 大），当前档高亮。

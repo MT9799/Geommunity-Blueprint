@@ -575,13 +575,17 @@ function mouseDownEventFunction(e) {
         mouseType = 2;
         return;
     }
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
 
     startX = x;
     startY = y;
     preX = startX;
     preY = startY;
+    // 点击前没有新的 pointermove 时（例如程序化点击），也让草稿预览跟到这一下的小数坐标
+    pointerPosition.x = x;
+    pointerPosition.y = y;
     // 先当作「还没拖动」：移够距离才置位（见 mouseMoveEventFunction）。
     isDragging = false;
     isPressing = true;
@@ -606,14 +610,17 @@ function mouseDownEventFunction(e) {
 function mouseMoveEventFunction(e) {
     e.preventDefault();
 
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
-    // 作图工具：光标先吸附到附近的点 / 交点 / 线圆上，草稿图跟着吸附点走（中键拖画布不吸附）
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
+    // 拖拽作图用吸附后的坐标（中键拖画布不吸附）；但 pointerPosition 必须记原始光标位置：
+    // 主画布草稿 previewCursor() 会在这里的基础上再吸一次，若这里先吸就变成 snap(snap(raw))，
+    // 与覆盖层预览点的 snap(raw) 错位，还会放大落点与预览不一致的临界范围
     const snapDraw = mouseType === 1 || typeof snapCursorPosition !== 'function' ? [x, y] : snapCursorPosition(x, y);
     // 指针真的动了：解除「点完一下先不画预览」（用未吸附的原始坐标判断，见 canvas.js）
     if (typeof previewPointerMoved === 'function') previewPointerMoved(x, y);
-    pointerPosition.x = snapDraw[0];
-    pointerPosition.y = snapDraw[1];
+    pointerPosition.x = x;
+    pointerPosition.y = y;
     // 鼠标动了：工具光标该显示（刚触摸抬手时的合成鼠标事件会被 showPointerCursor 忽略）
     if (typeof showPointerCursor === 'function') showPointerCursor();
     // 预览消失的那一帧也要重绘（needRedrawForPreview 里管这件事）；
@@ -665,11 +672,18 @@ function mouseUpEventFunction(e) {
     const dragged = isDragging;
     isDragging = false;
 
-    const endX = e.clientX - canvasLeft;
-    const endY = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const endX = clientX - canvasLeft;
+    const endY = clientY - canvasTop;
+    pointerPosition.x = endX;
+    pointerPosition.y = endY;
 
     // 左键落点同样先吸附：最后一个点点在隐交点上也画得出图形
+    // 这里是吸附三处的③（真正落点）：① board-tools.js drawPreview 的小圆点、② canvas.js
+    // previewCursor / drawToolPreview 的草稿图，都共用 previewSnapLogicalOf，且三处都从
+    // 未吸附的 PointerEvent 小数坐标进入、各吸一次；pointerPosition 也记原始坐标，不再二次吸附
     const snapEnd = mouseType === 0 && typeof snapCursorPosition === 'function' ? snapCursorPosition(endX, endY) : [endX, endY];
+
     if (mouseType === 0) {
         // 左键：按下后没移够距离（手抖）就还是「点击」，只有真的拖动过才当作拖拽完成；
         // 按住多久都算点击，不再看时长
@@ -687,6 +701,7 @@ function mouseUpEventFunction(e) {
         // 中键：结束平移（不管有没有真的移动过，都把抓手光标收掉）
         canvas.classList.remove('move-cursor');
     }
+
     mouseType = 0;
     isPressing = false;
 }
@@ -711,8 +726,9 @@ function mouseCancelEventFunction(e) {
 function wheelEventFunction(e) {
     e.preventDefault();
     const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1; // 缩小/放大
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
 
     // 先把倍率钳进允许范围再算偏移：不钳的话，顶到缩放上限后 currentScale 仍在继续乘 1.1，
     // 而真正的 scale 已经不动了 —— 于是每滚一格都把画面往一边猛推一次（看着像「画布瞬移」）
@@ -829,7 +845,7 @@ let levelInitialView = null;
  */
 function resetTransform() {
     // 原地改，不要换成新对象：管理器持有的是同一个 transform 引用，
-    // 换成新对象之后 near() 里的 15px 吸附阈值会一直用旧的 scale（缩放后命中范围全错）
+    // 换成新对象之后 near() 里的 10px 吸附阈值会一直用旧的 scale（缩放后命中范围全错）
     if (levelInitialView) {
         // 回到关卡载入时那个适配视图（小图形会按内容放大），不是通用初始值。
         // 算式与适配时完全一致（见 fitInitialView / board-tools 的 fitViewToBounds）：
@@ -1093,6 +1109,13 @@ function menuChoice(action) {
             // 和初次载入一致：重载的是整道题的图形（含预绘制的解图），这里只留给定图形
             // 可见，否则清空后预绘制图形会重新冒出来（见 playStartDataLoad 的同名调用）
             showInitialOnly();
+            // 探索模式下重载的题面探索图形本来就是隐藏的：showInitialOnly 只留给定，
+            // 这里按进入探索的口径重新点亮 explore 名单，否则清空后它们看着像被清掉了
+            if (exploreFlag) {
+                // 清空 = 重开，进探索前记下的可恢复图形已经不存在，别在退出时误放回同名对象
+                exploreRestoreIds = [];
+                setExploreVisibility(true, false);
+            }
             // 按原 #grid= 重新登记网格（藏辅助对象、上 #gridstyle= 样式、同步求解面板、补回网格名单）
             if (levelGrid && typeof window.boardGmt?.setGridFromGmt === 'function') window.boardGmt.setGridFromGmt(levelGrid);
             // 重载进来的图形带的是快照里的样式色，移动工具下那几个蓝点要重新染一次
@@ -1248,6 +1271,16 @@ function refreshExploreButton() {
  * 探索模式
  */
 function exploreMode() {
+    // 切换两套画布前丢弃画到一半的作图：工具实例 status/cacheFlag 与
+    // geometryManager.choice[tool] 必须属于同一套管理器。换指针后再点会取不到 point1，
+    // 导致 null.modifyDefine 报错、画不出、选中错位，看起来像卡死（来回切换同理）
+    if (typeof hasPendingToolDraw === 'function' && hasPendingToolDraw()
+        && typeof clearPendingToolChoice === 'function') {
+        clearPendingToolChoice(tool);
+        drawContent();
+        if (typeof refreshToolFloating === 'function') refreshToolFloating();
+        if (typeof refreshStorageButton === 'function') refreshStorageButton();
+    }
     if (exploreFlag) {
         exploreFlag = false;
         // 切换几何对象管理器
@@ -1432,8 +1465,16 @@ function designMode() {
     // 兜底也取普通（result）管理器：探索模式下活动的 explore 内容不该带进制题器
     const elements = (rawElements && rawElements.length) ? rawElements : geometryManagerResult.toStorage();
     const lists = (rawLists && Object.keys(rawLists).length) ? rawLists : {};
+    // rawElements 是 level-loader 刚解析出来的 gmt 字典，失效交点作出的线/圆在里面还带着
+    // valid=true；用当前画布算出来的结果覆盖，避免带进制题器后又变成可见的失效图形。
+    const liveById = new Map(geometryManagerResult.toStorage().map(item => [item.id, item]));
+    elements.forEach(item => {
+      const live = liveById.get(item.id);
+      if (live && live.valid === false) item.valid = false;
+    });
     // 制题器里所有对象都要显示（含关卡预绘制的解法），这一步只写进带过去的这份数据里：
-    // 不改动当前画布，否则跳转前会先在游玩界面闪一下解法
+    // 不改动当前画布，否则跳转前会先在游玩界面闪一下解法。
+    // 失效对象仍带 valid=false，drawShapes 会先不画它们；以后恢复有效就能直接显示。
     elements.forEach(item => { item.visible = true; });
     // 给定 = 关卡里 initial 列出的对象。**不要把 named 并进 initial**：带标签给定有自己的一栏，
     // 并进去会让同一个图形同时挂在「给定」和「带标签给定」两栏（打开设计模式后 A/B/F 两栏都在），
@@ -1657,6 +1698,11 @@ function redoStorage() {
 }
 
 window.addEventListener("storage", (event) => {
+    // 工具/记录面板用 CustomEvent("storage") 通知「图形变了」；浏览器跨标签页改 localStorage
+    // 也会发原生 StorageEvent（统计、语言等），两者同名但不是一回事。旧实现把所有 storage
+    // 当作出图：双开同一关卡页后，另一个标签页写统计就会在这里记一格空历史，随后
+    // event.detail.type 抛错让步数没跟上，于是 L/E 与撤销栈错位。这里只认自定义事件。
+    if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== 'object') return;
     // 这次作图因为「图形画布上已经有了」而作废：不加步数（L/E）、不记撤销，只把半成品擦掉
     if (geometryManager.takeDuplicatedFlag()) {
         // 整笔作废时，取点顺手作出的交点 / 顺手显示的隐藏交点也要原样退回去（它们没有历史格）
@@ -2124,6 +2170,28 @@ function loadGeometryElementsStorage() {
                 currentElement.modifyDefine(bases.type, objectList, bases.value);
             }
         });
+
+        // 2c.线 / 圆的有效性要跟着定义图形走：这一步与 geometry.js 的 loadStorage 同口径。
+        // 关卡页自己接基底（不走 GeometryElementManager.loadStorage），只靠 deserialization
+        // 读回存档里的 valid，失效交点作出的线段仍带着 valid=true，探索 / 制题器会把它画到 (0,0)。
+        const refreshLoadedValidity = (manager, list) => {
+            list.forEach(item => {
+                if (item.type !== 'line' && item.type !== 'circle') return;
+                const element = manager.get(item.id);
+                if (!element) return;
+                const defines = element.getDefine?.() || [];
+                const definesValid = defines.every(def => def && typeof def.getValid === 'function'
+                    ? def.getValid() : true);
+                const coord = element.getCoordinate?.();
+                const hasCoordinate = Array.isArray(coord) && coord.length >= 2
+                    && Array.isArray(coord[0]) && Array.isArray(coord[1])
+                    && Number.isFinite(coord[0][0]) && Number.isFinite(coord[0][1])
+                    && Number.isFinite(coord[1][0]) && Number.isFinite(coord[1][1]);
+                if (!definesValid || !hasCoordinate) element.modifyValid(false);
+            });
+        };
+        refreshLoadedValidity(geometryManagerResult, elements);
+        refreshLoadedValidity(geometryManagerExplore, exploreOnly);
 
         // 关卡自带的几何对象 ID：按选定栏着色时只认这些对象，
         // 避免玩家新画的图形恰好与关卡文件里未载入的对象（如所求对象）同名而被误判

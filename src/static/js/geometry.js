@@ -294,11 +294,14 @@ class Point extends GeometryElement {
         this.base.exclude = exclude || null;
         if (Array.isArray(geometryElements)) {
             for (const item of geometryElements) {
-                // Arc 的自动终点写成 Linepoint[该 Arc,x]。这是一个用于保存参数的
-                // 自引用，不能把 Arc 登记为该点的上游，否则会形成 Arc ↔ 点循环。
+                // Arc 的自动终点写成 Linepoint[该 Arc,x]：只有**这个第三点**是自引用，
+                // 不能把它登记到 Arc 的上层依赖里，否则 Arc ↔ 第三点循环。
+                // 其它只是「落在这条弧上」的点（记录里的 E/F/G/M/N/O、点工具新建的弧上点）
+                // 必须登记，否则拖动弧的定义点时它们不会跟着更新。
+                const arcBase = item?.getType?.() === 'circle' ? item.getBase?.() : null;
                 const selfArcReference = (type === 'online' || type === 'intersection')
-                    && item?.getType?.() === 'circle'
-                    && item.getBase?.()?.type === 'arc';
+                    && arcBase?.type === 'arc'
+                    && arcBase.figure?.[2] === this;
                 if (!selfArcReference) item?.addSuperstructure?.(this);
             }
         }
@@ -1448,9 +1451,9 @@ class GeometryElementManager {
      * @returns {{x: number, y: number, element1: Object, element2: Object, index: number, distance: number}|null}
      */
     nearestIntersection(x, y, tolerance) {
-        const limit = tolerance || 15 / this.transform.scale;
+        const limit = tolerance || 10 / this.transform.scale;
         // 附近的线与圆（near 只在吸附范围内返回，最多取 12 个，够覆盖实际叠图）。
-        // 这里按原范围认网格线：格线与格线的交点是格点，网格题里要照 15px 吸附（gridReach: 1），
+        // 这里按原范围认网格线：格线与格线的交点是格点，网格题里要照 10px 吸附（gridReach: 1），
         // 不受 near 对网格收紧的那一半影响
         const ids = this.near([x, y], ["line", "circle"], 12, [], {gridReach: 1});
         let best = null;
@@ -1491,7 +1494,7 @@ class GeometryElementManager {
      * @return {string[]} id表单
      */
     near(coord, types, maxQuote = 1, ignore = [], options = {}) {
-        const minDistance = 15 / this.transform.scale;
+        const minDistance = 10 / this.transform.scale;
         // 网格是背景、又是一大片铺满画布的图形：它的吸附范围比普通图形收紧一半 ——
         // 离格线还差十几像素的点击不该被格线抢走（按原范围认格点交点时由调用方传 gridReach: 1）
         const gridReach = typeof options.gridReach === 'number' ? options.gridReach : 0.5;
@@ -1540,8 +1543,12 @@ class GeometryElementManager {
                 });
             });
         };
-        // 档位只在「一样近」时用：自由点 → （其它）点 → 线段 → 射线 → 直线 → 圆
-        const pointRank = element => element.getBase()?.type === 'none' ? 0 : 1;
+        // 档位只在「一样近」时用：自由点 → 图形上的点（线上 / 圆上 / 其它构造点）→ 交点；
+        // 同一档仍按作图顺序（后画的先）排，见下面的 order 比较
+        const pointRank = element => {
+            const type = element.getBase()?.type;
+            return type === 'none' ? 0 : type === 'intersection' ? 2 : 1;
+        };
         const lineRank = element => {
             const drawType = element.getDrawType();
             return drawType === 'lineSegment' ? 2 : drawType === 'ray' ? 3 : 4;
@@ -2170,6 +2177,27 @@ class GeometryElementManager {
             brokenIds.forEach(id => { if (this.get(id)) this.deleteObject(id); });
             window.gridAllowDelete = allowDelete;
         }
+
+        // 2.6 线 / 圆的有效性要跟着定义图形走。前面的 modifyDefine 只接线和算坐标，
+        // 没有把「定义点本身无效」传播下来：ewp150 的 F/I/J/K 是刻意的失效交点，
+        // 但由它们作出来的 S5~S12 仍带着存档里的 valid=true，探索 / 制题器会把
+        // 这些线段画到 (0,0)，看着像失效图形又冒出来了。这里按与拖动更新同一口径
+        // （定义对象全有效 + 坐标有限）统一重算，不管存档里当初写的是什么。
+        elements.forEach(item => {
+            const element = this.get(item.id);
+            if (!element) return;
+            const type = element.getType?.();
+            if (type !== 'line' && type !== 'circle') return;
+            const defines = element.getDefine?.() || [];
+            const definesValid = defines.every(def => def && typeof def.getValid === 'function'
+                ? def.getValid() : true);
+            const coord = element.getCoordinate?.();
+            const hasCoordinate = Array.isArray(coord) && coord.length >= 2
+                && Array.isArray(coord[0]) && Array.isArray(coord[1])
+                && Number.isFinite(coord[0][0]) && Number.isFinite(coord[0][1])
+                && Number.isFinite(coord[1][0]) && Number.isFinite(coord[1][1]);
+            if (!definesValid || !hasCoordinate) element.modifyValid(false);
+        });
 
         // 3.基础图元接好之后再上一次样式色：addObject 时 base 还没接上，
         // 点会被当成自由点统统涂红（交点 / 中点 / 圆心本来该是灰的）。

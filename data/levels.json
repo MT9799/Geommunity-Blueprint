@@ -4005,7 +4005,11 @@
         ],
         "solutions": [
             {
-                "star": "7L",
+                "star": "6L 11E(sp)",
+                "file": "levels/c-s-pzls-other/011.apollonius-llc/6L11E(sp).png"
+            },
+            {
+                "star": "7L(sp)",
                 "file": "levels/c-s-pzls-other/011.apollonius-llc/7L(sp).png"
             },
             {
@@ -7825,6 +7829,32 @@
         ]
     },
     {
+        "id": "mfp120",
+        "pack": "mingjing-forum",
+        "file": "levels/mingjing-forum/mfp120/mfp120.gmt",
+        "title": "120 过点内接三角形最大",
+        "subtitle": "给定三角形ABC和BC边上一点D、CB延长线上一点P，过P作直线分别交AB和AC于M、N，使得三角形MND的面积最大。",
+        "targetSteps": "6L / 7E",
+        "diagram": "levels/mingjing-forum/mfp120/mfp120.png",
+        "note": "",
+        "keywords": [
+            "Mingjing-Forum",
+            "面积",
+            "最值",
+            "比例"
+        ],
+        "solutions": [
+            {
+                "star": "6L",
+                "file": "levels/mingjing-forum/mfp120/6L.png"
+            },
+            {
+                "star": "7E",
+                "file": "levels/mingjing-forum/mfp120/7E.png"
+            }
+        ]
+    },
+    {
         "id": "mfp126",
         "pack": "mingjing-forum",
         "file": "levels/mingjing-forum/mfp126/mfp126.gmt",
@@ -7843,6 +7873,93 @@
             {
                 "star": "7E",
                 "file": "levels/mingjing-forum/mfp126/7E.jpg"
+            }
+        ]
+    },
+    {
+        "id": "mfp183",
+        "pack": "mingjing-forum",
+        "file": "levels/mingjing-forum/mfp183/mfp183.gmt",
+        "title": "183 圆上过点张圆周角",
+        "subtitle": "给定圆内一点A和平面内一点P，过P作一直线与圆交于两点B、C，使得∠BAC等于BC所对劣弧的圆周角。",
+        "targetSteps": "2L / 4E",
+        "diagram": "levels/mingjing-forum/mfp183/mfp183.png",
+        "note": "",
+        "keywords": [
+            "Mingjing-Forum",
+            "圆周角",
+            "对称",
+            "角度",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "2L 4E",
+                "file": "levels/mingjing-forum/mfp183/2L4E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/mingjing-forum/mfp183/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "mfp184",
+        "pack": "mingjing-forum",
+        "file": "levels/mingjing-forum/mfp184/mfp184.gmt",
+        "title": "184 圆上过点张直角",
+        "subtitle": "给定圆内一点A和平面内一点P，过P作一直线与圆交于两点B、C，使得∠BAC=90°。",
+        "targetSteps": "10L / 13E",
+        "diagram": "levels/mingjing-forum/mfp184/mfp184.png",
+        "note": "",
+        "keywords": [
+            "Mingjing-Forum",
+            "直角三角形",
+            "轨迹",
+            "角度",
+            "clipt",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "10L",
+                "file": "levels/mingjing-forum/mfp184/10L.png"
+            },
+            {
+                "star": "13E",
+                "file": "levels/mingjing-forum/mfp184/13E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/mingjing-forum/mfp184/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "mfp190",
+        "pack": "mingjing-forum",
+        "file": "levels/mingjing-forum/mfp190/mfp190.gmt",
+        "title": "190 线上点过两点等腰",
+        "subtitle": "给定两直线与直线外两点，在其中一条直线l上找一点并分别与给定两点连线，两连线交另一给定直线于两点，使得l上所找的点到这两点的距离相等。",
+        "targetSteps": "10L / 20E",
+        "diagram": "levels/mingjing-forum/mfp190/mfp190.png",
+        "note": "",
+        "keywords": [
+            "Mingjing-Forum",
+            "等腰三角形",
+            "线段相等",
+            "角度相等",
+            "clipt",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "10L 20E",
+                "file": "levels/mingjing-forum/mfp190/10L20E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/mingjing-forum/mfp190/2V.png"
             }
         ]
     },
@@ -7887,6 +8004,30 @@
             {
                 "star": "2V",
                 "file": "levels/mingjing-forum/mfp231/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "mfp261",
+        "pack": "mingjing-forum",
+        "file": "levels/mingjing-forum/mfp261/mfp261.gmt",
+        "title": "261 线上点二倍角",
+        "subtitle": "在直线上找一点P使得∠PAB=2∠PBA。",
+        "targetSteps": "6L / 6E",
+        "diagram": "levels/mingjing-forum/mfp261/mfp261.png",
+        "note": "",
+        "keywords": [
+            "Mingjing-Forum",
+            "二倍角",
+            "对称",
+            "角度比例",
+            "三点圆",
+            "clipt"
+        ],
+        "solutions": [
+            {
+                "star": "6L 6E",
+                "file": "levels/mingjing-forum/mfp261/6L6E.png"
             }
         ]
     },
@@ -9385,7 +9526,7 @@
         "file": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.gmt",
         "title": "透镜找心",
         "subtitle": "已知相交两圆的公共部分，其余部分被剪去，请仅用一把无刻度直尺作出圆心。",
-        "targetSteps": "36E",
+        "targetSteps": "27E",
         "diagram": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.png",
         "note": "",
         "tools": "straightedge",
@@ -9400,8 +9541,8 @@
         ],
         "solutions": [
             {
-                "star": "10E",
-                "file": "levels/straightedge-only-pzls/028.convex-lens/10E.png"
+                "star": "27E",
+                "file": "levels/straightedge-only-pzls/028.convex-lens/27E.png"
             }
         ]
     },
@@ -9891,6 +10032,32 @@
             {
                 "star": "6E",
                 "file": "levels/straightedge-only-pzls/046.perp-in-3angsqu/6E.png"
+            }
+        ]
+    },
+    {
+        "id": "mj193",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/047.mj193/mj193.gmt",
+        "title": "双圆过两点交线共交点",
+        "subtitle": "给定两点A、B，相交无心两圆a、b，分别作过A、B的两直线分别与圆a、圆b依次交于M、N，P、Q并连接MQ、NP，使得MQ、NP交于两圆的其中一个给定交点。",
+        "targetSteps": "12E",
+        "diagram": "levels/straightedge-only-pzls/047.mj193/mj193.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "双圆",
+            "共点",
+            "Mingjing-Forum",
+            "mfp193",
+            "定点",
+            "单尺"
+        ],
+        "solutions": [
+            {
+                "star": "12E",
+                "file": "levels/straightedge-only-pzls/047.mj193/12E.png"
             }
         ]
     },
@@ -10716,7 +10883,7 @@
         "file": "levels/xeuclidea-puzzle/xep18/xep18.gmt",
         "title": "XEP18",
         "subtitle": "已知三角形及任意一点，求作内接正三角形，使得其一边过给定点。",
-        "targetSteps": "13L / 25E",
+        "targetSteps": "13L / 17E",
         "diagram": "levels/xeuclidea-puzzle/xep18/xep18.png",
         "note": "",
         "keywords": [
@@ -10729,6 +10896,10 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "17E",
+                "file": "levels/xeuclidea-puzzle/xep18/17E.png"
+            },
             {
                 "star": "13L 25E",
                 "file": "levels/xeuclidea-puzzle/xep18/13L25E.jpg"

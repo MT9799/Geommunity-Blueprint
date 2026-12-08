@@ -36,6 +36,26 @@ function previewWidthOf(type) {
     return typeof defaultElementWidth === 'function' ? defaultElementWidth(type) : 0.75;
 }
 /**
+ * 取这一下事件的**小数**视口坐标 过程函数
+ *
+ * MouseEvent.clientX/clientY 在浏览器里是整数，PointerEvent 才保留小数；
+ * 覆盖层预览点走 PointerEvent，草稿图 / 点击落点走 MouseEvent，混用会让两者差最多 1px，
+ * 而且草稿只在整数边界跳一格（移动不连续）。board-tools.js 在每次 pointermove / pointerdown /
+ * pointerup 时把小数坐标记到 window.pointerClientPosition，这里在同一时刻的 MouseEvent 中优先取它。
+ * @param {Event} event
+ * @returns {number[]} [clientX, clientY]
+ */
+function pointerClientOf(event) {
+    const pointer = typeof window !== 'undefined' ? window.pointerClientPosition : null;
+    if (pointer && Number.isFinite(pointer.x) && Number.isFinite(pointer.y)) {
+        const stamp = event && typeof event.timeStamp === 'number' ? event.timeStamp : null;
+        if (stamp === null || Math.abs((pointer.timeStamp || 0) - stamp) < 100) {
+            return [pointer.x, pointer.y];
+        }
+    }
+    return [event.clientX, event.clientY];
+}
+/**
  * 绘制用宽度倍率 过程函数
  * 游玩模式下已作出解的「所求显示」图形由 board-tools.js 加大一档（见 window.boardDisplayWidth）；
  * 其余模式 / 拿不到该函数时照用对象自身宽度。只影响绘制，不改对象真实 width（不污染快照与记录）。
@@ -754,11 +774,19 @@ function toolPreviewConfig() {
 }
 
 /**
- * 预览用的光标位置 过程函数
+ * 预览用的光标位置 过程函数（主画布里的半透明草稿图）
  * 靠近已有点时吸到点上；否则吸到最近的线 / 圆上（点工具落在对象上也是这个行为）；都没有就用原始位置
+ *
+ * 注意：这里只是三处吸附中的②；①是 board-tools.js drawPreview（覆盖层「光标下的小圆点」，
+ * PointerEvent 原始坐标），③是 playPage.js / index.js mouseUpEventFunction →
+ * snapCursorPosition（真正落点）。三处都从原始光标坐标进入、共用 board-tools.js 的
+ * previewSnapLogicalOf，各吸一次。pointerPosition 在鼠标 / 触摸移动时记的也是原始坐标，
+ * 不能再在这里二次吸附 —— 否则草稿图是 snap(snap(raw))，会与预览点错位。
  * @returns {number[]}
  */
 function previewCursor() {
+    // pointerPosition 已是原始光标坐标（见 mouseMoveEventFunction / touchmoveEventFunction），
+    // 这里只做一次吸附，和覆盖层预览点、真正落点完全同源
     const cursor = [
         (pointerPosition.x - transform.x) / transform.scale,
         (pointerPosition.y - transform.y) / transform.scale,
@@ -1908,6 +1936,66 @@ function notationFigure(base) {
     return [];
 }
 
+/**
+ * 记号分组的键：平行线按无向方向，圆规按半径，复制角按角大小。
+ * 同一组共用同一个 1~3 循环编号，避免「同向平行线 / 等长半径 / 等大角」因为
+ * 作图先后不同而拿到不同数量的箭头 / 竖线 / 角弧。
+ */
+const NOTATION_KEY_SCALE = 1e6;
+const NOTATION_ANGLE_SCALE = 1e5;
+
+/** 无向单位方向键：方向相反也算同一组 过程函数 */
+function notationDirectionKey(dir) {
+    if (!dir || !Number.isFinite(dir.x) || !Number.isFinite(dir.y)) return null;
+    let x = dir.x;
+    let y = dir.y;
+    if (x < -1e-12 || (Math.abs(x) <= 1e-12 && y < 0)) { x = -x; y = -y; }
+    return `d:${Math.round(x * NOTATION_KEY_SCALE)},${Math.round(y * NOTATION_KEY_SCALE)}`;
+}
+
+/** 数值分组键 过程函数 */
+function notationNumberKey(prefix, value, scale = NOTATION_KEY_SCALE) {
+    return Number.isFinite(value) ? `${prefix}:${Math.round(value * scale)}` : null;
+}
+
+/** 从线段两端算无向方向键 过程函数 */
+function notationLineDirectionKey(coord) {
+    if (!Array.isArray(coord) || coord.length < 2) return null;
+    return notationDirectionKey(notationUnit(coord[0], coord[1]));
+}
+
+/** 圆规半径键：图元 [A,B,C] 中 AB 是半径 过程函数 */
+function notationCompassKey(base) {
+    const [point1, point2] = notationFigure(base);
+    const a = point1?.getCoordinate?.();
+    const b = point2?.getCoordinate?.();
+    if (!a || !b) return null;
+    return notationNumberKey('r', Math.hypot(b[0] - a[0], b[1] - a[1]));
+}
+
+/** 复制角角度键：源角 b 的两边 b→a / b→c，取 0~π 的较小角 过程函数 */
+function notationCopyAngleKey(base) {
+    const [a, vertex, c] = notationFigure(base);
+    const va = vertex?.getCoordinate?.();
+    const ca = a?.getCoordinate?.();
+    const cc = c?.getCoordinate?.();
+    if (!va || !ca || !cc) return null;
+    const from = notationUnit(va, ca);
+    const to = notationUnit(va, cc);
+    if (!from || !to) return null;
+    const dot = Math.max(-1, Math.min(1, from.x * to.x + from.y * to.y));
+    return notationNumberKey('a', Math.acos(dot), NOTATION_ANGLE_SCALE);
+}
+
+/** 按分组取 1~3 循环的记号数 过程函数：同一组共用一个编号 过程函数 */
+function notationGroupCount(counts, key) {
+    const groupKey = key || 'unknown';
+    // 编号按「不同组」的出现顺序轮换，不按组内成员递增：
+    // 同向平行线 / 等长圆规 / 等大复制角属于同一组，必须拿到同一个记号数。
+    if (!counts.has(groupKey)) counts.set(groupKey, (counts.size % 3) + 1);
+    return counts.get(groupKey);
+}
+
 /** 平行线：两条线 0.5 处各标同向箭头，1-3 个循环 过程函数 */
 function notationParallel(element, base, count) {
     const [, line] = notationFigure(base);
@@ -2138,10 +2226,12 @@ function drawToolNotationLayer() {
     ct.lineCap = 'round';
     ct.lineJoin = 'round';
     ct.setLineDash([]);
-    // 同类记号的序号：1-3 循环（第 4 个又回到 1 个记号）
-    let parallelSeen = 0;
-    let compassSeen = 0;
-    let copyAngleSeen = 0;
+    // 同类记号按几何量分组后各自 1-3 循环：
+    // 平行线按无向方向、圆规按半径、复制角按角大小。这样同向 / 等长 / 等角的
+    // 一组图形拿到同一个记号数，不会因作图顺序不同而一边 2 个箭头、一边 3 个。
+    const parallelCounts = new Map();
+    const compassCounts = new Map();
+    const copyAngleCounts = new Map();
     for (const item of items) {
         const base = item.getBase?.();
         if (!base) continue;
@@ -2151,7 +2241,10 @@ function drawToolNotationLayer() {
         if (!parents.length || parents.some(parent => !parent || !parent.getVisible?.())) continue;
         const type = item.getType?.();
         if (type === 'line' && base.type === 'parallel') {
-            notationParallel(item, base, (parallelSeen++ % 3) + 1);
+            const selfCoord = item.getCoordinate?.();
+            const key = notationLineDirectionKey(selfCoord)
+                || notationLineDirectionKey(notationFigure(base)[1]?.getCoordinate?.());
+            notationParallel(item, base, notationGroupCount(parallelCounts, key));
         } else if (type === 'line' && base.type === 'perpendicular') {
             notationPerpendicular(item, base);
         } else if (type === 'line' && base.type === 'perpendicularBisector') {
@@ -2159,7 +2252,7 @@ function drawToolNotationLayer() {
         } else if (type === 'line' && base.type === 'threePointAngleBisector') {
             notationAngleBisector(item, base);
         } else if (type === 'circle' && base.type === 'compass') {
-            notationCompass(base, (compassSeen++ % 3) + 1);
+            notationCompass(base, notationGroupCount(compassCounts, notationCompassKey(base)));
         } else if (type === 'point' && base.type === 'middlePoint') {
             notationMiddlePoint(base);
         } else if (type === 'line' && base.type === 'polarLine') {
@@ -2169,7 +2262,7 @@ function drawToolNotationLayer() {
         } else if (type === 'line' && base.type === 'fixAngle') {
             notationFixAngle(item, base);
         } else if (type === 'line' && base.type === 'copyAngle') {
-            notationCopyAngle(item, base, (copyAngleSeen++ % 3) + 1);
+            notationCopyAngle(item, base, notationGroupCount(copyAngleCounts, notationCopyAngleKey(base)));
         }
     }
     ct.restore();
@@ -2477,6 +2570,30 @@ function drawSegmentMark(element, startX, startY, endX, endY, color, lineWidth) 
 }
 
 /**
+ * 游玩模式（非探索）的网格题：玩家所作直线的显示范围 过程函数
+ *
+ * 网格题的题面范围与求解内核一致，是 [0, m·unit] × [-n·unit, 0] 这块闭矩形。
+ * 点击取点早就限制在这块范围里（见 toolPlayPage.js 的 isOutsideGrid 判断），但直线 / 射线
+ * 本身会无限延伸，画出来就越过题面边界。这里只给「玩家自己作的」线加显示裁剪：
+ * 题面给定、目标显示、网格自身的线照常整条画；探索画布也不受题目范围限制。
+ * @param {Object} [element] 直线对象；工具预览传 null，按玩家所作处理
+ * @returns {{x1: number, y1: number, x2: number, y2: number}|null} 需要裁剪的逻辑矩形
+ */
+function playGridLineClipRect(element) {
+    if (!(typeof isPlayMode === 'function' && isPlayMode())) return null;
+    if (typeof exploreFlag !== 'undefined' && exploreFlag) return null;
+    const grid = typeof window.boardGmt?.grid === 'function' ? window.boardGmt.grid() : null;
+    if (!grid || !(grid.unit > 0) || !(grid.m > 0) || !(grid.n > 0)) return null;
+    const id = typeof element?.getId === 'function' ? element.getId() : null;
+    if (id) {
+        if (typeof window.isGridObjectId === 'function' && window.isGridObjectId(id)) return null;
+        if (typeof isGivenObject === 'function' && isGivenObject(id)) return null;
+        if (typeof isResultObjectOfPage === 'function' && isResultObjectOfPage(id)) return null;
+    }
+    return {x1: 0, y1: -grid.n * grid.unit, x2: grid.m * grid.unit, y2: 0};
+}
+
+/**
  * 绘制直线 过程函数
  * @param {Object} element 直线对象
  */
@@ -2492,6 +2609,15 @@ function drawInfiniteLine(element) {
     // 交给裁剪算法会算出乱七八糟的结果（画布上糊一大片灰的）
     if (![startX, startY, endX, endY].every(Number.isFinite)) return;
     if (Math.hypot(endX - startX, endY - startY) > 1e7) return;
+    // 游玩模式（非探索）的网格题：玩家所作直线的网格外部分只裁「显示」，
+    // 不改对象坐标、吸附半径和点击判定；给定 / 目标 / 网格自身的线不裁
+    const clipRect = playGridLineClipRect(element);
+    if (clipRect) {
+        ct.save();
+        ct.beginPath();
+        ct.rect(clipRect.x1, clipRect.y1, clipRect.x2 - clipRect.x1, clipRect.y2 - clipRect.y1);
+        ct.clip();
+    }
     const bag = [startX, startY, endX, endY, canvasWidth, canvasHeight];
     const {
         p1,
@@ -2545,6 +2671,7 @@ function drawInfiniteLine(element) {
         // 线段中央的记号（竖线 / 箭头），叠在线段本体之上
         drawSegmentMark(element, startX, startY, endX, endY, color, lineWidth);
     }
+    if (clipRect) ct.restore();
 }
 
 /**
@@ -2555,6 +2682,14 @@ function drawChoiceInfiniteLine(element) {
     const coordList = element.getCoordinate();
     if (!coordList) return;
     const color = element.getColor();
+    // 选中高亮也按同一块网格范围裁，否则线本体被裁掉、选中双线还伸到题面外
+    const clipRect = playGridLineClipRect(element);
+    if (clipRect) {
+        ct.save();
+        ct.beginPath();
+        ct.rect(clipRect.x1, clipRect.y1, clipRect.x2 - clipRect.x1, clipRect.y2 - clipRect.y1);
+        ct.clip();
+    }
 
     const [startX, startY] = coordList[0];
     const [endX, endY] = coordList[1];
@@ -2633,6 +2768,7 @@ function drawChoiceInfiniteLine(element) {
         ct.lineWidth = strokeWidth;
         ct.stroke();
     }
+    if (clipRect) ct.restore();
 }
 
 /**

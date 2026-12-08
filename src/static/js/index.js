@@ -354,13 +354,17 @@ function mouseDownEventFunction(e) {
     }
     // 页面滚动 / 布局变化不会触发 window resize：按下前重量一次画布位置，点击才不会整体偏掉
     if (typeof refreshCanvasRect === 'function') refreshCanvasRect();
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
 
     startX = x;
     startY = y;
     preX = startX;
     preY = startY;
+    // 点击前没有新的 pointermove 时（例如程序化点击），也让草稿预览跟到这一下的小数坐标
+    pointerPosition.x = x;
+    pointerPosition.y = y;
     // 先当作「还没拖动」：移够距离才置位（见 mouseMoveEventFunction）。
     isDragging = false;
     isPressing = true;
@@ -383,14 +387,17 @@ function mouseDownEventFunction(e) {
 function mouseMoveEventFunction(e) {
     e.preventDefault();
 
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
-    // 作图工具：光标先吸附到附近的点 / 交点 / 线圆上，草稿图跟着吸附点走（中键拖画布不吸附）
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
+    // 拖拽作图用吸附后的坐标（中键拖画布不吸附）；但 pointerPosition 必须记原始光标位置：
+    // 主画布草稿 previewCursor() 会在这里的基础上再吸一次，若这里先吸就变成 snap(snap(raw))，
+    // 与覆盖层预览点的 snap(raw) 错位，还会放大落点与预览不一致的临界范围
     const snapDraw = mouseType === 1 || typeof snapCursorPosition !== 'function' ? [x, y] : snapCursorPosition(x, y);
     // 指针真的动了：解除「点完一下先不画预览」（用未吸附的原始坐标判断，见 canvas.js）
     if (typeof previewPointerMoved === 'function') previewPointerMoved(x, y);
-    pointerPosition.x = snapDraw[0];
-    pointerPosition.y = snapDraw[1];
+    pointerPosition.x = x;
+    pointerPosition.y = y;
     // 鼠标动了：工具光标该显示（刚触摸抬手时的合成鼠标事件会被 showPointerCursor 忽略）
     if (typeof showPointerCursor === 'function') showPointerCursor();
     // 预览消失的那一帧也要重绘（needRedrawForPreview 里管这件事）；
@@ -441,10 +448,16 @@ function mouseUpEventFunction(e) {
     const dragged = isDragging;
     isDragging = false;
 
-    const endX = e.clientX - canvasLeft;
-    const endY = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const endX = clientX - canvasLeft;
+    const endY = clientY - canvasTop;
+    pointerPosition.x = endX;
+    pointerPosition.y = endY;
 
     // 左键落点同样先吸附：最后一个点点在隐交点上也画得出图形
+    // 这里是吸附三处的③（真正落点）：① board-tools.js drawPreview 的小圆点、② canvas.js
+    // previewCursor / drawToolPreview 的草稿图，都共用 previewSnapLogicalOf，且三处都从
+    // 未吸附的 PointerEvent 小数坐标进入、各吸一次；pointerPosition 也记原始坐标，不再二次吸附
     const snapEnd = mouseType === 0 && typeof snapCursorPosition === 'function' ? snapCursorPosition(endX, endY) : [endX, endY];
     if (mouseType === 0) {
         // 左键：按下后没移够距离（手抖）就还是「点击」，只有真的拖动过才当作拖拽完成；
@@ -452,9 +465,10 @@ function mouseUpEventFunction(e) {
         if (dragged) {
             operateEventFunction("drawComplete", snapEnd[0], snapEnd[1]);
         } else {
-            operateEventFunction("click", snapEnd[0], snapEnd[1]);
-            // 点完这一下先不画预览，等指针移动过再画（见 canvas.js previewWaitForMove）
+            // 先记「先不画预览，等指针移动」再让工具处理这次点击，顺序与游玩页一致：
+            // 反过来会把半成品预览留到下一帧（见 playPage.js 同名调用的注释）
             if (typeof previewWaitForMove === 'function') previewWaitForMove(endX, endY);
+            operateEventFunction("click", snapEnd[0], snapEnd[1]);
         }
     }else if (mouseType === 1) {
         // 中键：结束平移（不管有没有真的移动过，都把抓手光标收掉）
@@ -484,8 +498,9 @@ function mouseCancelEventFunction(e) {
 function wheelEventFunction(e) {
     e.preventDefault();
     const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1; // 缩小/放大
-    const x = e.clientX - canvasLeft;
-    const y = e.clientY - canvasTop;
+    const [clientX, clientY] = pointerClientOf(e);
+    const x = clientX - canvasLeft;
+    const y = clientY - canvasTop;
 
     // 先把倍率钳进允许范围再算偏移：不钳的话，顶到缩放上限后 currentScale 仍在继续乘 1.1，
     // 而真正的 scale 已经不动了 —— 于是每滚一格都把画面往一边猛推一次（看着像「画布瞬移」）
@@ -549,7 +564,7 @@ function limitLoad(currentX, currentY, currentScale) {
  */
 function resetTransform() {
     // 原地改，不要换成新对象：geometryManager 持有的是同一个 transform 引用，
-    // 换成新对象之后 near() 里的 15px 吸附阈值会一直用旧的 scale（缩放后命中范围全错）
+    // 换成新对象之后 near() 里的 10px 吸附阈值会一直用旧的 scale（缩放后命中范围全错）
     // 画板 / 制题器 / 求解器里适配过内容（生成网格 / 载入记录 / 导入 gmt / 从游玩返回）之后
     // 会记下一份「初始视图」：有网格就是网格范围、没有网格就是适配过的图形本身 ——
     // 复位回到它，算式与适配时完全一致（中心落在扣掉浮层之后那块空地的正中），
@@ -861,6 +876,9 @@ function redoStorage() {
 }
 
 window.addEventListener("storage", (event) => {
+    // 只处理项目自己派发的 CustomEvent("storage")；浏览器跨标签页的原生 StorageEvent
+    // （统计 / 语言写 localStorage）同名但不是作图，不能让它记一格空历史。
+    if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== 'object') return;
     // 这次作图因为「图形画布上已经有了」而作废：不记撤销历史，只把画布上的半成品擦掉
     if (geometryManager.takeDuplicatedFlag()) {
         // 整笔作废时，取点顺手作出的交点 / 顺手显示的隐藏交点也要原样退回去（它们没有历史格）

@@ -395,13 +395,14 @@
                 item.modifyShowName(!!entry.showName);
             }
             if (entry.visible !== undefined && typeof item.modifyVisible === 'function') {
-                item.modifyVisible(!!entry.visible);
+                const visible = !!entry.visible;
+                item.modifyVisible(visible);
                 // 记录里的显隐只走样式表：顺手把「隐藏」集合也同步好，
                 // 制题器 / 求解器里的标记色那几处才跟画布一致（导出的 hidden= 行恒为空，
                 // 隐藏不再进关卡语义，见 board-tools.js 的 gmtText）
                 const hidden = typeof geometryElementLists !== 'undefined' ? geometryElementLists.hidden : null;
                 if (hidden) {
-                    if (entry.visible) hidden.delete(id);
+                    if (visible) hidden.delete(id);
                     else hidden.add(id);
                 }
             }

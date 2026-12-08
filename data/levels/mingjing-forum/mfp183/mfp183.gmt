@@ -1,0 +1,19 @@
+# mfp183
+A=[65.8389784224,-142.0381884022]
+B=[390.6887637904,21.0550786813]
+c1=Circle[A,B]
+C=[-508.9981311327,-303.7947066868]
+D=[220.911263151,-196.8482548915]
+c2=Circle[C,D]
+E=Intersect[c2,c1,0]
+s1=PBisect[D,E]
+F=Intersect[c2,c1,1]
+s2=PBisect[D,F]
+
+initial=A,c1
+named=C.P,D.A
+movepoints=B
+hidden=
+result=s1
+result=s2
+explore=s1

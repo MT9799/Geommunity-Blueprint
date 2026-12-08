@@ -1154,7 +1154,7 @@ function isGridOwnedId(id) {
  */
 function nearestHiddenPoint(x, y) {
     const scale = (typeof transform !== 'undefined' && transform.scale) || 1;
-    const limit = 15 / scale;
+    const limit = 10 / scale;
     let best = null;
     geometryManager.getAllByOrder().forEach(item => {
         if (item.getType() !== 'point' || item.getVisible()) return;
@@ -1195,7 +1195,7 @@ function revealHiddenIntersection(x, y, ownStep = false) {
         // 已经可见的点：直接引用它，不再叠一个（返回 false 让工具按普通取点走）
         if (visible) return revealHiddenPoint(existing, ownStep);
         // 隐藏点但翻不出来（游玩模式）：别让它挡住「在交点处作点」——
-        // 否则这一下既不显示它、也不新建，工具会按 15px 吸附到旁边别的可见点上
+        // 否则这一下既不显示它、也不新建，工具会按 10px 吸附到旁边别的可见点上
         //（现象：预览吸在交点上，按下去却吸到了附近那个点）
         if (isPlayMode()) { /* 继续往下：在交点位置作一个可见的新点 */ }
         else return revealHiddenPoint(existing, ownStep);

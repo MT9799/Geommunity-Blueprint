@@ -1,0 +1,22 @@
+# mfp261
+A=[-152.3941248785,-82.3528601136]
+B=[294.0325249558,-206.8986566404]
+C=[-526.9767122716,196.7424263859]
+D=[752.6813436403,200.7371964648]
+s1=Line[C,D]
+c1=Circle[D,B]
+c2=Circle[C,B]
+F=Intersect[c2,c1,-,B]
+c3=Circle[A,F]
+G=Intersect[s1,c3,1]
+s4=PBisect[G,F]
+E=Intersect[s4,s1,0]
+c4=Circle3[B,E,A]
+H=Intersect[s1,c4,-,E]
+
+initial=s1
+named=A,B
+movepoints=C,D
+hidden=
+result=H
+explore=H

@@ -3140,10 +3140,17 @@
     if (typeof exploreFlag !== 'undefined' && exploreFlag && typeof exploreMode === 'function') {
       exploreMode();
     }
-    // 画板里所有对象都要可见：关卡中「预绘制出的解」在制作时也要能看到
-    // 无穷远点（EdgePoint）除外：它是假想的点、坐标在很远处，画出来会让画布糊掉一大片
-    elements.forEach(item => { item.visible = item.base?.type !== 'edgePoint' && !item.internal; });
+    // loadStorage 会接好基底并重算有效性，必须在它之后再决定 visible：
+    // gmt 字典里的 valid 都是 true，失效交点作出的线/圆（如 ewp150 的 S5~S12）
+    // 要等 loadStorage 才知道自己无效。
     geometryManager.loadStorage(elements);
+    // 画板里所有对象都要可见：关卡中「预绘制出的解」在制作时也要能看到。
+    // 无穷远点（EdgePoint）除外：它是假想的点、坐标在很远处，画出来会让画布糊掉一大片。
+    // 这里只按对象类型决定 visible；无效对象由 drawShapes 的 getValid() 过滤，
+    // 以后恢复有效时才能按这份显隐状态重新显示。
+    geometryManager.getAllByOrder().forEach(item => {
+      item.visible = item.getBase?.().type !== 'edgePoint' && !item.getInternal?.();
+    });
     // 探索画布保持原样：载入记录只换「正式」画布，探索里的图形是玩家自己的草稿，不该被清掉
     // （归属层 layer 随存档走，探索管理器里留着的旧对象仍标着 both / explore，不会被误判成探索专属图形）
     if (typeof window.syncElementLayers === 'function') window.syncElementLayers();
@@ -4767,8 +4774,12 @@
       refreshStale();
       scheduleRescan();
     };
-    // 增删图形会派发 storage 事件；实时探测开着时据此重扫（拖动走上面的重绘钩子）
-    const onStorageChange = () => scheduleRescan();
+    // 增删图形会派发 CustomEvent("storage")；浏览器跨标签页写 localStorage 时的原生
+    // StorageEvent 也叫 storage，但不是画布变化，不该触发重扫
+    const onStorageChange = (event) => {
+      if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== 'object') return;
+      scheduleRescan();
+    };
     window.addEventListener('storage', onStorageChange);
 
     /** 画板签名 过程函数（点 / 线 / 圆 的 id 与坐标；实时探测据它判断要不要重扫） */
@@ -6410,7 +6421,7 @@
    * 标记模式下「光标指着哪个对象」 过程函数（逻辑坐标）
    * **点优先，其余按离光标最近**（near 本身是距离优先）。标记是逐个对象点的操作：
    * 交点 / 线上的点常常正压在直线 / 圆上，纯按距离比的话点到线的距离更小，永远抢不过背后那条线
-   * —— 表现就是「标不了点，标到了后面的线和圆」。15px 半径内先找点、没有点再看线 / 圆
+   * —— 表现就是「标不了点，标到了后面的线和圆」。10px 半径内先找点、没有点再看线 / 圆
    * @param {number} x 逻辑坐标
    * @param {number} y 逻辑坐标
    * @param {string[]} [ignore] 要跳过的对象 id（网格当作一整块排除）
@@ -7543,7 +7554,12 @@
   window.addEventListener('load', __boardCapture);
   setTimeout(__boardCapture, 600);
   setTimeout(__boardCapture, 2500);
-  window.addEventListener('storage', () => { if (!__boardUserActed) __boardCapture(); });
+  window.addEventListener('storage', (event) => {
+    // 只跟随项目自己的作图 / 样式事件追平基线；另一个标签页写 localStorage 的原生
+    // StorageEvent 不该改变本页「刚进来时」的基线
+    if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== 'object') return;
+    if (!__boardUserActed) __boardCapture();
+  });
   if (window.__pageReady && typeof window.__pageReady.then === 'function') window.__pageReady.then(__boardCapture);
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
     window.addEventListener(ev, (e) => {
@@ -7616,6 +7632,7 @@
   /**
    * 电脑端快捷键 过程函数
    * Ctrl/Cmd+Z 撤回、Ctrl/Cmd+Shift+Z 或 Ctrl/Cmd+Y 重做、Ctrl/Cmd+S 保存记录、
+   * H 隐藏 / 显示移动工具里选中的图形（普通按键，避开浏览器历史记录）、
    * 移动工具下 Ctrl/Cmd+A 全选（多选用「按住 Ctrl 点」）、Delete / Backspace 删除选中的图形。
    * 正在输入框里打字（记录命名、坐标输入…）时一律让路，否则「撤回」会把输入内容吃掉
    */
@@ -7646,6 +7663,33 @@
       });
       return index > 0;
     };
+    // H：只在移动工具、且确实选中了图形时切换可见性。不碰隐藏刷，也不占 Ctrl/Cmd+H（浏览器历史）。
+    // 多选时按「选定栏里的全部对象」一起处理，不能只拿 getSelectedElement() 的第一个。
+    const toggleSelectedVisibilityShortcut = () => {
+      if (typeof tool !== 'string' || tool !== 'move') return;
+      const selected = selectedOfMove();
+      if (!selected.length) return;
+      const hiddenSet = typeof geometryElementLists !== 'undefined' ? geometryElementLists.hidden : null;
+      let changed = false;
+      selected.forEach(item => {
+        if (typeof item.getVisible !== 'function') return;
+        const id = item.getId();
+        // 与样式面板里的隐藏开关同一口径：题面对象不能动；关卡预绘制就藏着的（不在 hidden 集合）
+        // 也不能靠这个快捷键翻出来
+        const allowed = typeof setPlayElementVisible === 'function'
+          ? (typeof playHideAllowed === 'function' ? playHideAllowed(id) : true)
+          : (typeof window.boardHideAllowed === 'function' ? window.boardHideAllowed(id) : true);
+        if (!allowed || (!item.getVisible() && !(hiddenSet && hiddenSet.has(id)))) return;
+        const next = !item.getVisible();
+        if (typeof setPlayElementVisible === 'function') setPlayElementVisible(item, next);
+        else if (typeof setElementVisible === 'function') setElementVisible(item, next);
+        else item.modifyVisible(next);
+        changed = true;
+      });
+      if (!changed) return;
+      drawContent();
+      if (typeof refreshToolFloating === 'function') refreshToolFloating();
+    };
     window.addEventListener('keydown', event => {
       if (isTyping(event.target)) return;
       const key = String(event.key || '').toLowerCase();
@@ -7660,6 +7704,11 @@
         // Backspace 在部分浏览器里是「返回上一页」，一定要拦下来
         event.preventDefault();
         if (typeof clickToolFloatingButton === 'function') clickToolFloatingButton('deleteObject');
+        return;
+      }
+      // H：普通按键，避开 Ctrl/Cmd+H 的浏览器历史记录；只在移动工具选中图形时生效
+      if (key === 'h' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        toggleSelectedVisibilityShortcut();
         return;
       }
       const accel = event.ctrlKey || event.metaKey;
@@ -7719,7 +7768,7 @@
       if (drawType === 'ray') return t('board.objectRay');
       return t('board.objectLine');
     };
-    // 光标位置（画布坐标 -> 逻辑坐标）附近的对象，判定范围与工具取点一致（15px）
+    // 光标位置（画布坐标 -> 逻辑坐标）附近的对象，判定范围与工具取点一致（10px）
     const hoveredElement = (clientX, clientY) => {
       if (typeof transform === 'undefined') return null;
       const x = clientX - canvasLeft;
@@ -7777,14 +7826,14 @@
     };
     /**
      * 光标下的预览点 过程函数
-     * 作图工具等待取点时，光标处始终有一个预览点：靠近已有点 / 交点（15px 内）就吸附过去，
+     * 作图工具等待取点时，光标处始终有一个预览点：靠近已有点 / 交点（10px 内）就吸附过去，
      * 否则跟随光标。画在与画布对齐的覆盖层上，不产生几何对象、也不进撤销历史
      */
     const previewCanvas = document.createElement('canvas');
     previewCanvas.className = 'cursor-preview';
     previewCanvas.hidden = true;
     if (canvasElement.parentElement) canvasElement.parentElement.appendChild(previewCanvas);
-    // 预览该吸附到哪里：**点 / 交点优先**（两者都在 15px 吸附范围内时取更近的那个），
+    // 预览该吸附到哪里：**点 / 交点优先**（两者都在 10px 吸附范围内时取更近的那个），
     // 附近既没有点也没有交点时，才退而吸附到线 / 圆上（把光标投到对象上）
     /**
      * 交点工具的光标吸附 过程函数
@@ -7855,19 +7904,29 @@
     // 供调试 / 测试直接查「这一刻预览会画出哪几个交点」
     window.intersectionPreviewList = (logicalX, logicalY) => intersectionPreviewList(logicalX, logicalY);
     /**
-     * 预览吸附位置（逻辑坐标）过程函数
-     * 光标的预览点、落点、以及 canvas.js 里那个半透明图形预览都用它 ——
-     * 三处共用一份逻辑，才不会出现「点预览吸对了、图形预览却从邻近的另一个交点擦过去」
+     * 预览吸附位置（逻辑坐标）过程函数 —— 吸附口径总入口
+     *
+     * 注意：以下三处必须共用这一份逻辑，并且都从**未吸附的原始光标坐标**进入：
+     *   ① board-tools.js drawPreview：覆盖层「光标下的小圆点」，PointerEvent 原始坐标；
+     *   ② canvas.js previewCursor → drawToolPreview：主画布里的半透明草稿图，逻辑坐标
+     *      （pointerPosition 在鼠标 / 触摸移动时记原始坐标，这里不再预先吸附）；
+     *   ③ playPage.js / index.js mouseUpEventFunction → snapCursorPosition：真正落点。
+     * 「预览点」和「草稿图」是两套独立绘制：前者在 previewCanvas 覆盖层、跟着 PointerEvent，
+     * 后者在主画布 ct、跟着 MouseEvent。曾把 pointerPosition 先吸附一次、previewCursor 又吸一次，
+     * 于是草稿图是 snap(snap(raw))、预览点是 snap(raw)：投影到线 / 圆时会再跳一次，
+     * 表现为两个预览错位、落点与预览不一致的临界范围变大。三处都调用本入口一次，
+     * 由它迭代到吸附不动点（工具 createPoint 再吸一次也不会挪动），四层才一致。
+     *
      * @param {number} logicalX 逻辑 x
      * @param {number} logicalY 逻辑 y
      * @returns {{x: number, y: number, snapped: boolean}}
      */
-    const previewSnapLogicalOf = (logicalX, logicalY) => {
+    const previewSnapLogicalCore = (logicalX, logicalY) => {
       if (typeof transform === 'undefined') return {x: logicalX, y: logicalY, snapped: false};
       if (typeof tool === 'string' && tool === 'intersection') {
         return intersectionSnapOf(logicalX, logicalY);
       }
-      // 半径内离这个位置最近的已有点（各处口径统一：near 的默认吸附半径 15px）
+      // 半径内离这个位置最近的已有点（各处口径统一：near 的默认吸附半径 10px）
       const pointNear = (x, y) => {
         const id = geometryManager.near([x, y], ['point'], 1)[0];
         if (!id) return null;
@@ -7877,11 +7936,11 @@
       /**
        * 在某个位置按下时**最终会落在哪个对象上** 过程函数
        * 与 board 的点击链完全同一套先后关系：snapCursorPosition（本函数）→
-       * revealHiddenIntersectionAtClick → 工具取点，三处都用 15px 半径，
+       * revealHiddenIntersectionAtClick → 工具取点，三处都用 10px 半径，
        * 所以这里也必须**从落点量**、按同样的先后折算：
        *   · 落点半径内已有别的点 → 工具引用它（钩子也不会在交点处造点）
        *   · 否则落点半径内有裸交点 → 钩子在交点处造点，工具随即引用它
-       * 少了这一层，只按「光标」判一次的话，光标一偏（哪怕仍在交点四周 15px 内），
+       * 少了这一层，只按「光标」判一次的话，光标一偏（哪怕仍在交点四周 10px 内），
        * 预览吸在交点上、按下去却落到了交点的吸附半径里那个已有点（`A`）上
        */
       // 隐藏点（图形的定义点、预绘制的解）只有**点工具**会真的用上：它压在隐藏点上就把它显示出来
@@ -7957,6 +8016,29 @@
       }
       if (!best) return {x: logicalX, y: logicalY, snapped: false};
       return {x: best.x, y: best.y, snapped: true};
+    };
+    /**
+     * 预览吸附位置（逻辑坐标）—— 对外入口，返回**吸附不动点**
+     *
+     * 工具自己的 createPoint（toolTemplate.js 的 PointBaseToolTemplate）拿到吸附后的坐标还会再吸一次：
+     * 光标在 (201.35,-170.61) 时本函数第一次吸到竖线 x=200 上的 (200,-170.61)，
+     * 工具再从那里投影到线段 S3 上的 (189.70,-160.30) 才真正建点 —— 预览、草稿和建点就错开了。
+     * 这里反复吸到同一个位置，让 snap(snap(raw)) === snap(raw)：覆盖层预览点、草稿图、
+     * 点击落点、工具建点四处才一致。最多 4 轮并去重，防止候选之间来回跳。
+     */
+    const previewSnapLogicalOf = (logicalX, logicalY) => {
+      let result = previewSnapLogicalCore(logicalX, logicalY);
+      if (!result.snapped) return result;
+      const seen = new Set([`${result.x},${result.y}`]);
+      for (let i = 0; i < 4; i++) {
+        const next = previewSnapLogicalCore(result.x, result.y);
+        if (!next.snapped) break;
+        const key = `${next.x},${next.y}`;
+        if (seen.has(key) || Math.hypot(next.x - result.x, next.y - result.y) < 1e-9) break;
+        seen.add(key);
+        result = next;
+      }
+      return result;
     };
     window.previewSnapLogical = (logicalX, logicalY) => previewSnapLogicalOf(logicalX, logicalY);
     const previewSnapOf = (x, y) => {
@@ -8052,6 +8134,8 @@
       previewCanvas.style.top = `${canvasElement.offsetTop}px`;
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
+      // 这里由 PointerEvent 驱动，和真正落点的 MouseEvent 一样都用原始坐标，只吸一次。
+      // 不要取整：10px 边界会被挪动最多 0.5px，反而放大「预览与落点不一致」的临界范围。
       const x = clientX - canvasLeft;
       const y = clientY - canvasTop;
       if (x < 0 || y < 0 || x > width || y > height) {
@@ -8112,7 +8196,15 @@
       }
       context.globalAlpha = 1;
     };
+    // MouseEvent.clientX/clientY 是整数，PointerEvent 才有小数：把最近一次 PointerEvent 的
+    // 视口坐标记下来，mousemove / mousedown / mouseup 用 pointerClientOf() 取同一份小数坐标。
+    // 否则覆盖层预览点（PointerEvent）和草稿图 / 落点（MouseEvent）会差最多 1px、按整数跳。
+    const rememberPointerClient = event => {
+      if (typeof event.clientX !== 'number' || typeof event.clientY !== 'number') return;
+      window.pointerClientPosition = {x: event.clientX, y: event.clientY, timeStamp: event.timeStamp};
+    };
     canvasElement.addEventListener('pointermove', event => {
+      rememberPointerClient(event);
       const clientX = event.clientX;
       const clientY = event.clientY;
       drawPreview(clientX, clientY);
@@ -8127,6 +8219,7 @@
     });
     canvasElement.addEventListener('pointerleave', () => { previewCanvas.hidden = true; });
     canvasElement.addEventListener('pointerdown', event => {
+      rememberPointerClient(event);
       pointerDown = true;
       // 中键拖动 = 移动画布
       panning = event.button === 1;
@@ -8136,6 +8229,7 @@
       refresh(event.clientX, event.clientY);
     });
     const endPointer = event => {
+      rememberPointerClient(event);
       pointerDown = false;
       panning = false;
       drawPreview(event.clientX, event.clientY);
