@@ -181,9 +181,15 @@ function generateTool(selectMenuTool) {
     // 只读一次布局，不再做 display:none → flex 的往返（那一下会闪）
     toolbar.style.display = 'flex';
     void toolbar.offsetWidth;
-    // 默认工具被限制掉时退到第一个可用的（比如单规关卡没有直线）
+    // 默认工具（直线）被限制掉时，退到「点工具后面的第一个可用工具」：
+    // 单规关卡应初始停在圆工具，而不是因为 toolsList[0] 是移动工具就停在移动工具。
+    // 只有连点工具都没有的异常菜单才退回列表首项。
     const defaultTool = toolMenuDefaultValue[selectMenuTool];
-    const firstTool = toolsList.includes(defaultTool) ? defaultTool : toolsList[0];
+    let firstTool = defaultTool;
+    if (!toolsList.includes(defaultTool)) {
+        const pointIndex = toolsList.indexOf('point');
+        firstTool = pointIndex >= 0 ? toolsList[pointIndex + 1] : toolsList[0];
+    }
     if (firstTool) choiceTool(firstTool); else drawContent();
 }
 
