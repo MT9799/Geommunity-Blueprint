@@ -21,11 +21,15 @@ s7=Line[E,I]
 J=Intersect[s2,c3,0]
 s8=Line[E,J]
 s9=Line[J,D]
+K=Intersect[s6,s1,0]
+L=Intersect[s7,s1,0]
+M=Intersect[s9,s1,0]
+N=Intersect[s8,s1,0]
 
 initial=s1,A,D,E
 named=s2.l
 movepoints=B,C
 hidden=
-result=s6,s7
-result=s9,s8
+result=s6,s7:s6,s7,I,K,L
+result=s9,s8:s9,s8,J,M,N
 explore=s6,s7,I

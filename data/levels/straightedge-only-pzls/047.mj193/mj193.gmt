@@ -36,5 +36,5 @@ initial=c1,c2,B,D,E
 named=
 movepoints=C,A
 hidden=
-result=s9,s11,s10,s12
+result=s9,s11,s10,s12:s9,s11,s10,s12,P,O,R,Q
 explore=s9,s11,s10,s12,P,O,R,Q
