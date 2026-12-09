@@ -7941,7 +7941,7 @@
         "file": "levels/mingjing-forum/mfp190/mfp190.gmt",
         "title": "190 线上点过两点等腰",
         "subtitle": "给定两直线与直线外两点，在其中一条直线l上找一点并分别与给定两点连线，两连线交另一给定直线于两点，使得l上所找的点到这两点的距离相等。",
-        "targetSteps": "10L / 20E",
+        "targetSteps": "8L / 10E",
         "diagram": "levels/mingjing-forum/mfp190/mfp190.png",
         "note": "",
         "keywords": [
@@ -7956,6 +7956,10 @@
             {
                 "star": "10L 20E",
                 "file": "levels/mingjing-forum/mfp190/10L20E.png"
+            },
+            {
+                "star": "8L 10E",
+                "file": "levels/mingjing-forum/mfp190/8l10e.png"
             },
             {
                 "star": "2V",
@@ -10045,7 +10049,7 @@
         "file": "levels/straightedge-only-pzls/047.mj193/mj193.gmt",
         "title": "双圆过两点交线共交点",
         "subtitle": "给定两点A、B，相交无心两圆a、b，分别作过A、B的两直线分别与圆a、圆b依次交于M、N，P、Q并连接MQ、NP，使得MQ、NP交于两圆的其中一个给定交点。",
-        "targetSteps": "12E",
+        "targetSteps": "11E",
         "diagram": "levels/straightedge-only-pzls/047.mj193/mj193.png",
         "note": "",
         "tools": "straightedge",
@@ -10059,6 +10063,10 @@
             "单尺"
         ],
         "solutions": [
+            {
+                "star": "11E",
+                "file": "levels/straightedge-only-pzls/047.mj193/11e.png"
+            },
             {
                 "star": "12E",
                 "file": "levels/straightedge-only-pzls/047.mj193/12E.png"
