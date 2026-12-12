@@ -5804,6 +5804,66 @@
         ]
     },
     {
+        "id": "cir_max_angle",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/071.cir_max_angle/cir_max_angle.gmt",
+        "title": "弦上点垂直最大角",
+        "subtitle": "给定圆和定弦上一定点A，劣弧上存在点P，优弧上存在点B，BP垂直AP于P，角APB取得最大值时作出点P",
+        "targetSteps": "5L / 5E",
+        "diagram": "levels/c-s-pzls-other/071.cir_max_angle/cir_max_angle.jpg",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "极大值",
+            "无心圆",
+            "弦",
+            "垂直",
+            "角度"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/c-s-pzls-other/071.cir_max_angle/5e.png"
+            }
+        ]
+    },
+    {
+        "id": "intersection_rt",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/072.intersection_rt/intersection_rt.gmt",
+        "title": "等腰直角交错",
+        "subtitle": "给定三角形ABC，连接BC上一点D，构造等腰直角三角形EFG，使得直角F位于AD上，E, G分别位于AB, AC上，CE, BG, AD三线共点。",
+        "targetSteps": "14L / 27E",
+        "diagram": "levels/c-s-pzls-other/072.intersection_rt/intersection_rt.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "等腰直角三角形",
+            "三线共点",
+            "顶点在线"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "pcc",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/073.pcc/pcc.gmt",
+        "title": "阿波罗尼奥斯问题：点圆圆",
+        "subtitle": "给定两圆及一点，构造与两圆相切的圆，且过给定点。",
+        "targetSteps": "14L / 15E",
+        "diagram": "levels/c-s-pzls-other/073.pcc/pcc.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "相切",
+            "圆过点",
+            "阿波罗尼奥斯问题"
+        ],
+        "solutions": [
+        ]
+    },
+    {
         "id": "inc-circumc-re-trapezoid",
         "pack": "euc-addit",
         "file": "levels/euc-addit/001.inc-circumc-re-trapezoid/inc-circumc-re-trapezoid.gmt",
@@ -10138,7 +10198,7 @@
         "file": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.gmt",
         "title": "内接外切三角形",
         "subtitle": "给定三角形及无心圆，仅使用直线工具构造内接三角形同时外切给定圆。",
-        "targetSteps": "40E",
+        "targetSteps": "24E",
         "diagram": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.jpg",
         "note": "",
         "tools": "straightedge",
@@ -10150,6 +10210,11 @@
             "单尺"
         ],
         "solutions": [
+            {
+                "star": "24E",
+                "file": "levels/straightedge-only-pzls/051.tangent_triangle/24e.png",
+                "gmt": "levels/straightedge-only-pzls/051.tangent_triangle/24e.gmt"
+            }
         ]
     },
     {
