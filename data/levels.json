@@ -10074,6 +10074,85 @@
         ]
     },
     {
+        "id": "_5tan_to_6tan",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/048._5tan_to_6tan/_5tan_to_6tan.gmt",
+        "title": "5切作第6切",
+        "subtitle": "给定圆锥曲线的5条切线，仅使用直线工具构造圆锥曲线上一点的切线。",
+        "targetSteps": "16E",
+        "diagram": "levels/straightedge-only-pzls/048._5tan_to_6tan/_5tan_to_6tan.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "圆锥曲线",
+            "切线",
+            "单尺"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "circum_inscr_tri_inscr_tri",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/049.circum_inscr_tri_inscr_tri/circum_inscr_tri_inscr_tri.gmt",
+        "title": "无心圆内接三角形的内接三角形",
+        "subtitle": "给定三角形、外接无心圆及3点，仅使用直线工具构造三角形的内接三角形，使各边各过一点。",
+        "targetSteps": "24E",
+        "diagram": "levels/straightedge-only-pzls/049.circum_inscr_tri_inscr_tri/circum_inscr_tri_inscr_tri.jpg",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "外接圆",
+            "无心圆",
+            "内接三角形",
+            "直线过点",
+            "单尺"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "conic_circle_intersection_special",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/050.conic_circle_intersection_special/conic_circle_intersection_special.gmt",
+        "title": "圆锥曲线与圆特殊情况交点",
+        "subtitle": "给定圆上两点及任意3点，仅使用直线工具构造5点圆锥曲线与圆的另外两个交点。",
+        "targetSteps": "8E",
+        "diagram": "levels/straightedge-only-pzls/050.conic_circle_intersection_special/conic_circle_intersection_special.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "圆",
+            "圆锥曲线",
+            "单尺"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "tangent_triangle",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.gmt",
+        "title": "内接外切三角形",
+        "subtitle": "给定三角形及无心圆，仅使用直线工具构造内接三角形同时外切给定圆。",
+        "targetSteps": "40E",
+        "diagram": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.jpg",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "无心圆",
+            "内接",
+            "外切",
+            "单尺"
+        ],
+        "solutions": [
+        ]
+    },
+    {
         "id": "pentagon",
         "pack": "straightedge-only-pzls",
         "file": "levels/straightedge-only-pzls/995.pentagon/pentagon.gmt",
@@ -13865,7 +13944,8 @@
             },
             {
                 "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
-                "star": "15L 36E"
+                "star": "15L 36E",
+                "gmt": "levels/geom-contest-refresh/gcr40/15l36e.gmt"
             }
         ]
     },
