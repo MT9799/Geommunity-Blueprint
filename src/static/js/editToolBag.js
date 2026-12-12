@@ -240,7 +240,369 @@ class MoveTool {
 }
 
 /**
- * 测量工具：长度 / 角度 / 面积
+ * 关系判断：数值比较的容差与比例化简
+ * 比例统一写成「1：x」；x 先试简单整数 / 分数，再试 a/b+√c/d 这种简单根式。
+ */
+const METRIC_RELATION_TOLERANCE = 1e-6;
+
+function metricRelationTolerance(...values) {
+    let scale = 0;
+    values.forEach(value => {
+        if (Number.isFinite(value)) scale = Math.max(scale, Math.abs(value));
+    });
+    return Math.max(1e-7, scale * 1e-7);
+}
+
+function metricRelationGcd(a, b) {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b) { const next = a % b; a = b; b = next; }
+    return a || 1;
+}
+
+function metricRelationFraction(p, q) {
+    const divisor = metricRelationGcd(p, q);
+    p /= divisor;
+    q /= divisor;
+    if (q < 0) { p = -p; q = -q; }
+    return {p, q};
+}
+
+function metricRelationFractionText(p, q) {
+    const fraction = metricRelationFraction(p, q);
+    if (fraction.q === 1) return String(fraction.p);
+    return `${fraction.p}/${fraction.q}`;
+}
+
+function metricRelationSqrtText(radical) {
+    // √c/d 里的 c 若含平方因子，提出来变成 k√inner/den，读起来更接近「简单根式」
+    let outside = 1;
+    let inner = radical.c;
+    for (let factor = 2; factor * factor <= inner; factor++) {
+        while (inner % (factor * factor) === 0) {
+            outside *= factor;
+            inner /= factor * factor;
+        }
+    }
+    let numerator = outside;
+    let denominator = radical.d;
+    const divisor = metricRelationGcd(numerator, denominator);
+    numerator /= divisor;
+    denominator /= divisor;
+    const coefficient = numerator === 1 ? '' : String(numerator);
+    const suffix = denominator === 1 ? '' : `/${denominator}`;
+    return `${coefficient}√${inner}${suffix}`;
+}
+
+function metricRelationRatioText(a, b) {
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
+    const ratio = b / a;
+    const tolerance = METRIC_RELATION_TOLERANCE * Math.max(1, ratio);
+    // 1. 简单整数 / 分数：分母、分子都不取太大，避免把任意数硬凑成比例
+    let rational = null;
+    for (let q = 1; q <= 200; q++) {
+        const p = Math.round(ratio * q);
+        if (p <= 0 || p > 20000) continue;
+        const error = Math.abs(p / q - ratio);
+        if (error > tolerance) continue;
+        const score = p + q;
+        if (!rational || score < rational.score) rational = {score, text: metricRelationFractionText(p, q)};
+    }
+    if (rational) return rational.text;
+    // 2. 简单根式：p/q + √c/d，覆盖 1:√2、1:(1+√5)/2 这类常见比例
+    let radical = null;
+    for (let c = 2; c <= 50; c++) {
+        for (let d = 1; d <= 20; d++) {
+            const root = Math.sqrt(c) / d;
+            for (let q = 1; q <= 20; q++) {
+                const p = Math.round((ratio - root) * q);
+                if (Math.abs(p) > 100) continue;
+                const candidate = p / q + root;
+                if (candidate <= 0) continue;
+                const error = Math.abs(candidate - ratio);
+                if (error > tolerance) continue;
+                const score = Math.abs(p) + q + c + d;
+                if (!radical || score < radical.score) {
+                    const fraction = metricRelationFraction(p, q);
+                    const squareRoot = metricRelationSqrtText({c, d});
+                    let text = squareRoot;
+                    if (fraction.p !== 0) {
+                        const head = metricRelationFractionText(fraction.p, fraction.q);
+                        text = fraction.p > 0 ? `${head}+${squareRoot}` : `${head}${squareRoot}`;
+                    }
+                    radical = {score, text};
+                }
+            }
+        }
+    }
+    return radical ? radical.text : null;
+}
+
+function metricRelationValueResult(a, b) {
+    const tolerance = metricRelationTolerance(a, b);
+    if (Math.abs(a - b) <= tolerance) return {key: 'board.relationEqual'};
+    const ratio = metricRelationRatioText(a, b);
+    return ratio ? {key: 'board.relationProportional', params: {ratio}} : {key: 'board.relationNotEqual'};
+}
+
+/** 关系判断：结果弹窗 过程函数 */
+function showMetricRelationDialog(rows, first = null, second = null) {
+    document.querySelector('.metric-relation-mask')?.remove();
+    // 与画板页其它提示框共用 board-dialog-* 样式，不再自带一套内联外观
+    const mask = document.createElement('div');
+    mask.className = 'board-dialog-mask metric-relation-mask';
+    mask.innerHTML = '<div class="board-dialog"><div class="board-dialog-head"><strong></strong></div>'
+        + '<div class="board-dialog-list"></div><div class="board-dialog-actions"></div></div>';
+    const labelOf = item => {
+        const name = item?.getName?.();
+        return name && String(name).trim() ? String(name) : (item?.getId?.() || '?');
+    };
+    const title = first && second
+        ? t('board.relationTitleWithObjects', {a: labelOf(first), b: labelOf(second)})
+        : t('board.relationTitle');
+    mask.querySelector('strong').textContent = title;
+    const list = mask.querySelector('.board-dialog-list');
+    rows.forEach(row => {
+        const entry = document.createElement('div');
+        const label = document.createElement('strong');
+        label.textContent = `${row.label}：`;
+        const value = document.createElement('span');
+        value.textContent = row.value;
+        entry.append(label, value);
+        const notes = Array.isArray(row.notes) ? row.notes : (row.note ? [row.note] : []);
+        notes.forEach(text => {
+            const note = document.createElement('div');
+            note.className = 'board-dialog-note';
+            note.textContent = text;
+            entry.appendChild(note);
+        });
+        list.appendChild(entry);
+    });
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.textContent = t('common.close');
+    mask.querySelector('.board-dialog-actions').appendChild(closeButton);
+    document.body.appendChild(mask);
+    const onKey = event => {
+        if (event.key === 'Escape') closeDialog();
+    };
+    const closeDialog = () => {
+        document.removeEventListener('keydown', onKey);
+        mask.remove();
+    };
+    closeButton.addEventListener('click', closeDialog);
+    mask.addEventListener('click', event => { if (event.target === mask) closeDialog(); });
+    document.addEventListener('keydown', onKey);
+    closeButton.focus();
+}
+
+/** 关系判断：几何对象分类 过程函数 */
+function metricRelationCategoryOf(item) {
+    const type = item?.getType?.();
+    if (type === 'measurement') return {kind: 'measurement', metricType: item.getMetricType?.()};
+    if (type === 'point' || type === 'line' || type === 'circle') return {kind: 'figure', shape: type};
+    return null;
+}
+
+function metricRelationPointCoord(item) {
+    const coord = item?.getCoordinate?.();
+    return Array.isArray(coord) && Number.isFinite(coord[0]) && Number.isFinite(coord[1]) ? coord : null;
+}
+
+function metricRelationLineCoord(item) {
+    const coord = item?.getCoordinate?.();
+    if (!Array.isArray(coord) || !Array.isArray(coord[0]) || !Array.isArray(coord[1])) return null;
+    return coord;
+}
+
+function metricRelationCircleCoord(item) {
+    const coord = item?.getCoordinate?.();
+    if (!Array.isArray(coord) || !Array.isArray(coord[0]) || !Array.isArray(coord[1])) return null;
+    const radius = Math.hypot(coord[1][0] - coord[0][0], coord[1][1] - coord[0][1]);
+    return {center: coord[0], radius};
+}
+
+function metricRelationDistance(a, b) {
+    return Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+
+function metricRelationPointLineDistance(point, line) {
+    const [p1, p2] = line;
+    const dx = p2[0] - p1[0];
+    const dy = p2[1] - p1[1];
+    const length = Math.hypot(dx, dy);
+    if (!(length > 1e-12)) return null;
+    return Math.abs((point[0] - p1[0]) * dy - (point[1] - p1[1]) * dx) / length;
+}
+
+function metricRelationClockwiseDelta(from, to) {
+    let delta = to - from;
+    while (delta < 0) delta += Math.PI * 2;
+    while (delta >= Math.PI * 2) delta -= Math.PI * 2;
+    return delta;
+}
+
+/** 关系判断：半圆 / 圆弧的圆心角（度） 过程函数 */
+function metricRelationArcAngle(item) {
+    const base = item?.getBase?.();
+    if (!base || !['semicircle', 'arc', 'arc3'].includes(base.type)) return null;
+    if (base.type === 'semicircle') return 180;
+    const circle = metricRelationCircleCoord(item);
+    if (!circle || !Array.isArray(base.figure)) return null;
+    const angleOf = point => {
+        const coord = metricRelationPointCoord(point);
+        return coord ? Math.atan2(coord[1] - circle.center[1], coord[0] - circle.center[0]) : null;
+    };
+    if (base.type === 'arc') {
+        const start = angleOf(base.figure[1]);
+        const end = angleOf(base.figure[2]);
+        if (start === null || end === null) return null;
+        return Math.abs(metricRelationClockwiseDelta(start, end)) * 180 / Math.PI;
+    }
+    const start = angleOf(base.figure[0]);
+    const through = angleOf(base.figure[1]);
+    const end = angleOf(base.figure[2]);
+    if (start === null || through === null || end === null) return null;
+    let delta = metricRelationClockwiseDelta(start, end);
+    if (metricRelationClockwiseDelta(start, through) > delta) delta -= Math.PI * 2;
+    return Math.abs(delta) * 180 / Math.PI;
+}
+
+function metricRelationIsIncomplete(item) {
+    const type = item?.getType?.();
+    if (type === 'line') return item.getDrawType?.() !== 'line';
+    if (type === 'circle') return ['semicircle', 'arc', 'arc3'].includes(item.getBase?.()?.type);
+    return false;
+}
+
+function metricRelationFigureResult(a, b) {
+    const catA = metricRelationCategoryOf(a);
+    const catB = metricRelationCategoryOf(b);
+    const shapeA = catA?.shape;
+    const shapeB = catB?.shape;
+    const pointA = shapeA === 'point' ? metricRelationPointCoord(a) : null;
+    const pointB = shapeB === 'point' ? metricRelationPointCoord(b) : null;
+    const lineA = shapeA === 'line' ? metricRelationLineCoord(a) : null;
+    const lineB = shapeB === 'line' ? metricRelationLineCoord(b) : null;
+    const circleA = shapeA === 'circle' ? metricRelationCircleCoord(a) : null;
+    const circleB = shapeB === 'circle' ? metricRelationCircleCoord(b) : null;
+
+    if (pointA && pointB) {
+        const distance = metricRelationDistance(pointA, pointB);
+        return {key: distance <= metricRelationTolerance(distance) ? 'board.relationCoincident' : 'board.relationNotCoincident'};
+    }
+    if (pointA && lineB) {
+        const distance = metricRelationPointLineDistance(pointA, lineB);
+        if (distance === null) return null;
+        return {key: distance <= metricRelationTolerance(distance) ? 'board.relationOnLine' : 'board.relationNotOnLine'};
+    }
+    if (pointB && lineA) return metricRelationFigureResult(b, a);
+    if (pointA && circleB) {
+        const distance = metricRelationDistance(pointA, circleB.center);
+        const tolerance = metricRelationTolerance(distance, circleB.radius);
+        if (Math.abs(distance - circleB.radius) <= tolerance) return {key: 'board.relationOnCircle'};
+        return {key: distance < circleB.radius ? 'board.relationInsideCircle' : 'board.relationOutsideCircle'};
+    }
+    if (pointB && circleA) return metricRelationFigureResult(b, a);
+    if (lineA && lineB) {
+        const dx1 = lineA[1][0] - lineA[0][0];
+        const dy1 = lineA[1][1] - lineA[0][1];
+        const dx2 = lineB[1][0] - lineB[0][0];
+        const dy2 = lineB[1][1] - lineB[0][1];
+        const len1 = Math.hypot(dx1, dy1);
+        const len2 = Math.hypot(dx2, dy2);
+        if (!(len1 > 1e-12) || !(len2 > 1e-12)) return null;
+        const cross = Math.abs((dx1 * dy2 - dy1 * dx2) / (len1 * len2));
+        const dot = Math.abs((dx1 * dx2 + dy1 * dy2) / (len1 * len2));
+        if (cross <= 1e-7) return {key: 'board.relationParallel'};
+        if (dot <= 1e-7) return {key: 'board.relationPerpendicular'};
+        return {key: 'board.relationIntersect'};
+    }
+    if (lineA && circleB) {
+        const distance = metricRelationPointLineDistance(circleB.center, lineA);
+        if (distance === null) return null;
+        const tolerance = metricRelationTolerance(distance, circleB.radius);
+        if (Math.abs(distance - circleB.radius) <= tolerance) return {key: 'board.relationTangent'};
+        return {key: distance < circleB.radius ? 'board.relationIntersect' : 'board.relationDisjoint'};
+    }
+    if (lineB && circleA) return metricRelationFigureResult(b, a);
+    if (circleA && circleB) {
+        const distance = metricRelationDistance(circleA.center, circleB.center);
+        const difference = Math.abs(circleA.radius - circleB.radius);
+        const sum = circleA.radius + circleB.radius;
+        const tolerance = metricRelationTolerance(distance, difference, sum);
+        if (distance <= tolerance && difference <= tolerance) return {key: 'board.relationContain'};
+        if (distance + Math.min(circleA.radius, circleB.radius) < Math.max(circleA.radius, circleB.radius) - tolerance) {
+            return {key: 'board.relationContain'};
+        }
+        if (Math.abs(distance - difference) <= tolerance) return {key: 'board.relationInternalTangent'};
+        if (Math.abs(distance - sum) <= tolerance) return {key: 'board.relationExternalTangent'};
+        if (distance > sum + tolerance) return {key: 'board.relationDisjoint'};
+        return {key: 'board.relationIntersect'};
+    }
+    return null;
+}
+
+/** 关系判断：两对象结果行 过程函数 */
+function metricRelationRowsOf(first, second) {
+    const categoryA = metricRelationCategoryOf(first);
+    const categoryB = metricRelationCategoryOf(second);
+    if (!categoryA || !categoryB) return null;
+    if (categoryA.kind !== categoryB.kind) return {error: 'board.relationMixedError'};
+
+    const rows = [];
+    if (categoryA.kind === 'measurement') {
+        if (categoryA.metricType !== categoryB.metricType) return {error: 'board.relationMetricTypeError'};
+        const valueA = first.getMetricGeometry?.()?.value;
+        const valueB = second.getMetricGeometry?.()?.value;
+        if (!Number.isFinite(valueA) || !Number.isFinite(valueB)) return {error: 'board.relationNoValue'};
+        const label = categoryA.metricType === 'l' ? t('board.relationLength')
+            : categoryA.metricType === 'd' ? t('board.relationAngle') : t('board.relationArea');
+        const result = metricRelationValueResult(valueA, valueB);
+        rows.push({label, value: t(result.key, result.params)});
+        return {rows};
+    }
+
+    const result = metricRelationFigureResult(first, second);
+    if (!result) return {error: 'board.relationNoValue'};
+    // 说明按每个对象自身的类型给出：弧与线段一起选时，要分别说明整圆与所在直线，
+    // 不能因为「有一个是线」就把弧的说明也写成线段 / 射线。
+    const notes = [];
+    [first, second].forEach((item, index) => {
+        if (!metricRelationIsIncomplete(item)) return;
+        const shape = index === 0 ? categoryA.shape : categoryB.shape;
+        const noteKey = shape === 'line' ? 'board.relationLineNote'
+            : shape === 'circle' ? 'board.relationCircleNote' : null;
+        if (noteKey && !notes.includes(t(noteKey))) notes.push(t(noteKey));
+    });
+    rows.push({label: t('board.relationFigure'), value: t(result.key), notes});
+
+    if (categoryA.shape === 'line' && categoryB.shape === 'line') {
+        const lineA = metricRelationLineCoord(first);
+        const lineB = metricRelationLineCoord(second);
+        if (lineA && lineB) {
+            const lengthA = metricRelationDistance(lineA[0], lineA[1]);
+            const lengthB = metricRelationDistance(lineB[0], lineB[1]);
+            if (first.getDrawType?.() === 'lineSegment' && second.getDrawType?.() === 'lineSegment') {
+                const valueResult = metricRelationValueResult(lengthA, lengthB);
+                rows.push({label: t('board.relationLength'), value: t(valueResult.key, valueResult.params)});
+            }
+        }
+    }
+    if (categoryA.shape === 'circle' && categoryB.shape === 'circle'
+        && metricRelationIsIncomplete(first) && metricRelationIsIncomplete(second)) {
+        const angleA = metricRelationArcAngle(first);
+        const angleB = metricRelationArcAngle(second);
+        if (Number.isFinite(angleA) && Number.isFinite(angleB)) {
+            const valueResult = metricRelationValueResult(angleA, angleB);
+            rows.push({label: t('board.relationAngle'), value: t(valueResult.key, valueResult.params)});
+        }
+    }
+    return {rows};
+}
+
+/**
+ * 测量工具：长度 / 角度 / 面积 / 关系判断
  * 选中的图形交给 Measurement 对象保存，数值与图形由 canvas.js 的独立 pass 绘制
  */
 class MetricTool {
@@ -258,7 +620,10 @@ class MetricTool {
 
     handleClick(x, y) {
         const kind = subTool || 'metricLength';
-        if (kind === 'metricRelation') return;   // 关系判断留到下一轮
+        if (kind === 'metricRelation') {
+            this.handleRelationClick(x, y);
+            return;
+        }
         const isArea = kind === 'metricArea';
         const first = this.selected[0];
         let type = first ? (first.getType() === 'line' ? 'line' : 'point') : null;
@@ -288,6 +653,39 @@ class MetricTool {
         drawContent();
     }
 
+    /** 关系判断：选两个对象后弹窗展示关系，不生成测量对象、不记历史 过程函数 */
+    handleRelationClick(x, y) {
+        const first = this.selected[0];
+        const types = first ? (first.getType() === 'measurement' ? ['measurement'] : ['point', 'line', 'circle']) : ['point', 'line', 'circle', 'measurement'];
+        const ids = geometryManager.near([x, y], types, 1);
+        if (!ids.length) return;
+        const item = geometryManager.get(ids[0]);
+        if (!item) return;
+        if (this.selected.some(selected => selected.getId() === item.getId())) {
+            // 关系判断只选两个对象：再点一下刚选中的第一个对象，视为取消本次选择
+            this.clear();
+            drawContent();
+            if (typeof refreshToolFloating === 'function') refreshToolFloating();
+            return;
+        }
+        this.addSelection(item);
+        if (this.selected.length < 2) {
+            drawContent();
+            return;
+        }
+        const firstItem = this.selected[0];
+        const secondItem = this.selected[1];
+        const result = metricRelationRowsOf(firstItem, secondItem);
+        this.clear();
+        if (typeof drawContent === 'function') drawContent();
+        if (!result) return;
+        if (result.error) {
+            if (typeof boardToast === 'function') boardToast(t(result.error));
+            return;
+        }
+        showMetricRelationDialog(result.rows, firstItem, secondItem);
+    }
+
     /** 加进选中栏：与其他工具一样走 manager 的 choice，画布上才有选中高亮 过程函数 */
     addSelection(item) {
         if (!item) return;
@@ -310,7 +708,10 @@ class MetricTool {
         const metricType = kind === 'metricLength' ? 'l' : kind === 'metricAngle' ? 'd' : 'a';
         const id = geometryManager.getId('measurement');
         const item = new Measurement(id, metricType, this.selected.slice());
-        const preset = typeof geometryStyle !== 'undefined' && geometryStyle.metric;
+        const presetKey = typeof geombpStylePresets !== 'undefined'
+            ? geombpStylePresets.metricPresetKey(metricType)
+            : (metricType === 'd' ? 'metricAngle' : metricType === 'a' ? 'metricArea' : 'metricLength');
+        const preset = typeof geometryStyle !== 'undefined' && geometryStyle[presetKey];
         if (preset) {
             if (preset.color) item.modifyColor(preset.color);
             if (preset.width) item.modifyWidth(preset.width);

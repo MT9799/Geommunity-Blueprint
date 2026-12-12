@@ -14,7 +14,7 @@ const toolMenus = {
         'line', 'ray', 'lineSegment', 'lineType'
     ],
     'circle': [
-        'circle', 'compass', 'semicircle', 'arc', 'arc3'
+        'circle', 'compass', 'threePointCircle', 'semicircle', 'arc', 'arc3'
     ],
     'construct': [
         'parallelLine', 
@@ -45,7 +45,7 @@ const toolMenuDividers = {
     // 测量与刷擦同属「辅助」一组，分隔线放到测量之后
     'general': ['metric'],
     'line': ['lineSegment'],
-    'circle': ['compass'],
+    'circle': ['threePointCircle'],
 }
 const toolItems = {
     'move': {
@@ -283,19 +283,25 @@ function loadToolSwitchButton(tool) {
     }
 
     refreshToolFloating();
-    // 极点极线：只显示当前小项对应的样式按钮（极线 → 线样式、极点 → 点样式）
-    refreshPolePolarStyleButton(tool);
+    // 场景化样式按钮：极点/极线只留对应样式；关系判断不提供预设样式
+    refreshSubToolStyleButtons(tool);
     // 先显示，再读一次布局让手机上当帧排好；不再先隐藏一下（会闪）
     toolSwitchButton.style.display = 'flex';
     void toolSwitchButton.offsetWidth;
 }
 
 /**
- * 极点极线的样式按钮 过程函数
- * 浮动栏里直线 / 点两个样式按钮都建好，按当前小项只留一个
+ * 按当前小项刷新场景化样式按钮 过程函数
+ * - 极点 / 极线：浮动栏里直线 / 点两个样式按钮都建好，按当前小项只留一个
+ * - 测量：关系判断只分析两个对象，不生成测量对象，收起预设样式按钮
  * @param {string} currentTool
  */
-function refreshPolePolarStyleButton(currentTool) {
+function refreshSubToolStyleButtons(currentTool) {
+    if (currentTool === 'metric') {
+        const button = document.getElementById('button-metric-metricStyle');
+        if (button) button.style.display = subTool === 'metricRelation' ? 'none' : '';
+        return;
+    }
     if (currentTool !== 'polePolar') return;
     const visible = subTool === 'polarPoint' ? 'pointStyle' : 'lineStyle';
     ['lineStyle', 'pointStyle'].forEach(name => {
@@ -449,8 +455,8 @@ function choiceToolSwitch(selectTool) {
     drawContent();
     loadChoice(tool);
     refreshToolFloating();
-    // 极点极线：切换极线 / 极点时同步换样式按钮
-    refreshPolePolarStyleButton(tool);
+    // 极点极线换样式按钮；关系判断收起预设样式按钮
+    refreshSubToolStyleButtons(tool);
 }
 
 /**
@@ -805,7 +811,9 @@ function drawStyle(type) {
     buttonDE.innerHTML = "";
     // 记号只有线段有：直线 / 射线共用 line 那份预设，但按钮预览不该跟着画记号
     const showMark = type !== 'line' || tool === 'lineSegment' || subTool === 'lineSegment';
-    buttonDE.appendChild(createStyleSample(type, geometryStyle[type], {showMark}));
+    const sampleStyle = typeof geombpStylePresets !== 'undefined'
+        ? geombpStylePresets.sampleStyleOf(type, geometryStyle[type]) : geometryStyle[type];
+    buttonDE.appendChild(createStyleSample(type, sampleStyle, {showMark}));
 }
 
 /**

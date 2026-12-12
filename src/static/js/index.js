@@ -58,11 +58,25 @@ let transform = {
 // 存储样式变量
 // width：点的大小 / 线圆的粗细（默认 0.75 = 档位 2「较小」，档位表见 stylePanel.js 的 styleWidths）；
 // showName：是否显示标签 —— 点默认显示标签（与 addObject 的默认策略一致），直线与圆默认不显示
-let geometryStyle = {
-    point: {colorChoice: "auto", color: "#191919", width: 0.75, showName: true}, 
-    line: {colorChoice: "auto", color: "#191919", width: 0.75, showName: false, dashed: false, mark: 0}, 
-    circle: {colorChoice: "auto", color: "#191919", width: 0.75, showName: false, dashed: false}
-};
+// 长度 / 角度 / 面积各有独立预设，默认值与本地缓存统一由 stats.js 的预设模块提供
+let geometryStyle = typeof geombpStylePresets !== 'undefined'
+    ? geombpStylePresets.allDefaults()
+    : {
+        point: {colorChoice: "auto", color: "#191919", width: 0.75, showName: true},
+        line: {colorChoice: "auto", color: "#191919", width: 0.75, showName: false, dashed: false, mark: 0},
+        circle: {colorChoice: "auto", color: "#191919", width: 0.75, showName: false, dashed: false},
+        metricLength: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, showName: true},
+        metricAngle: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, angleRadiusLevel: 3, showName: true},
+        metricArea: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, fillOpacity: 0.1, showName: true},
+    };
+// 恢复用户在上次画板会话里保存的绘制预设。
+// 制题器 / 求解器的点线圆预设只作为当前会话的临时配置，不读缓存。
+const boardModeParam = new URLSearchParams(location.search).get('mode');
+const temporaryShapePresets = boardModeParam === 'maker' || boardModeParam === 'solver';
+if (typeof restoreStylePresets === 'function') {
+    restoreStylePresets(geometryStyle, temporaryShapePresets
+        ? ['metricLength', 'metricAngle', 'metricArea'] : undefined);
+}
 
 // 几何对象管理器
 const geometryManager = new GeometryElementManager();

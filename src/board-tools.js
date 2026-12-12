@@ -14,8 +14,13 @@
   // 不能让上一页残留的图形先冒出来，所以照「新开」处理、照样清一遍
   if (!isLevel && mode !== 'maker-play' && !restoreMaker && (!roundTrip || mode === 'stepview')) ['elements', 'geometryElementLists', 'thumbnail', 'constructRecord', 'makerBackup', 'gridMeta', 'boardBaseline'].forEach(key => sessionStorage.removeItem(key));
   // 仅当从画板主动跳转进入 solver（restore=1）时沿用图形，其余入口（首页等）清空画板
-  if (!restoreSolver) sessionStorage.removeItem('solverElements');
-  // 自制/求解模式的几何默认样式与关卡游玩模式保持一致（初始点红色、构造出的点与线圆灰色）
+  // 基线也跟着一起清：它只属于那一次带进求解器的图形，不能留给下次直接开的求解器
+  if (!restoreSolver) {
+    sessionStorage.removeItem('solverElements');
+    sessionStorage.removeItem('solverBaselineIds');
+  }
+  // 自制/求解模式的几何默认样式与关卡游玩模式保持一致（初始点红色、构造出的点与线圆灰色）。
+  // 这两个模式始终按模式默认配色，不用本地预设覆盖，避免题面看起来像关卡游玩。
   if ((mode === 'maker' || mode === 'solver') && typeof geometryStyle !== 'undefined') {
     ['point', 'line', 'circle'].forEach(type => { geometryStyle[type].colorChoice = 'autoPlayMode'; });
   }
@@ -381,8 +386,11 @@
     if (solverMode) markSetOf('named').forEach(id => ids.add(id));
     return ids;
   };
-  // 制题器 / 求解器里点默认不显示标签（可在「配置点样式」里打开；带标签给定的对象仍显示自己的标签）
-  if ((mode === 'maker' || mode === 'solver') && typeof geometryStyle !== 'undefined') geometryStyle.point.showName = false;
+  // 制题器 / 求解器里点默认不显示标签（可在「配置点样式」里打开；带标签给定的对象仍显示自己的标签）。
+  // 这两个模式始终套用这个默认值，本地预设的 showName 不参与覆盖。
+  if ((mode === 'maker' || mode === 'solver') && typeof geometryStyle !== 'undefined') {
+    geometryStyle.point.showName = false;
+  }
   /**
    * 采集状态快照 过程函数
    * 几何对象 + 选定栏，标记（initial / result）一类的改动也记进撤销/重做历史
@@ -446,8 +454,9 @@
    * 重新载入关卡图形时同一个 ID 会被当成重复而改名，之后选定栏、判定与显示全乱套
    */
   window.clearAllCanvases = () => {
-    // 画布都要清空了，求解 / 探测的结果自然作废
+    // 画布都要清空了，求解 / 探测的结果自然作废；制题器里导入记录留下的预绘制基线也失效
     clearSolverOutputs();
+    if (typeof window.recordPanelForgetMakerImport === 'function') window.recordPanelForgetMakerImport();
     const managers = [
       typeof geometryManagerResult !== 'undefined' ? geometryManagerResult : null,
       typeof geometryManagerExplore !== 'undefined' ? geometryManagerExplore : null,
@@ -1020,6 +1029,7 @@
       drawContent();
     }, { once: true });
   }
+  if (restoreSolver && !sessionStorage.getItem('solverElements')) sessionStorage.removeItem('solverBaselineIds');
   if (restoreSolver && sessionStorage.getItem('solverElements')) {
     document.addEventListener('DOMContentLoaded', () => {
       const data = JSON.parse(sessionStorage.getItem('solverElements'));
@@ -1033,11 +1043,29 @@
       if (data.grid) setGridMeta(data.grid);
       refreshElementListColors();
       seedMarkedStyles();
-      // 视图适配：带入的图形可能是任意尺寸，按网格 + 各点确定画幅
-      fitViewToContent();
+      // 视图：游玩 / 试玩已经算好画幅，直接复用当时的位置与缩放，别在这里重算一次
+      const view = data.view;
+      const viewUsable = view && typeof transform !== 'undefined'
+        && [view.x, view.y, view.scale].every(value => Number.isFinite(value));
+      if (viewUsable) {
+        transform.x = view.x;
+        transform.y = view.y;
+        transform.scale = view.scale;
+        [typeof geometryManager !== 'undefined' ? geometryManager : null,
+          typeof geometryManagerResult !== 'undefined' ? geometryManagerResult : null,
+          typeof geometryManagerExplore !== 'undefined' ? geometryManagerExplore : null]
+          .forEach(manager => { if (manager) manager.transform = transform; });
+      }else{
+        fitViewToContent();
+      }
       drawContent();
-      // 带入的图形（含给定 / 所求标记）按顺序成为历史：可以一步步撤回
-      if (typeof resetStorageHistoryInSteps === 'function') resetStorageHistoryInSteps();
+      // 带入的图形按记录里的 undolist 铺历史：从游玩 / 试玩来的只能撤到玩家作图前，
+      // 自由画板带来 / 传空名单时仍是一步一步全都能撤
+      if (typeof buildStorageHistoryFromList === 'function') {
+        buildStorageHistoryFromList(Array.isArray(data.undolist) ? data.undolist : null, 'result');
+      }else if (typeof resetStorageHistoryInSteps === 'function') {
+        resetStorageHistoryInSteps();
+      }
       refreshMarks();
     }, { once: true });
   }
@@ -1122,6 +1150,12 @@
     return out;
   };
   const openSolver = () => {
+    // 游玩 / 试玩进求解器前先固化玩家交点的隐藏定义点身份：
+    // 之后求解器里预绘制点可能显示出来，标记不能被可见性变化翻掉。
+    if ((mode === 'level' || mode === 'maker-play')
+        && typeof window.markHiddenDefiningIntersections === 'function') {
+      window.markHiddenDefiningIntersections();
+    }
     // 只带「结果」管理器里的图形：关卡本身 + 玩家在普通模式下画的。
     const elements = typeof geometryManagerResult !== 'undefined' ? geometryManagerResult.toStorage()
       : (typeof allCanvasElements === 'function' ? allCanvasElements()
@@ -1212,8 +1246,25 @@
     // 其余选定栏（关卡带过来的 result2 / resultShown2 / explore…）统统清空：
     // 求解器里只认「给定」与「所求」两种标记，别的标记性质不能跟着进来
     Object.keys(geometryElementLists).forEach(key => { if (!(key in lists)) lists[key] = []; });
+    // 可撤回名单：游玩 / 试玩只认玩家后来画的（level 集合之外），自由画板带来的全是自己的作图。
+    // 求解器据此铺历史、保存记录，之后在求解器里新画的图形仍会接在这份名单后面
+    const fromPlay = mode === 'level' || mode === 'maker-play';
+    const rawLevelIds = geometryElementLists.level;
+    const levelIds = new Set(rawLevelIds instanceof Set ? rawLevelIds : (Array.isArray(rawLevelIds) ? rawLevelIds : []));
+    const solverUndolist = [];
+    const solverBaselineIds = [];
+    elements.forEach((item, index) => {
+      if (fromPlay && levelIds.has(item.id)) solverBaselineIds.push(item.id);
+      else solverUndolist.push(index + 1);
+    });
     // 网格也带过去：求解器里按它登记网格（藏起辅助对象、上样式），返回时按网格 + 各点确定画幅
-    sessionStorage.setItem('solverElements', JSON.stringify({elements: elements, lists: lists, grid: gridMetaSnapshot()}));
+    const solverPayload = {elements: elements, lists: lists, grid: gridMetaSnapshot(), undolist: solverUndolist};
+    if (fromPlay && typeof transform !== 'undefined') {
+      // 游玩 / 试玩页已经按题目算过画幅，求解器直接用当时的位置与缩放
+      solverPayload.view = {x: transform.x, y: transform.y, scale: transform.scale};
+    }
+    sessionStorage.setItem('solverElements', JSON.stringify(solverPayload));
+    try { sessionStorage.setItem('solverBaselineIds', JSON.stringify(solverBaselineIds)); } catch (error) { /* 会话写不下就不续接 */ }
     // from：求解器的「返回」据此回到本页并还原图形（关卡游玩 / 试玩由 savePlayBackup 存备份）
     let from = typeof savePlayBackup === 'function' ? savePlayBackup() : '';
     // 自由画板（normal）没有 savePlayBackup：自己存一份图形 + 标记 + 网格 + 视图，
@@ -3132,6 +3183,8 @@
     };
   };
   const loadGmt = text => {
+    // 直接导入 / 载入 gmt 是「换一整张图」，之前外部记录带来的制题器预绘制基线不再适用
+    if (typeof window.recordPanelForgetMakerImport === 'function') window.recordPanelForgetMakerImport();
     const { elements, lists, grid } = parseGmt(text);
     if (!elements.length) return false;
     // 在探索视图里载入记录 / 导入 gmt：先退回普通视图，再整套换掉图形。
@@ -5472,8 +5525,8 @@
       } else if (!searching && searchRunStartedAt) {
         const runMs = performance.now() - searchRunStartedAt;
         searchRunStartedAt = 0;
-        if (typeof window.eurevivalStats?.add === 'function') {
-          window.eurevivalStats.add('search', runMs);
+        if (typeof window.geombpStats?.add === 'function') {
+          window.geombpStats.add('search', runMs);
         }
       }
       // 正常收尾 / 出错 / 清空都把断点清掉，只有手动停止才留着供「继续求解」
@@ -7674,21 +7727,27 @@
       selected.forEach(item => {
         if (typeof item.getVisible !== 'function') return;
         const id = item.getId();
-        // 与样式面板里的隐藏开关同一口径：题面对象不能动；关卡预绘制就藏着的（不在 hidden 集合）
-        // 也不能靠这个快捷键翻出来
+        // 游玩页仍按题面保护：给定 / 所求不给玩家隐藏。
+        // 制题器 / 求解器里这些是作者正在编辑的标记对象，H 要能藏也能恢复；
+        // 网格依旧不可藏，关卡预绘制就藏着的（不在 hidden 集合）也不靠 H 翻出来。
         const allowed = typeof setPlayElementVisible === 'function'
           ? (typeof playHideAllowed === 'function' ? playHideAllowed(id) : true)
-          : (typeof window.boardHideAllowed === 'function' ? window.boardHideAllowed(id) : true);
+          : ((mode === 'maker' || mode === 'solver')
+            ? !(typeof window.isGridObjectId === 'function' && window.isGridObjectId(id))
+            : (typeof window.boardHideAllowed === 'function' ? window.boardHideAllowed(id) : true));
         if (!allowed || (!item.getVisible() && !(hiddenSet && hiddenSet.has(id)))) return;
         const next = !item.getVisible();
-        if (typeof setPlayElementVisible === 'function') setPlayElementVisible(item, next);
-        else if (typeof setElementVisible === 'function') setElementVisible(item, next);
+        // 这里直接走 setElementVisible 而不是 setPlayElementVisible：后者每改一个就派发一次
+        // storage，多选 H 会记多格历史。整批改完后统一派发一次 style 事件。
+        if (typeof setElementVisible === 'function') setElementVisible(item, next);
         else item.modifyVisible(next);
         changed = true;
       });
       if (!changed) return;
       drawContent();
       if (typeof refreshToolFloating === 'function') refreshToolFloating();
+      if (typeof notifyStorageChange === 'function') notifyStorageChange('style');
+      else window.dispatchEvent(new CustomEvent('storage', {detail: {type: 'style'}}));
     };
     window.addEventListener('keydown', event => {
       if (isTyping(event.target)) return;

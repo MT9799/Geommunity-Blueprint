@@ -60,7 +60,7 @@ A geometry-construction playground you can use right in the browser: solve bundl
 - **Search results are not guaranteed correct**: they only match the goal for the current set of numbers. Check every solution yourself (drag a given slightly or redraw it) or enable **solution genericity check**.
 - **Too few given points can cause false "no solution"**: the solver does not add points automatically. If a very simple level cannot be solved because there are too few given points (as in some straightedge-only levels), draw one or two extra movable points (free points or points on a figure) and mark them as given.
 - The **relation radar** is a helper for finding hidden relations. Tick the categories and press "Start detection" to list, as you draw, **multiple collinear points / multiple concyclic points / parallel & perpendicular lines / fixed angles / ratios on a line / equidistant centres / angle bisectors / compass radius copies** on the board. Click a result to highlight it in translucent purple; the mark follows the figures and is labelled "invalid" if the relation stops holding. It only checks and displays — it never changes the canvas or inserts a point.
-- **Credits**: the solver's search core was developed by [Ander](https://github.com/Aricler-Ander) and zzzzzz(https://github.com/qssac2); this project uses its JavaScript port. The heuristic search is ported from [墨染荷韵](https://github.com/CarefreeSongs712)'s bs v12, and the relation radar from [YX-hueimie](https://github.com/YX-hueimie)'s Geosolver.
+- **Credits**: the solver's search core was developed by [Ander](https://github.com/Aricler-Ander) and [zzzzzz](https://github.com/qssac2); this project uses its JavaScript port. The heuristic search is ported from [墨染荷韵](https://github.com/CarefreeSongs712)'s bs v12, and the relation radar from [YX-hueimie](https://github.com/YX-hueimie)'s Geosolver.
 
 ## Grid construction
 
@@ -244,7 +244,7 @@ Edit those two files directly — whatever you write there is what the page show
 | `targetSteps` | steps (right of the list, bottom of the level page), e.g. `5L / 6E` | the list shows "steps not recorded" |
 | `diagram` | diagram path (relative to `data/`) | the list shows a ◇ placeholder and the card has no image |
 | `note` | hover hint on the level list row | none |
-| `tools` | tool restriction: `"straightedge"` / `"compass"` / `"grid"` (grid straightedge) / a special tool set (I line, O circle, C compass, L perpendicular, Z parallel, T perpendicular bisector, A angle bisector, 3 three-point circle), e.g. `"OC3"` | unrestricted, all tools |
+| `tools` | tool restriction: `"straightedge"` / `"compass"` / `"grid"` (grid straightedge) / a special tool set (I line, O circle, C compass, L perpendicular, Z parallel, T perpendicular bisector, A angle bisector, 3 three-point circle, ③ 1L three-point circle), e.g. `"OC3"` | unrestricted, all tools |
 | `keywords` | keywords used by search | search only looks at title and `subtitle` |
 | `solutions` | recorded solution diagrams: `[{"file": "levels/<pack id>/<level id>/5L.png", "star": "5L", "gmt": "levels/<pack id>/<level id>/5L.gmt"}, …]` | no recorded answer diagrams ("View answers" greyed out) |
 

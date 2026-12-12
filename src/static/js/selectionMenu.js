@@ -398,22 +398,45 @@
         body.appendChild(row);
     };
 
-    /** 测量对象的「选项」：标签 / 字号 / 位数，面积再加透明度 */
+    /** 测量对象的「选项」：标签 / 隐藏 / 字号 / 位数，面积再加透明度 */
     const buildMetricOptions = (body, kind) => {
         const style = styleOf();
         addSwitchRow(body, 'board.styleLabel', !!(style && style.showName),
             () => { apply({showName: !(style && style.showName)}); renderSub(kind); });
+        // 测量对象也能隐藏：开关的「开」表示已隐藏，与普通图形同一套 setElementVisible / 隐藏集合
+        addSwitchRow(body, 'board.styleHide', !!(style && !style.visible),
+            () => { apply({visible: !(style && style.visible)}); close(); });
         if (typeof createInlineNumber === 'function') {
-            const fontSizeRow = metricRow(body, text('board.styleMetricFontSize', '字号'));
-            fontSizeRow.appendChild(createInlineNumber(style ? style.fontSize : 15, 6, 72, value => {
+            const fontSizeInput = () => createInlineNumber(style ? style.fontSize : 15, 6, 72, value => {
                 apply({fontSize: value});
                 renderSub(kind);
-            }));
-            const decimalsRow = metricRow(body, text('board.styleMetricDecimals', '位数'));
-            decimalsRow.appendChild(createInlineNumber(style ? style.decimals : 2, 0, 15, value => {
+            });
+            const decimalsInput = () => createInlineNumber(style ? style.decimals : 2, 0, 15, value => {
                 apply({decimals: value});
                 renderSub(kind);
-            }));
+            });
+            if (mode === 'mobile') {
+                // 手机版：字号 / 位数并排一行，像标签 / 隐藏那样各占一列
+                const row = document.createElement('div');
+                row.className = 'selection-context-metric-row selection-context-metric-number-pair';
+                [[text('board.styleMetricFontSize', '字号'), fontSizeInput()],
+                    [text('board.styleMetricDecimals', '位数'), decimalsInput()]].forEach(([labelText, control]) => {
+                    const field = document.createElement('div');
+                    field.className = 'selection-context-metric-number';
+                    const label = document.createElement('span');
+                    label.className = 'selection-context-switch-label';
+                    label.textContent = labelText;
+                    field.appendChild(label);
+                    field.appendChild(control);
+                    row.appendChild(field);
+                });
+                body.appendChild(row);
+            } else {
+                const fontSizeRow = metricRow(body, text('board.styleMetricFontSize', '字号'));
+                fontSizeRow.appendChild(fontSizeInput());
+                const decimalsRow = metricRow(body, text('board.styleMetricDecimals', '位数'));
+                decimalsRow.appendChild(decimalsInput());
+            }
         }
         if (metricTypeOf() === 'a') {
             const row = metricRow(body, text('board.styleMetricOpacity', '透明度'));
@@ -483,7 +506,7 @@
         const switches = document.createElement('div');
         switches.className = 'selection-context-switch-block';
         if (isMeasurementMenu()) {
-            // 测量对象的「选项」换成标签 / 字号 / 位数（面积再加透明度），不再有虚线 / 隐藏 / 记号
+            // 测量对象的「选项」是标签 / 隐藏 / 字号 / 位数（面积再加透明度），不再有虚线 / 记号
             switches.classList.add('selection-context-metric-options');
             buildMetricOptions(switches, 'style');
         } else {

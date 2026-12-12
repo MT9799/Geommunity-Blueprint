@@ -194,13 +194,15 @@ movesCounterDE.innerText = '0L 0E';
 function constructionCostOfElement(item) {
     const type = item?.getType?.();
     const baseType = item?.getBase?.()?.type;
+    // tools 里写 ③ 的关卡：三点圆按 1L7E；普通 3 或未限定工具仍按 3L7E
+    const threePointCircleL = () => (String(window.levelTools || '').includes('③') ? 1 : 3);
     if (type === 'point') {
         if (baseType === 'middlePoint') return {e: 4, l: 1};
         if (baseType === 'center') return {e: 5, l: 1};
         return {e: 0, l: 0};
     }
     if (type === 'circle') {
-        if (baseType === 'threePointCircle') return {e: 7, l: 3};
+        if (baseType === 'threePointCircle') return {e: 7, l: threePointCircleL()};
         if (baseType === 'compass') return {e: 5, l: 1};
         if (baseType === 'twoPoints') return {e: 1, l: 1};
         return {e: 0, l: 0};
@@ -274,8 +276,8 @@ function refreshMovesCounterByTool(event) {
         movesL++;
     }else if (type === "threePointCircle") {
         movesE += 7;
-        // 三点圆按 3L 计：它相当于两条中垂线 + 一个圆（以前记 1L，与其它工具的 L 口径不一致）
-        movesL += 3;
+        // 普通三点圆按 3L 计；tools 含 ③ 的关卡是特殊口径，按 1L 计
+        movesL += String(window.levelTools || '').includes('③') ? 1 : 3;
     }else if (type === "delete") {
         // 删除图形：把这一笔当初记的步数与消耗退回来，计数器才会跟着更新
         // （退回量由 constructionRefundOfDelete 按下面的加权表反着算）
@@ -1166,12 +1168,14 @@ const limitedToolSets = {
     grid: ['move', 'point', 'line', 'intersection'],
 };
 // levels.json 的 tools 字段支持「多字母工具组」：用一串大写字母表示允许使用的工具，例如 "OC"
-//   I 直线  O 圆  C 圆规  L 垂线  Z 平行线  T 中垂线  A 角平分线  3 三点圆
+//   I 直线  O 圆  C 圆规  L 垂线  Z 平行线  T 中垂线  A 角平分线
+//   3 三点圆（按 3L7E 计）；③ 三点圆特殊工具（同一工具，但按 1L7E 计）
 // 移动 / 点 / 交点在受限关卡里始终可用（见 toolGroupToTools）
 const TOOL_GROUP = {
     I: 'line', O: 'circle', C: 'compass',
     L: 'perpendicularLine', Z: 'parallelLine',
-    T: 'perpendicularBisector', A: 'angleBisector', '3': 'threePointCircle'
+    T: 'perpendicularBisector', A: 'angleBisector',
+    '3': 'threePointCircle', '③': 'threePointCircle'
 };
 function toolGroupToTools(code) {
     const set = ['move', 'point', 'intersection'];
@@ -1192,7 +1196,7 @@ function allowedPlayTools() {
     if (!limit) return null;
     if (limitedToolSets[limit]) return limitedToolSets[limit];
     // 新的「多字母工具组」格式（如 "OC"）：每个字母对应一种允许的工具，外加始终可用的 移动 / 点 / 交点
-    if (/^[IOCLZTA3]+$/.test(limit)) return toolGroupToTools(limit);
+    if (/^[IOCLZTA3③]+$/.test(limit)) return toolGroupToTools(limit);
     return null;
 }
 /**
@@ -2145,6 +2149,10 @@ function loadGeometryElementsStorage() {
             if (currentElementType === 'point') {
                 // 第四个参数指定的「已知交点」也一并还原，编号时用它排掉重合的那个
                 currentElement.modifyBase(basesType, objectList, bases.value, bases.excludeId ? geometryManager.get(bases.excludeId) : null);
+                if (bases.hiddenDefiningId && geometryManager.get(bases.hiddenDefiningId)) {
+                    currentElement.base.hiddenDefiningId = bases.hiddenDefiningId;
+                    currentElement.updateCoordinate();
+                }
                 objectList.forEach((item) => {
                     item.addSuperstructure(currentElement);
                 });
@@ -2165,6 +2173,10 @@ function loadGeometryElementsStorage() {
             const objectList = (bases.basesId || []).map(id => geometryManagerExplore.get(id)).filter(Boolean);
             if (item.type === 'point') {
                 currentElement.modifyBase(bases.type, objectList, bases.value, bases.excludeId ? geometryManagerExplore.get(bases.excludeId) : null);
+                if (bases.hiddenDefiningId && geometryManagerExplore.get(bases.hiddenDefiningId)) {
+                    currentElement.base.hiddenDefiningId = bases.hiddenDefiningId;
+                    currentElement.updateCoordinate();
+                }
                 objectList.forEach((base) => base.addSuperstructure(currentElement));
             }else{
                 currentElement.modifyDefine(bases.type, objectList, bases.value);

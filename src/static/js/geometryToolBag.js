@@ -1240,6 +1240,10 @@ function revealHiddenIntersection(x, y, ownStep = false) {
 function revealHiddenIntersectionAtClick(oriX, oriY) {
     if (typeof tool !== 'string' || typeof transform === 'undefined') return false;
     if (tool === 'move' || tool === 'eraser' || tool === 'styleBrush' || tool === 'lineType') return false;
+    // 关系判断只选已有对象、不取点：点两条线的相交处时若顺手造交点，
+    // 会把「线—线相交」变成「新交点与其他对象的关系」，结果完全跑偏。
+    // 长度 / 角度 / 面积工具仍按原口径允许在交点处取点。
+    if (tool === 'metric' && subTool === 'metricRelation') return false;
     // 弧工具的第三点由它自己解析「弧所在整圆 ∩ 其它图形」的交点来建（见 ArcConstructTool 的 createPoint）：
     // 这里若照常顺手在「最近交点（任取两条图形）」处造点，会在一个并不在弧圆上的交点处多造一个点。
     // 前两次点击（圆心 / 边上点）仍照常允许取交点，所以只在第三点（已选两点、status === 2）时跳过。
@@ -1276,6 +1280,65 @@ function definingPointIds(elements) {
     }
     return ids;
 }
+
+/**
+ * 给玩家新建的交点标记「当时落在隐藏预绘制定义点上」 过程函数
+ * 标记后重算坐标时，这个定义点不再参与“第一个交点取非定义点”的规则，
+ * 于是 index 按完整候选顺序落到玩家点的那个交点；标记与可见性无关，后续不会被反复改写。
+ * @param {string[]|Set<string>|null} [playerIds] 玩家绘制对象 id；不传时按游玩页的 level 名单区分
+ * @returns {boolean} 有没有新增标记
+ */
+function markHiddenDefiningIntersections(playerIds = null) {
+    if (typeof geometryManager === 'undefined' || !geometryManager
+        || typeof geometryManager.getAllByOrder !== 'function') return false;
+    const playerSet = Array.isArray(playerIds) || playerIds instanceof Set ? new Set(playerIds) : null;
+    if (!playerSet && typeof isPlayMode === 'function' && !isPlayMode()) return false;
+    const all = geometryManager.getAllByOrder();
+    const levelIds = (typeof geometryElementLists !== 'undefined' && geometryElementLists.level)
+        ? geometryElementLists.level : new Set();
+    const isPreDrawn = id => playerSet
+        ? !playerSet.has(id)
+        : (levelIds.has(id) || (typeof window.isProtectedElement === 'function' && window.isProtectedElement(id)));
+    const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length >= 2 && b.length >= 2
+        && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+    let changed = false;
+    all.forEach(item => {
+        if (!item || item.getType?.() !== 'point') return;
+        const id = item.getId();
+        const isPlayer = playerSet ? playerSet.has(id) : !levelIds.has(id);
+        if (!isPlayer) return;
+        const base = item.getBase?.();
+        if (!base || base.type !== 'intersection' || !Array.isArray(base.bases) || base.bases.length < 2) return;
+        if (base.hiddenDefiningId) return;
+        const candidates = typeof ToolsFunction !== 'undefined' && typeof ToolsFunction.intersectionCandidates === 'function'
+            ? ToolsFunction.intersectionCandidates(base.bases[0], base.bases[1]) : [];
+        if (!candidates.length) return;
+        const defining = definingPointIds(base.bases);
+        // 记录 / 快照载入时交点可能已经被旧规则拨到另一个候选，不能拿它的当前位置去匹配；
+        // 只要隐藏预绘制定义点落在这对图形的任一候选上，就按创建时的语义补回标记。
+        const hidden = all.find(other => {
+            if (!other || other.getType?.() !== 'point' || !defining.has(other.getId())) return false;
+            if (!isPreDrawn(other.getId())) return false;
+            if (typeof other.getVisible === 'function' && other.getVisible()) return false;
+            const coord = other.getCoordinate?.();
+            return candidates.some(candidate => same([candidate.x, candidate.y], coord));
+        });
+        if (!hidden) return;
+        base.hiddenDefiningId = hidden.getId();
+        // 标记本身决定身份，旧的临时身份 / 候选位置不再用，避免两者打架
+        delete base.candidateIdentity;
+        delete base.rawIndex;
+        if (typeof item.updateCoordinate === 'function') item.updateCoordinate();
+        // 交点拨到正确候选后，依赖它的线 / 圆 / 后续点也要跟着重算：
+        // 记录载入是在全部基底接好之后才补标记，少了这一步 s2 会停在旧交点上
+        if (typeof geometryManager.refreshSuperstructure === 'function') {
+            geometryManager.refreshSuperstructure(item);
+        }
+        changed = true;
+    });
+    return changed;
+}
+window.markHiddenDefiningIntersections = markHiddenDefiningIntersections;
 
 /**
  * 这一对图形上的「已知交点」 过程函数
@@ -1325,6 +1388,18 @@ function applyIntersectionBase(point, snap) {
         point.modifyBase("intersection", [snap.element1, snap.element2],
             candidateIndexOf(candidates, snap, snap.index), null, false);
         const base = point.getBase();
+        // 游玩 / 试玩里点是「新建在隐藏定义点上」：旧规则会把它拨到另一个交点。
+        // 记下隐藏定义点 id，重算 / 快照往返后忽略这个点的 defining 身份，index 才能落到本交点。
+        const hiddenAndPreDrawn = typeof isPlayMode === 'function' && isPlayMode()
+            && typeof known.getVisible === 'function' && !known.getVisible()
+            && ((typeof geometryElementLists !== 'undefined' && geometryElementLists.level
+                && geometryElementLists.level.has(known.getId()))
+                || (typeof window.isProtectedElement === 'function' && window.isProtectedElement(known.getId())));
+        if (hiddenAndPreDrawn) {
+            base.hiddenDefiningId = known.getId();
+        } else {
+            delete base.hiddenDefiningId;
+        }
         base.candidateIdentity = 'defining';
         delete base.rawIndex;
         if (typeof point.updateCoordinate === 'function') point.updateCoordinate();

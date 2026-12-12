@@ -49,6 +49,9 @@
     const selected = new Set();
     // 关卡载入那一刻有哪些对象：游玩模式下「只摆了初始条件」不算作了图形（由 level-loader 调 markBaseline）
     let baseline = null;
+    // 制题器当前载入的「外部导入记录」里，undolist 之外的对象（预绘制部分）。
+    // 只在导入记录这条路径上保留：从头画 / 游玩载入都不设它，undolist 仍是空的。
+    let makerImportBaseline = null;
 
     const panelOf = () => document.getElementById('recordPanel');
     const listOf = () => document.getElementById('storage-item-list');
@@ -173,18 +176,80 @@
     }
 
     /**
+     * 求解器会话里「带入时就有的非玩家对象」过程函数
+     * 游玩 / 试玩 / 自由画板进求解器时由 board-tools 按当次带入的名单写好：
+     * 名单外的对象在求解器里只能当基线，新画的才进 undolist。
+     * @returns {Set<string>|null} 没有这份会话数据时返回 null（直接在求解器从头画，全部可撤）
+     */
+    function solverBaselineIdsOf() {
+        try {
+            const raw = sessionStorage.getItem('solverBaselineIds');
+            if (!raw) return null;
+            const list = JSON.parse(raw);
+            return Array.isArray(list) ? new Set(list.filter(Boolean)) : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    /**
+     * 记下求解器当前记录的非玩家对象 过程函数
+     * 载入求解器记录后，后续再保存时仍按这条记录的 undolist 口径续接新画的图形。
+     * @param {number[]} listed 记录里的可撤回对象行序号
+     */
+    function rememberSolverBaseline(listed) {
+        if (mode !== 'solver') return;
+        const listedSet = new Set(listed);
+        const baseline = geometryManager.getAllByOrder()
+            .filter((item, index) => !listedSet.has(index + 1))
+            .map(item => item.getId());
+        try { sessionStorage.setItem('solverBaselineIds', JSON.stringify(baseline)); } catch (error) { /* 会话写不下就不续接 */ }
+    }
+
+    /**
+     * 记下 / 清掉制题器外部导入记录的预绘制对象 过程函数
+     * 保留这条基线既能识别预绘制图形（隐藏定义点身份），也让载入后的撤销范围仍限名单内；
+     * 之后在制题器里新画的图形不在基线里，会自然接进 undolist。
+     * @param {number[]|null} listed 导入记录的可撤回对象行序号；null 表示清掉
+     */
+    function rememberMakerImportedBaseline(listed) {
+        if (mode !== 'maker') return;
+        if (!Array.isArray(listed)) { makerImportBaseline = null; return; }
+        const listedSet = new Set(listed);
+        makerImportBaseline = new Set(geometryManager.getAllByOrder()
+            .filter((item, index) => !listedSet.has(index + 1))
+            .map(item => item.getId()));
+    }
+
+    /**
      * 画布：可撤回的图形 过程函数
      * 记的是 **gmt 里对象行的序号**（1 起数，只数对象行，与 geometryManager.getAllByOrder() 一一对应）：
-     * 游玩模式只列玩家自己画的（关卡载入时就在的那些不算），其它模式列全部
+     * 游玩 / 试玩只列玩家自己画的；制题器只有外部导入记录才有名单，其余固定空名单；
+     * 求解器按带入时的基线列玩家图形（直接开的求解器没有基线，列全部）；普通画板列全部
      * @returns {number[]}
      */
     function undolistOf() {
         if (typeof geometryManager === 'undefined') return [];
-        let known = mode === 'level' ? levelObjectIds() : null;
+        const all = geometryManager.getAllByOrder();
+        if (mode === 'maker') {
+            if (!makerImportBaseline) return [];
+            return all.reduce((list, item, index) => {
+                if (!makerImportBaseline.has(item.getId())) list.push(index + 1);
+                return list;
+            }, []);
+        }
+        if (mode === 'solver') {
+            const baseline = solverBaselineIdsOf();
+            return all.reduce((list, item, index) => {
+                if (!baseline || !baseline.has(item.getId())) list.push(index + 1);
+                return list;
+            }, []);
+        }
+        let known = isPlay ? levelObjectIds() : null;
         // 还没记下关卡对象时退回标记表兜底：至少别把关卡的给定图形算成玩家画的
-        if (mode === 'level' && !known) known = givenIds();
+        if (isPlay && !known) known = givenIds();
         const list = [];
-        geometryManager.getAllByOrder().forEach((item, index) => {
+        all.forEach((item, index) => {
             if (known && known.has(item.getId())) return;
             list.push(index + 1);
         });
@@ -196,7 +261,8 @@
      * 只记与默认（黑 #191919、宽 1、点默认显示标签 / 线圆默认不显示、实线、可见）不同的项。
      * 另两条例外（见 recordStore.js 的格式说明）：
      *   · 自由模式导出时，点默认就显示标签也要写 `$`（导入到别的模式也保持一样的外观）
-     *   · 游玩模式与制题器导出时，所有非给定对象都写出 `@` / `!`（显式记下显隐）
+     *   · 游玩 / 试玩导出时，名单里的玩家对象都写出 `@` / `!`（显式记下显隐）；
+     *     制题器导出时，非给定对象都写出 `@` / `!`
      * 隐藏的对象一定写 `@`（任何模式）：记录里 gmt 的 hidden= 行是空的，隐藏只有这一处记
      * **标记中的对象存它自己的样式**（见 boardGmt.ownStyleOf）：给定 / 所求在画布上是黑 / 金，
      * 那是标记的显示色，载入时标记会重新读出来上色，记录里不该把它当成图形的样式存下来
@@ -211,7 +277,7 @@
         const listedIds = new Set((listed || []).map(index => all[index - 1]).filter(Boolean).map(item => item.getId()));
         const given = mode === 'maker' ? givenIds() : null;
         const writesVisibility = id => {
-            if (mode === 'level') return listedIds.has(id);
+            if (isPlay) return listedIds.has(id);
             if (mode === 'maker') return !given.has(id);
             return false;
         };
@@ -307,7 +373,11 @@
             steps: currentSteps(),
             target: null,
         }, isPlay ? levelInfo() : {}, options.info || {});
-        const undolist = options.undolist !== undefined ? options.undolist : undolistOf();
+        let undolist = options.undolist !== undefined ? options.undolist : undolistOf();
+        // 制题器从头画 / 从游玩载入时没有「预绘制 + 后来画」这一层，固定写空名单；
+        // 外部导入记录带来的非空 undolist 要保留（载入时已记下基线，后续保存继续沿用）；
+        // 空名单等同于从头画，不做预绘制区分
+        if (mode === 'maker' && !makerImportBaseline && !Array.isArray(undolist)) undolist = [];
         return {
             id: store.nextRecordId(),
             name: options.name || now.name,
@@ -594,12 +664,28 @@
         // 再补一次就会把新图形改成旧对象的颜色 / 显隐（现象：撤回后新画的点变灰、线不见了）
         loadedStyles = null;
         const undolist = recordUndolist || (dict.storage ? {construct: dict.storage.construct, moves: dict.storage.moves} : null);
+        // 制题器只认「外部导入」且 undolist 非空的记录：名单外的对象才是预绘制信息，必须留住；
+        // 空名单等同于从头画；从游玩载入 / 从头画的记录也没有这份语义，仍按空名单、全可撤处理
+        const importedMaker = mode === 'maker' && dict.saved === 'import'
+            && Array.isArray(recordUndolist) && recordUndolist.length > 0;
         if (Array.isArray(undolist)) {
             // 新格式：名单就是「可撤回的图形」那一串对象行序号。
-            // 游玩模式与「逐步绘制」的精简画板按名单铺撤销历史（只能逐一撤回名单里的图形，
-            // 预绘制的给定图形撤不掉）；其它模式忽略名单 ——
-            // 把游玩模式导出的记录导入画板，依然可以逐一撤回所有图形
-            const listed = (mode === 'level' || mode === 'stepview') ? undolist : null;
+            // 游玩 / 试玩、求解器、「逐步绘制」以及制题器的外部导入记录按名单铺撤销历史
+            // （只能逐一撤名单里的图形，预绘制的给定图形撤不掉）；制题器其它入口与普通画板忽略名单
+            const listed = (isPlay || mode === 'stepview' || mode === 'solver' || importedMaker) ? undolist : null;
+            // 名单里的对象行序号就是后来绘制的图形。
+            // 用它区分预绘制对象，把交点落在隐藏预绘制定义点上的身份补回来，
+            // 再铺撤销历史，后续跨页 / 撤销恢复就不会按错误的候选编号落到另一个交点。
+            if ((isPlay || mode === 'stepview' || mode === 'solver' || importedMaker)
+                && typeof window.markHiddenDefiningIntersections === 'function') {
+                const all = geometryManager.getAllByOrder();
+                const playerIds = undolist.map(index => all[index - 1]).filter(Boolean).map(item => item.getId());
+                window.markHiddenDefiningIntersections(playerIds);
+            }
+            // 求解器里保存 / 再载入这条记录时继续按同一份玩家名单走
+            rememberSolverBaseline(undolist);
+            // 制题器外部导入：记住预绘制基线，后续保存沿用这份名单；其它载入一律清空
+            rememberMakerImportedBaseline(importedMaker ? undolist : null);
             // 只铺正式画布的历史：载入记录不改探索画布，探索那边的撤销历史要原样留着
             if (typeof global.buildStorageHistoryFromList === 'function') global.buildStorageHistoryFromList(listed, 'result');
             if (isPlay && typeof global.rebuildMovesHistoryForRecord === 'function') {
@@ -608,6 +694,8 @@
         }else{
             // 老格式才需要「撤回后按样式表补一次」
             loadedStyles = dict.styles || null;
+            // 老格式没有预绘制名单，制题器回到全可撤 / 空名单口径
+            rememberMakerImportedBaseline(null);
             // 老格式（v1.1.3 及以前）：撤销清单是紧凑的快照栈，先展开成存储类认的 JSON 字符串；
             // 清单读不出来（空 / 坏掉的旧记录）就保持导入时的历史，别把撤销功能弄坏
             const lists = store.expandUndolist(undolist);
@@ -1045,6 +1133,10 @@
 
     global.recordPanelRefresh = refresh;
     global.recordPanelMarkBaseline = markBaseline;
+    // 制题器清空画布 / 直接导入 gmt 时，之前导入记录留下的预绘制基线不再适用
+    global.recordPanelForgetMakerImport = () => {
+        if (mode === 'maker') makerImportBaseline = null;
+    };
     /**
      * 把一段**记录文本**载到画布上 过程函数（答案的「逐步绘制」窗口用它）
      * 与记录面板的「载入」走同一条路：gmt 的对象行与标记行、styles 样式表、undolist 撤回清单

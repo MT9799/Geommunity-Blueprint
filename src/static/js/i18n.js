@@ -4,6 +4,74 @@
  * 页面上的静态文案用 data-i18n="键" 标注，脚本里的文案用 t('键') 取；
  * 语言存在 localStorage（默认跟随浏览器语言），在首页切换。
  */
+
+/**
+ * 旧版本地缓存重命名：i18n.js 在所有页面最先加载，currentLang() 加载时就会读语言键，
+ * 所以旧键必须在这里直接改成新键。旧键存在就以旧值为准，不再做备份 / 标记 / 恢复入口。
+ * 旧键用拼接方式书写，避免在源码里重新引入已弃用的完整标识。
+ */
+(function renameLegacyStorage() {
+    try {
+        const oldPrefix = 'eure' + 'vival';
+        const newPrefix = 'geombp';
+        const oldKey = name => `${oldPrefix}-${name}`;
+        const newKey = name => `${newPrefix}-${name}`;
+        const read = key => {
+            try { return localStorage.getItem(key); } catch (error) { return null; }
+        };
+        const write = (key, value) => {
+            try { localStorage.setItem(key, value); } catch (error) { /* 隐私模式忽略 */ }
+        };
+        const remove = key => {
+            try { localStorage.removeItem(key); } catch (error) { /* 隐私模式忽略 */ }
+        };
+        const parseObject = raw => {
+            if (!raw) return null;
+            try {
+                const value = JSON.parse(raw);
+                return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+            } catch (error) { return null; }
+        };
+        const rename = (name, convert = value => value) => {
+            const raw = read(oldKey(name));
+            if (raw === null) return;
+            const value = convert(raw);
+            if (value !== null && value !== undefined) {
+                write(newKey(name), typeof value === 'string' ? value : JSON.stringify(value));
+            }
+            remove(oldKey(name));
+        };
+
+        rename('lang');
+        rename('stats');
+
+        // 样式预设：旧版共用一组 metric，直接拆成三组独立新预设
+        rename('style-presets', raw => {
+            const old = parseObject(raw);
+            if (!old) return null;
+            const out = {};
+            ['point', 'line', 'circle'].forEach(type => {
+                if (old[type] && typeof old[type] === 'object') out[type] = Object.assign({}, old[type]);
+            });
+            if (old.metric && typeof old.metric === 'object') {
+                const fields = {
+                    metricLength: ['color', 'width', 'fontSize', 'decimals', 'showName'],
+                    metricAngle: ['color', 'width', 'fontSize', 'decimals', 'angleRadiusLevel', 'showName'],
+                    metricArea: ['color', 'width', 'fontSize', 'decimals', 'fillOpacity', 'showName'],
+                };
+                Object.entries(fields).forEach(([type, keys]) => {
+                    const preset = {};
+                    keys.forEach(key => {
+                        if (old.metric[key] !== undefined) preset[key] = old.metric[key];
+                    });
+                    out[type] = preset;
+                });
+            }
+            return out;
+        });
+    } catch (error) { /* 重命名失败不影响页面启动 */ }
+})();
+
 const I18N_DICT = {
     zh: {
         // 首页
@@ -210,6 +278,50 @@ const I18N_DICT = {
         'board.markOutsideGrid': '这个图形完全在网格范围外，不能标记',
         // 制题器 / 求解器：测量对象只是读数展示，不能标记
         'board.metricNoMark': '测量对象不能标记',
+        'board.styleRestoreDefault': '恢复默认',
+        'board.styleRestored': '已恢复默认',
+        'board.stylePresetModeTip': '该预设仅在自由画板模式生效，制题器/求解器需要进入画板后调节',
+        'index.presetSettings': '设定预设',
+        'index.presetHeading': '预设',
+        'index.presetTypes': '对象类型',
+        'index.presetInfo': '预设信息',
+        'index.presetPreview': '预览',
+        'index.presetPoint': '点',
+        'index.presetLine': '线',
+        'index.presetCircle': '圆',
+        'index.presetLength': '长度',
+        'index.presetAngle': '角度',
+        'index.presetArea': '面积',
+        // 关系判断：选两个对象后弹窗展示关系
+        'board.relationTitle': '关系判断',
+        'board.relationTitleWithObjects': '关系判断 · {a} 和 {b}',
+        'board.relationFigure': '图形关系',
+        'board.relationLength': '长度关系',
+        'board.relationAngle': '角度关系',
+        'board.relationArea': '面积关系',
+        'board.relationCoincident': '重合',
+        'board.relationNotCoincident': '不重合',
+        'board.relationOnLine': '点在线上',
+        'board.relationNotOnLine': '点不在线上',
+        'board.relationOnCircle': '点在圆上',
+        'board.relationInsideCircle': '点在圆内',
+        'board.relationOutsideCircle': '点在圆外',
+        'board.relationParallel': '平行',
+        'board.relationIntersect': '相交',
+        'board.relationPerpendicular': '垂直',
+        'board.relationTangent': '相切',
+        'board.relationDisjoint': '相离',
+        'board.relationContain': '内含',
+        'board.relationInternalTangent': '内切',
+        'board.relationExternalTangent': '外切',
+        'board.relationEqual': '相等',
+        'board.relationProportional': '成比例（1：{ratio}）',
+        'board.relationNotEqual': '不相等',
+        'board.relationLineNote': '线段 / 射线按所在直线判断',
+        'board.relationCircleNote': '半圆 / 圆弧按整圆判断',
+        'board.relationMixedError': '不能同时选择图形对象和测量对象',
+        'board.relationMetricTypeError': '长度、角度和面积不能相互比较',
+        'board.relationNoValue': '选中的对象无法比较',
         // 边搜边看：内核一找到解就上报，搜索途中列表就长出「解法 n」
         'board.solverSearchingFound': '已找到 {count} 个解（搜索中，用时 {seconds} 秒）',
         // 解法自检（高级选项，默认关）：只对当前这组数成立的特解会被剔掉
@@ -401,13 +513,16 @@ const I18N_DICT = {
         'help.board': '画板：左侧工具栏选择工具，画布上点击（有些工具需要点击多次）即可作图；拖动可平移视图，滚轮缩放。\n顶栏右侧依次是：菜单（构造面板 / 元素一览 / 记录 / 清空画布 / 打开求解器）、撤销、重做、返回。\n「菜单 → 打开求解器」会把画布上的图形交给求解器搜索构造方案。\n鼠标停在按钮上时，工具栏上方会显示这个按钮的说明。',
         'help.level': '关卡：按标题给出的目标作图，画布上的黑色对象是题目条件，金色对象是你作出的所求。\n每作出一个所求，右上角会弹出通关界面：完成勾表示作出了解，L / E 勾表示步数不超过最佳步数，V 勾表示作出了全部多解。\n顶栏右侧是 LE 计数器与返回按钮；「探索」可以把所求的关联图形标金显示，方便观察。\n「菜单 → 查看答案」可以看该关收录的解法图（会先确认一次）。\n注意：许多关卡的预绘制不够稳定，请尽量不要大范围拖动给定图形。',
         'help.maker': '制题器：先用工具画出题目条件与解法，再用工具栏上的标记按钮把对象标记为「初始」或「所求」。\n初始对象在关卡里会直接显示（黑色），所求对象用于判定玩家是否作出。\n「导出 gmt」可以查看代码、下载文件或提交到 Issue；「试玩」用当前图形进入游玩模式预览。',
-        'help.solver': '求解器：求解参数中设置最大步数与可用工具，点击「开始求解」后会用 Web Worker 搜索作图方案。\n画布上的图形是搜索的已知条件，搜索结果会在下方的状态栏显示。\n注：搜索到的解不保证正确，它只保证在当前这组数上命中目标，请自己核对每一条解，或尝试开启「解法自检」。此外，该求解器暂不支持自动标点，若给定图形中的点过少（如部分单尺关卡），请尝试再绘制1~2个动点并加入给定。\n搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 zzzzzz(https://github.com/qssac2) 共同开发；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。',
+        'help.solver': '求解器：求解参数中设置最大步数与可用工具，点击「开始求解」后会用 Web Worker 搜索作图方案。\n画布上的图形是搜索的已知条件，搜索结果会在下方的状态栏显示。\n注：搜索到的解不保证正确，它只保证在当前这组数上命中目标，请自己核对每一条解，或尝试开启「解法自检」。此外，该求解器暂不支持自动标点，若给定图形中的点过少（如部分单尺关卡），请尝试再绘制1~2个动点并加入给定。\n搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 [zzzzzz](https://github.com/qssac2) 共同开发；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。',
         'help.makerPlay': '试玩：把刚做好的题目按关卡游玩的方式验一遍，用来检查标记与解法是否正确。\n黑色对象是你标记的「给定」（带标签给定会显示标签），作出「所求」后右上角会弹出通关界面；右上角也是步数计数器与「返回」。\n「探索」可以按探索模式查看标记为探索的内容，自己画在探索画布上的图形会一直留着。\n验完点「返回」回到制题器继续编辑（图形与标记都会保留）。',
 
         "exception.pointBaseDialogToolTemplateTypeException": "点基工具模板输入类型不匹配",
 
         // 样式面板 / 元素一览详情
         'board.styleColor': '颜色',
+        'board.styleColorMode': '着色方式',
+        'board.colorAuto': '自动',
+        'board.colorAutoPlay': '关卡配色',
         'board.styleWidth': '粗细',
         'board.styleMetricFontSize': '字号',
         'board.styleMetricDecimals': '位数',
@@ -745,6 +860,50 @@ const I18N_DICT = {
         'board.markOutsideGrid': 'This figure lies entirely outside the grid and cannot be marked',
         // Maker / solver: measurements are readouts only and cannot be marked
         'board.metricNoMark': 'Measurement objects cannot be marked',
+        'board.styleRestoreDefault': 'Restore default',
+        'board.styleRestored': 'Restored to default',
+        'board.stylePresetModeTip': 'This preset only applies in free board mode; adjust it inside the board for maker/solver',
+        'index.presetSettings': 'Preset settings',
+        'index.presetHeading': 'Presets',
+        'index.presetTypes': 'Object type',
+        'index.presetInfo': 'Preset details',
+        'index.presetPreview': 'Preview',
+        'index.presetPoint': 'Point',
+        'index.presetLine': 'Line',
+        'index.presetCircle': 'Circle',
+        'index.presetLength': 'Length',
+        'index.presetAngle': 'Angle',
+        'index.presetArea': 'Area',
+        // Relation tool: pick two objects and show their relation
+        'board.relationTitle': 'Relation',
+        'board.relationTitleWithObjects': 'Relation · {a} and {b}',
+        'board.relationFigure': 'Figures',
+        'board.relationLength': 'Length',
+        'board.relationAngle': 'Angle',
+        'board.relationArea': 'Area',
+        'board.relationCoincident': 'Coincident',
+        'board.relationNotCoincident': 'Not coincident',
+        'board.relationOnLine': 'Point lies on line',
+        'board.relationNotOnLine': 'Point does not lie on line',
+        'board.relationOnCircle': 'Point lies on circle',
+        'board.relationInsideCircle': 'Point lies inside circle',
+        'board.relationOutsideCircle': 'Point lies outside circle',
+        'board.relationParallel': 'Parallel',
+        'board.relationIntersect': 'Intersecting',
+        'board.relationPerpendicular': 'Perpendicular',
+        'board.relationTangent': 'Tangent',
+        'board.relationDisjoint': 'Disjoint',
+        'board.relationContain': 'Contained',
+        'board.relationInternalTangent': 'Internally tangent',
+        'board.relationExternalTangent': 'Externally tangent',
+        'board.relationEqual': 'Equal',
+        'board.relationProportional': 'Proportional (1:{ratio})',
+        'board.relationNotEqual': 'Not equal',
+        'board.relationLineNote': 'Segments / rays are judged by their supporting lines',
+        'board.relationCircleNote': 'Semicircles / arcs are judged by their full circles',
+        'board.relationMixedError': 'A figure and a measurement cannot be compared',
+        'board.relationMetricTypeError': 'Length, angle and area cannot be compared with each other',
+        'board.relationNoValue': 'The selected objects cannot be compared',
         // Streaming: the core reports every solution the moment it is found, so rows appear while searching
         'board.solverSearchingFound': 'Found {count} solution(s) (searching, {seconds}s)',
         // Solution self-check (advanced option, off by default): drops solutions that only hold for the current numbers
@@ -938,13 +1097,16 @@ const I18N_DICT = {
         'help.board': 'Board: pick a tool on the left toolbar and click on the canvas (some tools need several clicks). Drag to pan the view, scroll to zoom.\nThe right side of the top bar holds the menu (tools / elements / records / clear canvas / open solver), undo, redo and back.\n"Menu → Open solver" sends the current figure to the solver.\nHover a button to read its description above the toolbar.',
         'help.level': 'Level: build the construction described by the title. Black objects are given, golden objects are what you have constructed.\nEvery time you solve a goal, the completion panel slides in: the done tick means a goal is solved, L / E mean you stayed within the target moves, V means every variant is solved.\nThe top right shows the L/E counter and the back button; "Explore" highlights the related objects in gold.\n"Menu → View answer" shows the archived solution images (after a confirmation).',
         'help.maker': 'Maker: draw the givens and the solution with the tools, then use the marking buttons on the toolbar to mark objects as "given" or "goal".\nGiven objects are shown in the level (black), goal objects are used to check the player.\n"Export gmt" shows the code, downloads a file or opens an issue; "Test play" previews the level in play mode.',
-        'help.solver': 'Solver: set the move limit and the allowed tools in the solver panel, then press "Start" to search with a Web Worker.\nThe figure on the canvas is the known configuration; the search result appears in the status line below.\n**The solutions found are not guaranteed to be correct**: they only hit the goal for the numbers you gave, so check every one yourself (drag the figure around and see whether the construction still holds), or turn on "Solution self-check" in the advanced options — it drops the special-case solutions that only hold at the current position.\nNote: This solver doesn\'t support automatically marking movepoints yet. If the given points in a figure are too few and the search comes up empty (like in some straightedge-only levels), try adding 1 or 2 more free points and include them in the given points.\nThe search engine was developed by [Ander](https://github.com/Aricler-Ander) and zzzzzz(https://github.com/qssac2). The heuristic search is ported from bs v12 by [墨染荷韵](https://github.com/CarefreeSongs712), and the relation radar from Geosolver by [YX-hueimie](https://github.com/YX-hueimie).',
+        'help.solver': 'Solver: set the move limit and the allowed tools in the solver panel, then press "Start" to search with a Web Worker.\nThe figure on the canvas is the known configuration; the search result appears in the status line below.\n**The solutions found are not guaranteed to be correct**: they only hit the goal for the numbers you gave, so check every one yourself (drag the figure around and see whether the construction still holds), or turn on "Solution self-check" in the advanced options — it drops the special-case solutions that only hold at the current position.\nNote: This solver doesn\'t support automatically marking movepoints yet. If the given points in a figure are too few and the search comes up empty (like in some straightedge-only levels), try adding 1 or 2 more free points and include them in the given points.\nThe search engine was developed by [Ander](https://github.com/Aricler-Ander) and [zzzzzz](https://github.com/qssac2). The heuristic search is ported from bs v12 by [墨染荷韵](https://github.com/CarefreeSongs712), and the relation radar from Geosolver by [YX-hueimie](https://github.com/YX-hueimie).',
         'help.makerPlay': 'Playtest: check the level you just built the way a player would see it, to verify your marks and solution.\nBlack objects are the givens you marked (labelled givens show their label); solve the goal and the completion panel appears at the top right, together with the move counter and "Back".\n"Explore" switches to explore mode to look at what you marked as explore; anything you draw on the explore canvas stays there.\nPress "Back" when you are done to return to the maker with your figure and marks kept.',
 
         "exception.pointBaseDialogToolTemplateTypeException": "PointBaseDialogToolTemplate input type mismatched exception",
 
         // Style panel / element list details
         'board.styleColor': 'Colour',
+        'board.styleColorMode': 'Colour mode',
+        'board.colorAuto': 'Automatic',
+        'board.colorAutoPlay': 'Level colours',
         'board.styleWidth': 'Width',
         'board.styleMetricFontSize': 'Font size',
         'board.styleMetricDecimals': 'Decimals',
@@ -1211,7 +1373,7 @@ function tipOf(action, zhEntry, overrideEn) {
 
 /** 当前语言 */
 function currentLang() {
-    const saved = localStorage.getItem('eurevival-lang');
+    const saved = localStorage.getItem('geombp-lang');
     if (saved === 'zh' || saved === 'en') return saved;
     return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
 }
@@ -1264,7 +1426,7 @@ function applyI18n(root) {
  * @param {string} lang 'zh' | 'en'
  */
 function setLang(lang) {
-    localStorage.setItem('eurevival-lang', lang);
+    localStorage.setItem('geombp-lang', lang);
     // 首页文案都在 data-i18n 上：原地刷新即可；整页重载会先闪一下再显示。
     // 其它页面动态内容多，仍走重载（那里没有语言切换入口）
     if (typeof window.applyLanguageInPlace === 'function' && window.applyLanguageInPlace(lang)) return;

@@ -353,6 +353,8 @@ class Point extends GeometryElement {
             dict.base.value = this.base.value;
             // 交点编号时排除的已知点也要记下来，撤销/存读档后编号才不会错位
             if (this.base.exclude) dict.base.excludeId = this.base.exclude.getId();
+            // 游玩中新建在隐藏预绘制定义点上的交点：保留这个身份，跨页往返不再拨位
+            if (this.base.hiddenDefiningId) dict.base.hiddenDefiningId = this.base.hiddenDefiningId;
         }
         return dict;
     }
@@ -2045,6 +2047,17 @@ class GeometryElementManager {
     }
     
     /**
+     * 外部重算某个对象坐标后，把依赖它的上层建筑一起刷新 过程函数
+     * 载入记录时补 hiddenDefiningId 会直接改交点坐标，走不到 modifyPointCoordinate，
+     * 依赖这个交点的线 / 圆若不在这里跟着重算，就会停在拨位前的旧位置。
+     * @param {Object} element 几何对象
+     */
+    refreshSuperstructure(element) {
+        if (!element || typeof element.getType !== 'function') return;
+        this.#updateSuperstructureChain(element);
+    }
+
+    /**
      * 修改点坐标
      * @param {string} id
      * @param {number} x
@@ -2161,6 +2174,10 @@ class GeometryElementManager {
                 // 第四个参数指定的「已知交点」也一并还原，编号时用它排掉重合的那个
                 // （依赖登记在 modifyBase 里做，见 Point.modifyBase）
                 currentElement.modifyBase(basesType, objectList, bases.value, bases.excludeId ? this.get(bases.excludeId) : null);
+                if (bases.hiddenDefiningId && this.get(bases.hiddenDefiningId)) {
+                    currentElement.base.hiddenDefiningId = bases.hiddenDefiningId;
+                    currentElement.updateCoordinate();
+                }
             }else if (currentElementType === 'line' || currentElementType === 'circle') {
                 currentElement.modifyDefine(basesType, objectList, bases.value);
             }else if (currentElementType === 'measurement') {

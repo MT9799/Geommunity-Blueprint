@@ -62,7 +62,7 @@
 
 - **关系雷达**：寻找图上各种关系的辅助功能，勾选类别后点「开始探测」，把画板上**多点共线 / 多点共圆 / 平行垂直 / 定点角 / 线上比 / 等距中心 / 角平分线 / 紧圆规**这些隐含关系实时逐条列出来，点一条就在画布上用紫色半透明标出来；图形一动标记跟着走，关系不再成立就标「已失效」。它只判定与显示，不改动画布及插入任何点。
 
-- **鸣谢**：求解器的搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 zzzzzz(https://github.com/qssac2) 共同开发，本项目使用它的 JavaScript 移植版；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。
+- **鸣谢**：求解器的搜索内核由 [Ander](https://github.com/Aricler-Ander) 与 [zzzzzz](https://github.com/qssac2) 共同开发，本项目使用它的 JavaScript 移植版；启发式搜索移植自 [墨染荷韵](https://github.com/CarefreeSongs712) 的 bs v12；关系雷达移植自 [YX-hueimie](https://github.com/YX-hueimie) 的 Geosolver。
 
 ## 网格作图
 
@@ -246,7 +246,7 @@
 | `targetSteps` | 步数（列表右侧、关卡页底部），如 `5L / 6E` | 列表显示「步数未标注」 |
 | `diagram` | 示意图路径（相对 `data/`） | 列表用 ◇ 占位，卡片无图 |
 | `note` | 关卡列表行的悬停提示 | 无 |
-| `tools` | 工具限制：`"straightedge"` 单尺 / `"compass"` 单规 / `"grid"` 网格直尺 / 特殊工具组（I直线 O圆 C圆规 L垂线 Z平行线 T中垂线 A角平分线 3三点圆）如 `"OC3"` | 不限制，给全部工具 |
+| `tools` | 工具限制：`"straightedge"` 单尺 / `"compass"` 单规 / `"grid"` 网格直尺 / 特殊工具组（I直线 O圆 C圆规 L垂线 Z平行线 T中垂线 A角平分线 3三点圆 ③1L三点圆）如 `"OC3"` | 不限制，给全部工具 |
 | `keywords` | 搜索用关键词数组 | 搜索时只用标题与 `subtitle` |
 | `solutions` | 该关收录的解法图：`[{"file": "levels/<包id>/<关卡id>/5L.png", "star": "5L", "gmt": "levels/<包id>/<关卡id>/5L.gmt"}, …]` | 该关没有收录答案图（「查看答案」置灰） |
 

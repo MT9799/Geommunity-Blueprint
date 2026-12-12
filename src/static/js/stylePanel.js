@@ -254,6 +254,27 @@ function pickStyleColor(current, callback, commit) {
 }
 
 /**
+ * 绘制预设的本地持久化：统一走 stats.js 的 geombpStylePresets，
+ * 首页设定预设页与画板配置弹层共用同一份默认值、校验和缓存键。
+ */
+function savedStylePresetKeys(type) {
+    return typeof geombpStylePresets !== 'undefined' ? geombpStylePresets.savedKeys(type) : [];
+}
+
+function restoreStylePresets(defaults, types) {
+    return typeof geombpStylePresets !== 'undefined' ? geombpStylePresets.restore(defaults, types) : defaults;
+}
+
+function saveStylePresets(style, types) {
+    if (typeof geombpStylePresets !== 'undefined') geombpStylePresets.write(style, types);
+}
+
+function resetStylePreset(type) {
+    if (typeof geombpStylePresets === 'undefined' || typeof geometryStyle === 'undefined') return;
+    geombpStylePresets.reset(geometryStyle, type);
+}
+
+/**
  * 通知存储层记一步历史 过程函数
  * @param {string} type 操作类型（供步数统计等使用）
  */
@@ -293,7 +314,7 @@ function closeObjectStylePopup() {
  *   - apply(patch) 应用样式变更
  */
 function openStylePopup(options) {
-    const {anchor, key, isPoint, get, apply} = options;
+    const {anchor, key, isPoint, get, apply, resetDefault} = options;
     const opened = document.querySelector('.style-popup.open');
     closeStylePopups();
     if (opened && opened.dataset.key === key) {
@@ -337,15 +358,20 @@ function openStylePopup(options) {
 
         // 颜色（拖动取色时即时生效但不记历史，取色确定后才记一步）
         const colorRow = addRow(styleText('board.styleColor', '颜色'));
+        // 预设弹层显示的是实际绘制颜色：autoPlayMode 时点为深红、线圆为灰。
+        // 对象样式弹层没有 sampleType，仍显示对象自己的样式色。
+        const displayStyle = options.sampleType && typeof geombpStylePresets !== 'undefined'
+            ? geombpStylePresets.sampleStyleOf(options.sampleType, style) : style;
+        const displayColor = displayStyle.color || style.color;
         const colorButton = document.createElement('button');
         colorButton.type = 'button';
         colorButton.className = 'style-popup-color';
-        colorButton.style.backgroundColor = style.color;
+        colorButton.style.backgroundColor = displayColor;
         colorButton.setAttribute('aria-label', styleText('board.stylePickColor', '选择颜色'));
         colorButton.addEventListener('click', () => {
-            let picked = style.color;
+            let picked = displayColor;
             const applyColor = live => { apply({color: picked, colorChoice: 'color'}, live); draw(); };
-            pickStyleColor(style.color, color => { picked = color; applyColor(true); }, () => applyColor(false));
+            pickStyleColor(displayColor, color => { picked = color; applyColor(true); }, () => applyColor(false));
         });
         colorRow.appendChild(colorButton);
 
@@ -390,6 +416,20 @@ function openStylePopup(options) {
             const markRow = addRow(styleText('board.styleMark', '记号'));
             markRow.appendChild(createMarkSelect(style.mark || 0, value => { apply({mark: value}); draw(); }));
         }
+
+        // 预设弹层才给「恢复默认」；调整已选中对象的弹层没有这个概念
+        if (resetDefault) {
+            // 单独起一行，不加空标题，按钮左边缘与弹层内容对齐
+            const row = document.createElement('div');
+            row.className = 'style-popup-row';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'style-popup-option style-popup-reset';
+            button.textContent = styleText('board.styleRestoreDefault', '恢复默认');
+            button.addEventListener('click', () => { resetDefault(); draw(); });
+            row.appendChild(button);
+            popup.appendChild(row);
+        }
     };
     draw();
 
@@ -415,19 +455,34 @@ function openStylePopup(options) {
 function openStyleConfigPopup(type, anchor) {
     const button = anchor || document.getElementById(`button-${tool}-${type}Style`);
     if (!button) return;
-    openStylePopup({
+    // 制题器 / 求解器会强制套用模式配色与点标签默认，首页预设也不在这些模式生效；
+    // 这两个模式的点 / 线 / 圆预设只改当前 geometryStyle，不读写本地缓存。
+    const specialMode = typeof document !== 'undefined'
+        && (document.body?.classList.contains('mode-maker') || document.body?.classList.contains('mode-solver'));
+    const options = {
         anchor: button,
         key: `config-${type}`,
         isPoint: type === 'point',
+        sampleType: type,
         // 只有线段工具才有「记号」（直线 / 射线没有中央记号）
         showMark: type === 'line' && tool === 'lineSegment',
         get: () => geometryStyle[type],
         apply: patch => {
             Object.assign(geometryStyle[type], patch);
+            if (!specialMode) saveStylePresets(geometryStyle);
             drawStyle(type);
             drawContent();
         },
-    });
+    };
+    if (!specialMode) {
+        options.resetDefault = () => {
+            resetStylePreset(type);
+            drawStyle(type);
+            drawContent();
+            if (typeof boardToast === 'function') boardToast(styleText('board.styleRestored', '已恢复默认'));
+        };
+    }
+    openStylePopup(options);
 }
 
 /** 「调整对象样式」弹层当前所对着的选中集合签名（换选对象时据此把弹层收起） */
@@ -771,6 +826,17 @@ function openMetricStylePopup(anchor, options) {
             showName: value => { options.apply({showName: value}, false); draw(); },
             visible: value => { options.apply({visible: value}, false); draw(); },
         }, {showHide: options.showHide !== false});
+        if (options.resetDefault) {
+            const row = document.createElement('div');
+            row.className = 'style-popup-row';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'style-popup-option style-popup-reset';
+            button.textContent = styleText('board.styleRestoreDefault', '恢复默认');
+            button.addEventListener('click', () => { options.resetDefault(); draw(); });
+            row.appendChild(button);
+            popup.appendChild(row);
+        }
     };
     draw();
     popup.style.visibility = 'hidden';
@@ -784,20 +850,23 @@ function openMetricStylePopup(anchor, options) {
     return draw;
 }
 
-/** 测量工具的预设样式弹层：显示颜色 / 粗细 / 角弧半径 / 字号 / 位数 / 透明度全部选项 过程函数 */
+/** 测量工具的预设样式弹层：按当前小项使用长度 / 角度 / 面积各自独立的预设 过程函数 */
 function openMetricStyleConfig() {
     if (typeof geometryStyle === 'undefined') return;
-    if (!geometryStyle.metric) {
-        geometryStyle.metric = {
-            color: '#008000', width: 0.5, fontSize: 15, decimals: 2,
-            fillOpacity: 0.1, angleRadiusLevel: 3, showName: true,
-        };
+    const presetKey = typeof geombpStylePresets !== 'undefined'
+        ? geombpStylePresets.metricPresetKey(
+            subTool === 'metricAngle' ? 'd' : subTool === 'metricArea' ? 'a' : 'l'
+        )
+        : (subTool === 'metricAngle' ? 'metricAngle' : subTool === 'metricArea' ? 'metricArea' : 'metricLength');
+    if (!geometryStyle[presetKey]) {
+        geometryStyle[presetKey] = typeof geombpStylePresets !== 'undefined'
+            ? geombpStylePresets.defaultsOf(presetKey) : {};
     }
-    const preset = geometryStyle.metric;
+    const preset = geometryStyle[presetKey];
     const anchor = document.getElementById('button-metric-metricStyle');
     if (!anchor) return;
     openMetricStylePopup(anchor, {
-        key: 'metricStyle',
+        key: `metricStyle-${presetKey}`,
         // 按当前小项只显示对应选项：长度没有角弧半径 / 透明度，角度没有透明度，面积没有角弧半径
         get: () => Object.assign({}, preset, {
             metricType: subTool === 'metricAngle' ? 'd' : subTool === 'metricArea' ? 'a' : 'l',
@@ -805,8 +874,14 @@ function openMetricStyleConfig() {
         }),
         apply: patch => {
             Object.assign(preset, patch);
+            saveStylePresets(geometryStyle);
             // 预设按钮本身就是预览：改完立刻重画画布上的图标
             if (typeof drawMetricStyle === 'function') drawMetricStyle();
+        },
+        resetDefault: () => {
+            resetStylePreset(presetKey);
+            if (typeof drawMetricStyle === 'function') drawMetricStyle();
+            if (typeof boardToast === 'function') boardToast(styleText('board.styleRestored', '已恢复默认'));
         },
         showHide: false,
     });
@@ -1167,6 +1242,7 @@ function createStyleSample(type, style, options = {}) {
         circle.setAttribute("stroke", style.color);
         circle.setAttribute("stroke-width", 6 * width);
         circle.setAttribute("fill", "transparent");
+        circle.setAttribute("stroke-linecap", "round");
         if (style.dashed) circle.setAttribute("stroke-dasharray", `${18 * width} ${13 * width}`);
         svg.appendChild(circle);
         if (style.showName) svg.appendChild(createStyleSampleLabel('c', 52, 62, style.color));
@@ -1265,8 +1341,11 @@ function createMetricStyleSample(kind, style) {
 function drawMetricStyle() {
     const button = document.getElementById('button-metric-metricStyle');
     if (!button) return;
-    const preset = (typeof geometryStyle !== 'undefined' && geometryStyle.metric) || {};
     const kind = subTool === 'metricAngle' ? 'd' : subTool === 'metricArea' ? 'a' : 'l';
+    const presetKey = typeof geombpStylePresets !== 'undefined'
+        ? geombpStylePresets.metricPresetKey(kind)
+        : (kind === 'd' ? 'metricAngle' : kind === 'a' ? 'metricArea' : 'metricLength');
+    const preset = (typeof geometryStyle !== 'undefined' && geometryStyle[presetKey]) || {};
     button.innerHTML = '';
     button.appendChild(createMetricStyleSample(kind, preset));
 }

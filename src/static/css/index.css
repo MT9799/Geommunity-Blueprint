@@ -678,6 +678,30 @@ textarea {
     flex: 0 0 100%;
     width: 100%;
 }
+/* 手机版测量选项：字号 / 位数并排一行，像标签 / 隐藏那样各占一列 */
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-number-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    align-items: center;
+}
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-number {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-number
+    .selection-context-switch-label {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-number
+    .style-inline-number {
+    flex: 1;
+    min-width: 38px;
+    width: 38px;
+}
 .selection-context-switch-label {
     flex: 1;
     min-width: 48px;
@@ -795,11 +819,15 @@ textarea {
     .selection-context-switch-row {
     min-width: 0;
 }
-/* 测量对象的选项一行里还要放数字框 / 滑条，不跟着两列网格挤 */
+/* 测量对象的标签 / 隐藏也按两列铺开；数字框那行自己横跨两列、内部再分两列 */
 .selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-options {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+}
+.selection-context-menu[data-mode='mobile'].has-sub .selection-context-metric-options
+    > .selection-context-metric-row {
+    grid-column: 1 / -1;
 }
 .selection-context-menu[data-mode='mobile'].has-sub .selection-context-width-row .style-width-bar {
     width: 100%;
@@ -1486,6 +1514,13 @@ body.mode-stepview #container_more [data-action="make-grid"] {
     font-size: 13px;
 }
 
+/* 关系判断弹窗里的补充说明：比正文小、比正文灰 */
+.board-dialog-note {
+    color: #888;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 /* 「生成网格」弹层里的三行输入（列 / 行 / 单位长度） */
 .grid-form {
     display: flex;
@@ -1961,6 +1996,21 @@ body.mode-stepview #container_more [data-action="make-grid"] {
     transition: stroke 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     pointer-events: none;
     stroke: rgb(128, 128, 255);
+}
+
+/* 游玩模式 tools 含 ③ 的关卡：三点圆按 1L 计，图标正中写 1（选中时跟图标一起变绿） */
+.tool-cost-digit {
+    fill: rgb(128, 128, 255);
+    stroke: none;
+    font-family: Arial, sans-serif;
+    font-size: 72px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+.svg-button.active .tool-cost-digit {
+    fill: #0fd869;
 }
 
 .svg-item {

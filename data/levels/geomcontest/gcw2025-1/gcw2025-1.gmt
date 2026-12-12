@@ -1,0 +1,18 @@
+# gcw 2025 1
+A=[-243.8194740333,31.6866120758]
+B=[336.5443504033,25.0156820878]
+S1=Segment[A,B]
+med1=Midpoint[A,B]
+#internal=med1
+c1=Circle[med1,A]
+#geom=c1:SemiCircle[A,B]
+C=[177.7781954684,477.2992142349]
+s1=Tangent[C,c1,0]
+s2=Tangent[C,c1,1]
+
+initial=A,B,S1,c1,C
+named=
+movepoints=
+hidden=
+result=s2,s1
+explore=s2,s1

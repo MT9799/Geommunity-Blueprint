@@ -1,0 +1,24 @@
+# gcw 2024 4
+A=[-26.1346415998,-235.8740994541]
+B=[-32.7511077755,-546.8442540689]
+c1=Circle[A,B]
+s1=Line[A,B]
+s2=Perp[A,s1]
+C=Intersect[s2,c1,0]
+s3=Line[B,C]
+D=Intersect[s1,c1,-,B]
+s4=Line[C,D]
+E=Intersect[s2,c1,1]
+s5=Line[D,E]
+s6=Line[E,B]
+S1=Segment[B,C]
+S2=Segment[C,D]
+S3=Segment[D,E]
+S4=Segment[E,B]
+
+initial=A,B,c1
+named=
+movepoints=
+hidden=
+result=s3,s6,s4,s5:B,S1,C,S2,D,S3,E,S4
+explore=S1,C,S2,D,S3,E,S4

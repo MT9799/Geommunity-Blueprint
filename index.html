@@ -119,7 +119,7 @@
         .readme-body a { color: var(--blue); }
         .readme-body hr { margin: 20px 0; border: 0; border-top: 1px solid var(--line); }
         .readme-loading { color: var(--muted); }
-        /* 「清除缓存」弹窗（本机保存的作图记录 / 历史记录） */
+        /* 「统计数据」弹窗 */
         .rec-mask, .rec-dialog-mask { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(38, 50, 56, .45); }
         .rec-dialog-main { display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(86vh, 900px); border-radius: 12px; background: #fff; box-shadow: 0 24px 60px #26323833; overflow: hidden; }
         .rec-dialog-main header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
@@ -175,6 +175,51 @@
         .rec-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
         .rec-dialog-actions button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
         .rec-dialog-actions button:hover { border-color: var(--blue); color: var(--blue); }
+        /* 首页「设定预设」：左侧类型列表，右侧上方表单、下方预览 */
+        .rec-preset-entry { width: 100%; margin: 4px 0 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+        .rec-preset-entry:hover { border-color: var(--blue); color: var(--blue); }
+        .preset-dialog-main { display: flex; flex-direction: column; width: min(820px, 100%); max-height: min(88vh, 920px); border-radius: 12px; background: #fff; box-shadow: 0 24px 60px #26323833; overflow: hidden; }
+        .preset-dialog-main header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+        .preset-dialog-main header strong { font-size: 16px; }
+        .preset-dialog-body { display: grid; grid-template-columns: 140px 1fr; min-height: 360px; overflow: hidden; }
+        .preset-types { padding: 12px 10px; border-right: 1px solid var(--line); background: #fafafa; overflow: auto; }
+        .preset-type-button { width: 100%; margin-bottom: 6px; padding: 9px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+        .preset-type-button:hover { background: #f0f1f2; }
+        .preset-type-button.active { border-color: var(--blue); background: #d7e8eb; color: #14576a; }
+        .preset-detail { display: flex; flex-direction: column; min-width: 0; height: 480px; overflow-y: auto; scrollbar-gutter: stable; }
+        .preset-info { padding: 12px 18px 16px; }
+        .preset-section-title { margin: 0 0 10px; font-size: 14px; }
+        .preset-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+        /* 「恢复默认」独占一行，避免和记号挤在同一行 */
+        .preset-form > .rec-preset-entry { grid-column: 1 / -1; }
+        /* 标签与虚线共占第二行右格，两个开关在该格里左右平分 */
+        .preset-field.preset-switch-group { display: flex; flex-direction: row; align-items: flex-end; gap: 12px; min-width: 0; }
+        .preset-switch-group > * { flex: 1; min-width: 0; }
+        .preset-switch-group .preset-field > span { display: block; margin-bottom: 4px; }
+        .preset-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        .preset-field > span { color: var(--muted); font-size: 12px; }
+        .preset-field input[type="color"] { width: 100%; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+        .preset-field input[type="number"], .preset-field select { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+        .preset-field input[type="range"] { width: 100%; accent-color: var(--blue); }
+        .preset-check { flex-direction: row; align-items: center; gap: 8px; }
+        .preset-check input { width: 16px; height: 16px; accent-color: var(--blue); }
+        .preset-tip { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+        .preset-tip[hidden] { display: none; }
+        .preset-switch { position: relative; width: 34px; height: 20px; padding: 0; border: none; border-radius: 10px; background: #b9bcc4; cursor: pointer; transition: background-color .18s ease; }
+        .preset-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #26323833; transition: transform .18s ease; }
+        .preset-switch.active { background: var(--blue); }
+        .preset-switch.active::after { transform: translateX(14px); }
+        .preset-preview { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); background: #fafafa; }
+        .preset-preview .preset-section-title { margin-bottom: 6px; }
+        .preset-preview-canvas { width: 100%; height: 88px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+        .preset-preview-canvas svg { width: 100%; height: 100%; }
+        @media (max-width: 620px) {
+            .preset-dialog-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+            .preset-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+            .preset-type-button { margin: 0; padding: 8px 4px; text-align: center; }
+            .preset-form { grid-template-columns: 1fr; }
+            .preset-switch-group { gap: 8px; }
+        }
         
         @media (max-width: 420px) { .table-roll-container { max-width: 100%; overflow: auto; } .table-container { width: 120vw; } }
         summary { list-style: none; cursor: pointer; font-size: 19px; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-weight: bold; /*color: #2c3e50; padding: 8px 0;*/  border-bottom: 1px solid #eee; }
@@ -187,7 +232,7 @@
         details .container::-webkit-scrollbar-thumb { background-color: rgb(165, 165, 175); border-radius: 4px; }
         details .container::-webkit-scrollbar-track { background-color: transparent; }
 
-        /* ===== 首页 / 项目说明 / 清除缓存的统一动效 ===== */
+        /* ===== 首页 / 项目说明 / 统计数据的统一动效 ===== */
         /* 跨文档页面过渡：从首页去关卡 / 画板时交叉淡化，盖住加载空档 */
         @view-transition { navigation: auto; }
         ::view-transition-old(root) { animation: view-fade-out .16s ease-in both; }
@@ -324,6 +369,8 @@
     <script src="./src/levels-data.js"></script>
     <!-- 「清除缓存」：本机保存的作图记录（历史记录） -->
     <script src="./src/static/js/recordStore.js"></script>
+    <!-- 首页预设页复用画板预设按钮的正式样例函数，保证预览与画板口径一致 -->
+    <script src="./src/static/js/stylePanel.js"></script>
     <script src="./src/static/js/record-manager.js"></script>
     <script>
         // 首页：按当前语言刷新文案，并标出选中的语言
@@ -385,7 +432,7 @@
         syncLangSwitch(false);
         window.addEventListener('resize', () => syncLangSwitch(false));
     </script>
-    <!-- 隐蔽入口：点击首页 hero 头图 (443,80) 像素位置（图片原始坐标）进入入群题答题页 -->
+    <!-- 入群题答题页 -->
     <script>
     (function () {
       const heroImg = document.querySelector('.hero img');

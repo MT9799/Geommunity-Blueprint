@@ -65,6 +65,8 @@ const toolMenus = {
 const toolMenuDefaultValue = {
     'standard': "line",
 }
+// tools 含 ③ 的关卡三点圆按 1L7E 计：图标正中加数字 1，和普通三点圆（3L7E）区分开
+const oneLineThreePointCircle = () => String(window.levelTools || '').includes('③');
 const toolItems = {
     'move': {
         'switch': ["choiceDraw", "moveView"],
@@ -167,6 +169,18 @@ function generateTool(selectMenuTool) {
             const template = document.getElementById(`svg-${item}`);
             if (template) {
                 toolDocumentElement.innerHTML = template.innerHTML;
+                if (item === 'threePointCircle' && oneLineThreePointCircle()) {
+                    const svg = toolDocumentElement.querySelector('svg');
+                    if (svg) {
+                        const digit = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        digit.classList.add('tool-cost-digit');
+                        digit.setAttribute('x', '100');
+                        digit.setAttribute('y', '100');
+                        digit.setAttribute('dy', '0.3em');
+                        digit.textContent = 'L';
+                        svg.appendChild(digit);
+                    }
+                }
             }
 
             toolbar.appendChild(toolDocumentElement);
@@ -812,7 +826,9 @@ function drawStyle(type) {
     buttonDE.innerHTML = "";
     // 记号只有线段有：直线 / 射线共用 line 那份预设，但按钮预览不该跟着画记号
     const showMark = type !== 'line' || tool === 'lineSegment' || subTool === 'lineSegment';
-    buttonDE.appendChild(createStyleSample(type, geometryStyle[type], {showMark}));
+    const sampleStyle = typeof geombpStylePresets !== 'undefined'
+        ? geombpStylePresets.sampleStyleOf(type, geometryStyle[type]) : geometryStyle[type];
+    buttonDE.appendChild(createStyleSample(type, sampleStyle, {showMark}));
 }
 
 /**

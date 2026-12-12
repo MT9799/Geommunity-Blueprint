@@ -5804,13 +5804,13 @@
         ]
     },
     {
-        "id": "cir_max_angle",
+        "id": "cir-max-angle",
         "pack": "c-s-pzls-other",
-        "file": "levels/c-s-pzls-other/071.cir_max_angle/cir_max_angle.gmt",
+        "file": "levels/c-s-pzls-other/071.cir-max-angle/cir-max-angle.gmt",
         "title": "弦上点垂直最大角",
-        "subtitle": "给定圆和定弦上一定点A，劣弧上存在点P，优弧上存在点B，BP垂直AP于P，角APB取得最大值时作出点P",
+        "subtitle": "给定圆和定弦上一定点A，劣弧上存在点P，优弧上存在点B，BP垂直AP于P，角APB取得最大值时作出点P。",
         "targetSteps": "5L / 5E",
-        "diagram": "levels/c-s-pzls-other/071.cir_max_angle/cir_max_angle.jpg",
+        "diagram": "levels/c-s-pzls-other/071.cir-max-angle/cir-max-angle.jpg",
         "note": "",
         "keywords": [
             "C-s-Pzls-Other",
@@ -5823,42 +5823,45 @@
         "solutions": [
             {
                 "star": "5E",
-                "file": "levels/c-s-pzls-other/071.cir_max_angle/5e.png"
+                "file": "levels/c-s-pzls-other/071.cir-max-angle/5e.png"
             }
         ]
     },
     {
-        "id": "intersection_rt",
+        "id": "tri-l-isosc-rt-x",
         "pack": "c-s-pzls-other",
-        "file": "levels/c-s-pzls-other/072.intersection_rt/intersection_rt.gmt",
-        "title": "等腰直角交错",
-        "subtitle": "给定三角形ABC，连接BC上一点D，构造等腰直角三角形EFG，使得直角F位于AD上，E, G分别位于AB, AC上，CE, BG, AD三线共点。",
+        "file": "levels/c-s-pzls-other/072.tri-l-isosc-rt-x/tri-l-isosc-rt-x.gmt",
+        "title": "三线上等腰直角共点",
+        "subtitle": "给定三角形ABC，连接BC上一点D，构造等腰直角三角形EFG，使得直角顶点F位于AD上，E、G分别位于AB、AC上，CE、BG、AD三线共点。",
         "targetSteps": "14L / 27E",
-        "diagram": "levels/c-s-pzls-other/072.intersection_rt/intersection_rt.png",
+        "diagram": "levels/c-s-pzls-other/072.tri-l-isosc-rt-x/tri-l-isosc-rt-x.png",
         "note": "",
         "keywords": [
             "C-s-Pzls-Other",
             "等腰直角三角形",
             "三线共点",
-            "顶点在线"
+            "线上点",
+            "定点"
         ],
         "solutions": [
         ]
     },
     {
-        "id": "pcc",
+        "id": "apollonius-pcc",
         "pack": "c-s-pzls-other",
-        "file": "levels/c-s-pzls-other/073.pcc/pcc.gmt",
-        "title": "阿波罗尼奥斯问题：点圆圆",
-        "subtitle": "给定两圆及一点，构造与两圆相切的圆，且过给定点。",
+        "file": "levels/c-s-pzls-other/073.apollonius-pcc/apollonius-pcc.gmt",
+        "title": "阿波罗尼奥斯问题-点圆圆",
+        "subtitle": "给定两圆及（两圆外）一点，构造与两圆相切的圆，且过给定点。",
         "targetSteps": "14L / 15E",
-        "diagram": "levels/c-s-pzls-other/073.pcc/pcc.png",
+        "diagram": "levels/c-s-pzls-other/073.apollonius-pcc/apollonius-pcc.png",
         "note": "",
         "keywords": [
             "C-s-Pzls-Other",
             "相切",
             "圆过点",
-            "阿波罗尼奥斯问题"
+            "阿波罗尼奥斯问题",
+            "Apollonius-PCC",
+            "clipt"
         ],
         "solutions": [
         ]
@@ -10134,32 +10137,54 @@
         ]
     },
     {
-        "id": "_5tan_to_6tan",
+        "id": "5tan-to-6tan",
         "pack": "straightedge-only-pzls",
-        "file": "levels/straightedge-only-pzls/048._5tan_to_6tan/_5tan_to_6tan.gmt",
-        "title": "5切作第6切",
+        "file": "levels/straightedge-only-pzls/048.5tan-to-6tan/5tan-to-6tan.gmt",
+        "title": "五切作第六切",
         "subtitle": "给定圆锥曲线的5条切线，仅使用直线工具构造圆锥曲线上一点的切线。",
         "targetSteps": "16E",
-        "diagram": "levels/straightedge-only-pzls/048._5tan_to_6tan/_5tan_to_6tan.png",
+        "diagram": "levels/straightedge-only-pzls/048.5tan-to-6tan/5tan-to-6tan.png",
         "note": "",
         "tools": "straightedge",
         "keywords": [
             "Straightedge-only-Pzls",
             "圆锥曲线",
             "切线",
+            "clipt",
             "单尺"
         ],
         "solutions": [
         ]
     },
     {
-        "id": "circum_inscr_tri_inscr_tri",
+        "id": "conic-cir-intersect-sp",
         "pack": "straightedge-only-pzls",
-        "file": "levels/straightedge-only-pzls/049.circum_inscr_tri_inscr_tri/circum_inscr_tri_inscr_tri.gmt",
-        "title": "无心圆内接三角形的内接三角形",
+        "file": "levels/straightedge-only-pzls/049.conic-cir-intersect-sp/conic-cir-intersect-sp.gmt",
+        "title": "锥线与圆特况交点",
+        "subtitle": "给定圆上两点及任意3点，仅使用直线工具构造5点圆锥曲线与圆的另外两个交点。",
+        "targetSteps": "8E",
+        "diagram": "levels/straightedge-only-pzls/049.conic-cir-intersect-sp/conic-cir-intersect-sp.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "圆",
+            "圆锥曲线",
+            "交点",
+            "clipt",
+            "单尺"
+        ],
+        "solutions": [
+        ]
+    },
+    {
+        "id": "c-insc-tri-insc-3p-tri",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/050.c-insc-tri-insc-3p-tri/c-insc-tri-insc-3p-tri.gmt",
+        "title": "内接过三点三角形",
         "subtitle": "给定三角形、外接无心圆及3点，仅使用直线工具构造三角形的内接三角形，使各边各过一点。",
         "targetSteps": "24E",
-        "diagram": "levels/straightedge-only-pzls/049.circum_inscr_tri_inscr_tri/circum_inscr_tri_inscr_tri.jpg",
+        "diagram": "levels/straightedge-only-pzls/050.c-insc-tri-insc-3p-tri/c-insc-tri-insc-3p-tri.jpg",
         "note": "",
         "tools": "straightedge",
         "keywords": [
@@ -10174,32 +10199,13 @@
         ]
     },
     {
-        "id": "conic_circle_intersection_special",
+        "id": "tri-insc-tgt-tri",
         "pack": "straightedge-only-pzls",
-        "file": "levels/straightedge-only-pzls/050.conic_circle_intersection_special/conic_circle_intersection_special.gmt",
-        "title": "圆锥曲线与圆特殊情况交点",
-        "subtitle": "给定圆上两点及任意3点，仅使用直线工具构造5点圆锥曲线与圆的另外两个交点。",
-        "targetSteps": "8E",
-        "diagram": "levels/straightedge-only-pzls/050.conic_circle_intersection_special/conic_circle_intersection_special.png",
-        "note": "",
-        "tools": "straightedge",
-        "keywords": [
-            "Straightedge-only-Pzls",
-            "圆",
-            "圆锥曲线",
-            "单尺"
-        ],
-        "solutions": [
-        ]
-    },
-    {
-        "id": "tangent_triangle",
-        "pack": "straightedge-only-pzls",
-        "file": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.gmt",
+        "file": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/tri-insc-tgt-tri.gmt",
         "title": "内接外切三角形",
         "subtitle": "给定三角形及无心圆，仅使用直线工具构造内接三角形同时外切给定圆。",
         "targetSteps": "24E",
-        "diagram": "levels/straightedge-only-pzls/051.tangent_triangle/tangent_triangle.jpg",
+        "diagram": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/tri-insc-tgt-tri.jpg",
         "note": "",
         "tools": "straightedge",
         "keywords": [
@@ -10207,13 +10213,14 @@
             "无心圆",
             "内接",
             "外切",
+            "三角形",
             "单尺"
         ],
         "solutions": [
             {
                 "star": "24E",
-                "file": "levels/straightedge-only-pzls/051.tangent_triangle/24e.png",
-                "gmt": "levels/straightedge-only-pzls/051.tangent_triangle/24e.gmt"
+                "file": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/24e.png",
+                "gmt": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/24e.gmt"
             }
         ]
     },
@@ -12063,6 +12070,82 @@
         ]
     },
     {
+        "id": "gcw2024-2",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2024-2/gcw2024-2.gmt",
+        "title": "24w.2 四点外接圆找心",
+        "subtitle": "如图，平面直角坐标系（已略去）中，给定4点：A(0,0)、B(-1,3)、C(5,1)、D(4,3)，再给定过A、B、C的无心圆，仅用单尺作出其圆心。",
+        "targetSteps": "8E",
+        "diagram": "levels/geomcontest/gcw2024-2/gcw2024-2.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "群赛热身",
+            "群赛2024热身",
+            "单尺",
+            "外接圆",
+            "定图",
+            "坐标",
+            "圆心"
+        ],
+        "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/geomcontest/gcw2024-2/8E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2024-3",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2024-3/gcw2024-3.gmt",
+        "title": "24w.3 切正方形边的圆",
+        "subtitle": "如图，仅用圆规构造一个圆，通过正方形的顶点A、B，并且和AB的对边相切。",
+        "targetSteps": "8E",
+        "diagram": "levels/geomcontest/gcw2024-3/gcw2024-3.png",
+        "note": "",
+        "tools": "compass",
+        "keywords": [
+            "群赛热身",
+            "群赛2024热身",
+            "单规",
+            "相切",
+            "定图",
+            "正方形"
+        ],
+        "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/geomcontest/gcw2024-3/8E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2024-4",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2024-4/gcw2024-4.gmt",
+        "title": "24w.4 圆内接正方形",
+        "subtitle": "如图，给定一圆，仅用中垂线工具作一个圆内接正方形，且其中一个顶点为给定点。",
+        "targetSteps": "9L",
+        "diagram": "levels/geomcontest/gcw2024-4/gcw2024-4.png",
+        "note": "",
+        "tools": "T",
+        "keywords": [
+            "群赛热身",
+            "群赛2024热身",
+            "单中垂",
+            "圆内接正方形",
+            "定图",
+            "正方形"
+        ],
+        "solutions": [
+            {
+                "star": "9L",
+                "file": "levels/geomcontest/gcw2024-4/9L.png"
+            }
+        ]
+    },
+    {
         "id": "gc2024-1",
         "pack": "geomcontest",
         "file": "levels/geomcontest/gc2024-1/gc2024-1.gmt",
@@ -12301,6 +12384,191 @@
             {
                 "star": "2V",
                 "file": "levels/geomcontest/gc2024-8/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-1",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-1/gcw2025-1.gmt",
+        "title": "25w.1 半圆下方外点切线",
+        "subtitle": "如同，给定一半圆及其直径AB，在半圆的正下方有一给定点C，且∠ACB为锐角，仅用无刻度的直尺作出过点C的关于半圆所在整圆的两条切线。",
+        "targetSteps": "22E",
+        "diagram": "levels/geomcontest/gcw2025-1/gcw2025-1.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "单尺",
+            "半圆",
+            "切线",
+            "范围限制"
+        ],
+        "solutions": [
+            {
+                "star": "22E",
+                "file": "levels/geomcontest/gcw2025-1/22E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-2",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-2/gcw2025-2.gmt",
+        "title": "25w.2 弦上等圆周角",
+        "subtitle": "如图，在每个边长为1的正方形网格中，A、B为格点，C在格线上，D在线段AB上，过A、C、D作圆，连接CD。点P在线段AC上，满足∠DPC=∠ADC，请用无刻度的直尺，在如图所示的网格中，画出点P。",
+        "targetSteps": "5E",
+        "diagram": "levels/geomcontest/gcw2025-2/gcw2025-2.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "网格",
+            "等角",
+            "对称",
+            "🐟",
+            "西青二模"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/geomcontest/gcw2025-2/5E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-4",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-4/gcw2025-4.gmt",
+        "title": "25w.4 等顶点距三角形",
+        "subtitle": "如图，已知△ABC，求作△DEF全等于△ABC，各边对应平行，且AE=AF，BD=BF，CD=CE。",
+        "targetSteps": "8L / 24E",
+        "diagram": "levels/geomcontest/gcw2025-4/gcw2025-4.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "平移",
+            "等腰",
+            "全等",
+            "三角形",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "8L",
+                "file": "levels/geomcontest/gcw2025-4/8L.png"
+            },
+            {
+                "star": "24E",
+                "file": "levels/geomcontest/gcw2025-4/24E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2025-4/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-6-1",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-6-1/gcw2025-6-1.gmt",
+        "title": "25w.6.1 双等圆夹定比三角形",
+        "subtitle": "如图，已知两个相交等大圆A和B，圆A与AB靠近B的交点为C，同理得D。两圆相交部分组成的透镜形上各有一点E和F，且EF∥AB。记DE与CF的交点为P，作出DE、CE、EF，使得S△PCD=4S△PEF。",
+        "targetSteps": "5L / 6E",
+        "diagram": "levels/geomcontest/gcw2025-6-1/gcw2025-6-1.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "等大圆",
+            "等腰",
+            "面积比",
+            "对称",
+            "平行",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/geomcontest/gcw2025-6-1/5L.png"
+            },
+            {
+                "star": "6E",
+                "file": "levels/geomcontest/gcw2025-6-1/6E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2025-6-1/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-6-2",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-6-2/gcw2025-6-2.gmt",
+        "title": "25w.6.2 双等圆夹最值三角形",
+        "subtitle": "如图，已知两个相交等大圆A和B，圆A与AB靠近B的交点为C，同理得D。两圆相交部分组成的透镜形上各有一点E和F，且EF∥AB。记DE与CF的交点为P，作出DE、DF、EF，使得S△DEF取得最大值。",
+        "targetSteps": "11L / 21E",
+        "diagram": "levels/geomcontest/gcw2025-6-2/gcw2025-6-2.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "等大圆",
+            "最值",
+            "面积",
+            "平行",
+            "比例",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "11L",
+                "file": "levels/geomcontest/gcw2025-6-2/11L.png"
+            },
+            {
+                "star": "21E",
+                "file": "levels/geomcontest/gcw2025-6-2/21E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2025-6-2/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2025-7",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2025-7/gcw2025-7.gmt",
+        "title": "25w.7 等内切圆点",
+        "subtitle": "如图，给定一等腰三角形ABC，其中AB=AC，作△ABC内一点P，使得△PAB、△PAC、△PBC的内切圆大小相等。",
+        "targetSteps": "13L / 15E",
+        "diagram": "levels/geomcontest/gcw2025-7/gcw2025-7.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2025热身",
+            "等大圆",
+            "内切圆",
+            "三角形",
+            "特殊点",
+            "X5394"
+        ],
+        "solutions": [
+            {
+                "star": "13L",
+                "file": "levels/geomcontest/gcw2025-7/13L.png"
+            },
+            {
+                "star": "15E",
+                "file": "levels/geomcontest/gcw2025-7/15E.png"
+            },
+            {
+                "star": "16L",
+                "file": "levels/geomcontest/gcw2025-7/16L.png"
             }
         ]
     },
@@ -12644,6 +12912,119 @@
             {
                 "star": "18E",
                 "file": "levels/geomcontest/gc2025-10-2/18E.jpg"
+            }
+        ]
+    },
+    {
+        "id": "gc2025a-11",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2025a-11/gc2025a-11.gmt",
+        "title": "25a.11 三角形的内接正方形",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，B、D、E均为格点，BE延长线上有一点C，CD延长线上有一点A，连结△ABC。请用无刻度的直尺，作△ABC的任一个内接正方形PQRS，使点P、Q同在其边BC上，而点R、S分别在其余的两边上。",
+        "targetSteps": "10E",
+        "diagram": "levels/geomcontest/gc2025a-11/gc2025a-11.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "群赛",
+            "群赛2025附加",
+            "正方形",
+            "内接",
+            "位似",
+            "共点",
+            "网格"
+        ],
+        "solutions": [
+            {
+                "star": "10E",
+                "file": "levels/geomcontest/gc2025a-11/10E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2025a-12",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2025a-12/gc2025a-12.gmt",
+        "title": "25a.12 垂线中点旋风",
+        "subtitle": "如图，给定△ABC三边所在直线，作线段DG、EH、FI，使得DG⊥BC于D、EH⊥CA于E、FI⊥AB于F，且G、H、I分别为EH、FI、DG中点。",
+        "targetSteps": "14L / 24E",
+        "diagram": "levels/geomcontest/gc2025a-12/gc2025a-12.png",
+        "note": "",
+        "keywords": [
+            "群赛",
+            "群赛2025附加",
+            "三角形",
+            "中点",
+            "位似",
+            "垂直",
+            "陪位重心"
+        ],
+        "solutions": [
+            {
+                "star": "14L",
+                "file": "levels/geomcontest/gc2025a-12/14L.png"
+            },
+            {
+                "star": "24E",
+                "file": "levels/geomcontest/gc2025a-12/24E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2025a-13",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2025a-13/gc2025a-13.gmt",
+        "title": "25a.13 平分两正三角形",
+        "subtitle": "如图，给定正△ABC，将其平移得到正△DEF，其中C、D在AB所在直线同侧，且30°<∠BAD<60°。过A作一直线分割两三角形，使得直线一侧的两部分面积之和与另一侧的相等。",
+        "targetSteps": "5L / 6E",
+        "diagram": "levels/geomcontest/gc2025a-13/gc2025a-13.png",
+        "note": "",
+        "keywords": [
+            "群赛",
+            "群赛2025附加",
+            "正三角形",
+            "平分面积",
+            "比例",
+            "面积相等"
+        ],
+        "solutions": [
+            {
+                "star": "5L",
+                "file": "levels/geomcontest/gc2025a-13/5L.png"
+            },
+            {
+                "star": "6E",
+                "file": "levels/geomcontest/gc2025a-13/6E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2025a-15",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2025a-15/gc2025a-15.gmt",
+        "title": "25a.15 三圆三共点共圆",
+        "subtitle": "如图，给定两两相离的无圆心三圆，各圆上均有一点，分别在各圆上再找到一点，使任意两圆上的四点均共圆。仅能使用直线与三点圆工具（均计1L）。",
+        "targetSteps": "9L",
+        "diagram": "levels/geomcontest/gc2025a-15/gc2025a-15.png",
+        "note": "",
+        "tools": "I③",
+        "keywords": [
+            "群赛",
+            "群赛2025附加",
+            "三圆",
+            "根心",
+            "四点共圆",
+            "共点",
+            "三点圆"
+        ],
+        "solutions": [
+            {
+                "star": "13L",
+                "file": "levels/geomcontest/gc2025a-15/13L.png"
+            },
+            {
+                "star": "9L",
+                "file": "levels/geomcontest/gc2025a-15/9L.png"
             }
         ]
     },

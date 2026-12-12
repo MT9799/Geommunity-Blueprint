@@ -61,6 +61,9 @@
             + '<rect x="35" y="35" width="130" height="130" rx="20" fill="none" stroke-width="10"/>'
             + '<polyline points="65 102, 92 130, 140 70" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'
             + '<line x1="45" y1="155" x2="155" y2="45" stroke-width="10" stroke-linecap="round"/></svg>',
+        close: '<svg viewBox="0 0 24 24">'
+            + '<line x1="5" y1="5" x2="19" y2="19" stroke-width="2" stroke-linecap="round"/>'
+            + '<line x1="19" y1="5" x2="5" y2="19" stroke-width="2" stroke-linecap="round"/></svg>',
         // 代码框右上角的复制 / 已复制图标
         copy: '<svg viewBox="0 0 24 24">'
             + '<rect x="9" y="9" width="11" height="11" rx="2" stroke-width="1.8"/>'
@@ -78,6 +81,235 @@
     const selected = new Set();
     // 关卡名 / 包名（点开「清除缓存」时才去取，取到之前先显示 id）
     let levelTitles = null;
+    let presetSettingsMask = null;
+
+    const PRESET_TYPES = [
+        {id: 'point', label: 'index.presetPoint'},
+        {id: 'line', label: 'index.presetLine'},
+        {id: 'circle', label: 'index.presetCircle'},
+        {id: 'metricLength', label: 'index.presetLength'},
+        {id: 'metricAngle', label: 'index.presetAngle'},
+        {id: 'metricArea', label: 'index.presetArea'},
+    ];
+    const PRESET_FIELDS = {
+        color: 'board.styleColor', width: 'board.styleWidth', fontSize: 'board.styleMetricFontSize',
+        decimals: 'board.styleMetricDecimals', fillOpacity: 'board.styleMetricOpacity',
+        angleRadiusLevel: 'board.styleMetricRadius', showName: 'board.styleLabel', dashed: 'board.styleDashed',
+        mark: 'board.styleMark', colorChoice: 'board.styleColorMode',
+    };
+
+    function presetText(key, fallback) {
+        return text(PRESET_FIELDS[key] || key, fallback);
+    }
+
+    /**
+     * 首页预设预览：直接复用画板预设按钮的正式样例函数。
+     * 这样点与测量样例的结构完全一致：圆空心、长度无端点竖线、角度弧线和面积虚线边都由同一处维护。
+     */
+    function presetPreviewSvg(type, preset) {
+        // autoPlayMode 的实际绘制颜色与预设色不同，统一走画板按钮的同款换算
+        const previewStyle = typeof geombpStylePresets !== 'undefined'
+            ? geombpStylePresets.sampleStyleOf(type, preset) : Object.assign({}, preset);
+        let svg;
+        if (type === 'metricLength') {
+            svg = createMetricStyleSample('l', previewStyle);
+        } else if (type === 'metricAngle') {
+            svg = createMetricStyleSample('d', previewStyle);
+        } else if (type === 'metricArea') {
+            svg = createMetricStyleSample('a', previewStyle);
+        } else {
+            svg = createStyleSample(type, previewStyle, {showMark: true});
+        }
+        svg.style.width = '100%';
+        svg.style.height = '100%';
+        return svg;
+    }
+
+    /** 首页预设设定页 过程函数 */
+    function openPresetSettings() {
+        if (typeof geombpStylePresets === 'undefined') return;
+        if (presetSettingsMask) return;
+        const presets = geombpStylePresets.read();
+        let activeType = PRESET_TYPES[0].id;
+        const onKey = event => {
+            if (event.key === 'Escape' && presetSettingsMask) {
+                event.stopPropagation();
+                closePresetSettings();
+            }
+        };
+        const closePresetSettings = () => {
+            document.removeEventListener('keydown', onKey, true);
+            if (presetSettingsMask) dismissRecordOverlay(presetSettingsMask);
+            presetSettingsMask = null;
+        };
+        presetSettingsMask = document.createElement('div');
+        presetSettingsMask.className = 'rec-dialog-mask';
+        presetSettingsMask.innerHTML = '<div class="preset-dialog-main"><header><strong></strong><span class="rec-tools"></span></header>'
+            + '<div class="preset-dialog-body"><div class="preset-types"></div><div class="preset-detail">'
+            + '<div class="preset-preview"><h3 class="preset-section-title"></h3><div class="preset-preview-canvas"></div><p class="preset-tip" hidden></p></div>'
+            + '<div class="preset-info"><h3 class="preset-section-title"></h3><div class="preset-form"></div></div>'
+            + '</div></div></div>';
+        presetSettingsMask.querySelector('header strong').textContent = text('index.presetSettings');
+        const titles = presetSettingsMask.querySelectorAll('.preset-section-title');
+        titles[0].textContent = text('index.presetPreview');
+        titles[1].textContent = text('index.presetInfo');
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'rec-icon-button';
+        closeButton.innerHTML = ICON.close;
+        closeButton.setAttribute('aria-label', text('common.close', '关闭'));
+        closeButton.addEventListener('click', closePresetSettings);
+        presetSettingsMask.querySelector('.rec-tools').appendChild(closeButton);
+        presetSettingsMask.addEventListener('click', event => { if (event.target === presetSettingsMask) closePresetSettings(); });
+        document.addEventListener('keydown', onKey, true);
+        document.body.appendChild(presetSettingsMask);
+
+        const typeBox = presetSettingsMask.querySelector('.preset-types');
+        const formBox = presetSettingsMask.querySelector('.preset-form');
+        const previewBox = presetSettingsMask.querySelector('.preset-preview-canvas');
+
+        const addField = (key, control, full = false) => {
+            const field = document.createElement('label');
+            field.className = 'preset-field';
+            if (full) field.style.gridColumn = '1 / -1';
+            const caption = document.createElement('span');
+            caption.textContent = presetText(key, key);
+            field.append(caption, control);
+            formBox.appendChild(field);
+        };
+        const selectControl = (options, value, onChange) => {
+            const select = document.createElement('select');
+            options.forEach(([optionValue, label]) => {
+                const option = document.createElement('option');
+                option.value = String(optionValue);
+                option.textContent = label;
+                select.appendChild(option);
+            });
+            select.value = String(value);
+            select.addEventListener('change', () => onChange(select.value));
+            return select;
+        };
+        const numberControl = (value, min, max, step, onChange) => {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.min = String(min);
+            input.max = String(max);
+            input.step = String(step);
+            input.value = String(value);
+            input.addEventListener('change', () => onChange(Number(input.value)));
+            return input;
+        };
+        const checkControl = (checked, onChange) => {
+            const wrap = document.createElement('label');
+            wrap.className = 'preset-field preset-check';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'preset-switch' + (checked ? ' active' : '');
+            button.setAttribute('role', 'switch');
+            button.setAttribute('aria-checked', checked ? 'true' : 'false');
+            button.addEventListener('click', () => {
+                const next = !button.classList.contains('active');
+                button.classList.toggle('active', next);
+                button.setAttribute('aria-checked', next ? 'true' : 'false');
+                onChange(next);
+            });
+            wrap.appendChild(button);
+            return {wrap, input: button};
+        };
+        const commit = key => value => {
+            presets[activeType][key] = value;
+            geombpStylePresets.write(presets);
+            previewBox.replaceChildren(presetPreviewSvg(activeType, presets[activeType]));
+        };
+
+        const render = () => {
+            const preset = presets[activeType];
+            const tip = presetSettingsMask.querySelector('.preset-tip');
+            tip.hidden = !['point', 'line', 'circle'].includes(activeType);
+            if (!tip.hidden) tip.textContent = text('board.stylePresetModeTip');
+            typeBox.replaceChildren();
+            PRESET_TYPES.forEach(item => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'preset-type-button' + (item.id === activeType ? ' active' : '');
+                button.textContent = text(item.label);
+                button.addEventListener('click', () => { activeType = item.id; render(); });
+                typeBox.appendChild(button);
+            });
+            formBox.replaceChildren();
+            const hasColorChoice = ['point', 'line', 'circle'].includes(activeType);
+            if (hasColorChoice) {
+                addField('colorChoice', selectControl([
+                    ['auto', text('board.colorAuto', '自动')],
+                    ['color', text('board.styleColor', '颜色')],
+                    ['autoPlayMode', text('board.colorAutoPlay', '关卡配色')],
+                ], preset.colorChoice, commit('colorChoice')));
+            }
+            const color = document.createElement('input');
+            color.type = 'color';
+            color.value = preset.color || '#008000';
+            color.addEventListener('input', () => commit('color')(color.value));
+            addField('color', color);
+            const show = checkControl(preset.showName !== false, commit('showName'));
+            const widthControl = selectControl(
+                geombpStylePresets.WIDTHS.map((value, index) => [value, `${index + 1}`]),
+                preset.width, value => commit('width')(Number(value)));
+            addField('width', widthControl);
+            if (activeType === 'line' || activeType === 'circle') {
+                // 标签与虚线两个开关共占第二行右格，在格内左右平分
+                const group = document.createElement('div');
+                group.className = 'preset-field preset-switch-group';
+                const showField = document.createElement('div');
+                showField.className = 'preset-field';
+                const showCaption = document.createElement('span');
+                showCaption.textContent = presetText('showName');
+                showField.append(showCaption, show.wrap);
+                const dashed = checkControl(!!preset.dashed, commit('dashed'));
+                const dashField = document.createElement('div');
+                dashField.className = 'preset-field';
+                const dashCaption = document.createElement('span');
+                dashCaption.textContent = presetText('dashed');
+                dashField.append(dashCaption, dashed.wrap);
+                group.append(showField, dashField);
+                formBox.appendChild(group);
+            } else if (activeType === 'point') {
+                addField('showName', show.wrap);
+            }
+            if (activeType === 'line') {
+                addField('mark', selectControl([0, 1, 2, 3, 4, 5, 6].map(value => [value, value === 0 ? '—' : String(value)]), preset.mark || 0, value => commit('mark')(Number(value))), true);
+            }
+            if (activeType.startsWith('metric')) {
+                // 字号与位数并排，少占一行
+                addField('fontSize', numberControl(preset.fontSize || 15, 6, 72, 1, commit('fontSize')));
+                addField('decimals', numberControl(preset.decimals ?? 2, 0, 15, 1, commit('decimals')));
+                if (activeType === 'metricAngle') {
+                    addField('angleRadiusLevel', selectControl([1, 2, 3, 4, 5].map(value => [value, String(value)]), preset.angleRadiusLevel || 3, value => commit('angleRadiusLevel')(Number(value))), true);
+                }
+                if (activeType === 'metricArea') {
+                    const opacity = document.createElement('input');
+                    opacity.type = 'range';
+                    opacity.min = '0';
+                    opacity.max = '1';
+                    opacity.step = '0.05';
+                    opacity.value = String(preset.fillOpacity ?? 0.1);
+                    opacity.addEventListener('change', () => commit('fillOpacity')(Number(opacity.value)));
+                    addField('fillOpacity', opacity, true);
+                }
+            }
+            const reset = document.createElement('button');
+            reset.type = 'button';
+            reset.className = 'rec-preset-entry';
+            reset.textContent = text('board.styleRestoreDefault');
+            reset.addEventListener('click', () => {
+                geombpStylePresets.reset(presets, activeType);
+                render();
+            });
+            formBox.appendChild(reset);
+            previewBox.replaceChildren(presetPreviewSvg(activeType, preset));
+        };
+        render();
+    }
+
 
     /**
      * 下载一份文本 过程函数
@@ -507,6 +739,10 @@
      * 不清的话第二次就再也打不开了
      */
     function closeManager() {
+        if (presetSettingsMask) {
+            dismissRecordOverlay(presetSettingsMask);
+            presetSettingsMask = null;
+        }
         dismissRecordOverlay(mask);
         mask = null;
         toolbar = null;
@@ -575,7 +811,7 @@
     function renderStats(grid) {
         if (!grid) return;
         const rows = [];
-        const stats = global.eurevivalStats && global.eurevivalStats.read();
+        const stats = global.geombpStats && global.geombpStats.read();
         if (stats) {
             rows.push([text('index.statUsage'), formatDuration(stats.total)]);
             rows.push([text('index.statPlay'), formatDuration(stats.play)]);
@@ -638,12 +874,17 @@
         mask.innerHTML = '<div class="rec-dialog-main"><header><strong></strong><span class="rec-tools"></span></header>'
             + '<div class="rec-main-body">'
             + '<div class="rec-group-title rec-stats-title"></div><div class="rec-stats-grid"></div>'
+            + '<div class="rec-group-title rec-preset-title"></div>'
+            + '<button type="button" class="rec-preset-entry" data-preset-settings-button></button>'
             + '<div class="rec-group-title rec-cache-title"></div><p class="rec-note"></p><div class="rec-list"></div>'
             + '</div></div>';
         mask.querySelector('strong').textContent = text('index.statsTitle');
         mask.querySelector('.rec-stats-title').textContent = text('index.statsHeading');
         mask.querySelector('.rec-cache-title').textContent = text('index.clearCache');
         mask.querySelector('.rec-note').textContent = text('index.clearCacheNote');
+        mask.querySelector('.rec-preset-title').textContent = text('index.presetHeading');
+        mask.querySelector('[data-preset-settings-button]').textContent = text('index.presetSettings');
+        mask.querySelector('[data-preset-settings-button]').addEventListener('click', openPresetSettings);
         renderStats(mask.querySelector('.rec-stats-grid'));
         toolbar = mask.querySelector('.rec-tools');
         body = mask.querySelector('.rec-list');

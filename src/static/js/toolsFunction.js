@@ -1072,6 +1072,17 @@ class ToolsFunction {
             let list = isCircleCircle
                 ? ToolsFunction.circleCircleCandidateList(element1, element2)
                 : ToolsFunction.lineCircleCandidateList(line, circle);
+            // 这个交点是玩家在隐藏预绘制定义点上新建的：那个定义点不再占「非定义点」身份，
+            // 于是 index 按线 / 连心线方向落到玩家点的那个交点，不会被首交点规则拨走
+            const hiddenDefining = define.hiddenDefiningId && typeof geometryManager !== 'undefined'
+                ? geometryManager.get(define.hiddenDefiningId) : null;
+            const hiddenCoord = hiddenDefining && typeof hiddenDefining.getCoordinate === 'function'
+                ? hiddenDefining.getCoordinate() : null;
+            if (Array.isArray(hiddenCoord)) {
+                list = list.map(candidate => ToolsFunction.sameCoordinate(
+                    [candidate.x, candidate.y], hiddenCoord, 1e-6)
+                    ? Object.assign({}, candidate, {defining: false}) : candidate);
+            }
             // 先按「是否落在对象范围内」过一遍（线段 / 射线上的交点只可能是范围内的那个）
             const rangeOk = list.filter(candidate => inElementRange(candidate.x, candidate.y, element1)
                 && inElementRange(candidate.x, candidate.y, element2));
