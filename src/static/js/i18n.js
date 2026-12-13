@@ -106,7 +106,7 @@ const I18N_DICT = {
         'index.statMinutes': '分',
         // 首页「清除缓存」：本机保存的全部作图记录（历史记录）
         'index.clearCache': '清除缓存',
-        'index.clearCacheNote': '这里列出本机保存的全部作图记录，按模式分组（关卡游玩再按关卡包 / 关卡分组）。可以逐条重命名 / 导出 / 删除，也可以多选后批量导出、批量删除。',
+        'index.clearCacheNote': '列出本机保存的全部作图记录，按模式分组。',
         'index.clearCacheNone': '本机还没有保存过作图记录',
         'index.recordModeNormal': '画板',
         'index.recordModeMaker': '制题器',
@@ -281,7 +281,7 @@ const I18N_DICT = {
         'board.styleRestoreDefault': '恢复默认',
         'board.styleRestored': '已恢复默认',
         'board.stylePresetModeTip': '该预设仅在自由画板模式生效，制题器/求解器需要进入画板后调节',
-        'index.presetSettings': '设定预设',
+        'index.presetSettings': '设置预设',
         'index.presetHeading': '预设',
         'index.presetTypes': '对象类型',
         'index.presetInfo': '预设信息',
@@ -692,7 +692,7 @@ const I18N_DICT = {
         'index.statMinutes': 'm',
         // Homepage "clear cache": every construction record saved on this device
         'index.clearCache': 'Clear cache',
-        'index.clearCacheNote': 'Every construction record saved on this device, grouped by mode (level play is grouped by pack and level). Rename, export or delete one, or select several and export / delete them together.',
+        'index.clearCacheNote': 'Every construction record saved on this device, grouped by mode.',
         'index.clearCacheNone': 'No construction records saved on this device yet',
         'index.recordModeNormal': 'Board',
         'index.recordModeMaker': 'Level maker',
