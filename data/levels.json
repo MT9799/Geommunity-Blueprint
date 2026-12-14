@@ -5864,6 +5864,11 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "15E",
+                "file": "levels/c-s-pzls-other/073.apollonius-pcc/15e.png",
+                "gmt": "levels/c-s-pzls-other/073.apollonius-pcc/15e.gmt"
+            }
         ]
     },
     {
@@ -10142,7 +10147,7 @@
         "file": "levels/straightedge-only-pzls/048.5tan-to-6tan/5tan-to-6tan.gmt",
         "title": "五切作第六切",
         "subtitle": "给定圆锥曲线的5条切线，仅使用直线工具构造圆锥曲线上一点的切线。",
-        "targetSteps": "16E",
+        "targetSteps": "8E",
         "diagram": "levels/straightedge-only-pzls/048.5tan-to-6tan/5tan-to-6tan.png",
         "note": "",
         "tools": "straightedge",
@@ -10154,6 +10159,11 @@
             "单尺"
         ],
         "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/straightedge-only-pzls/048.5tan-to-6tan/8e.png",
+                "gmt": "levels/straightedge-only-pzls/048.5tan-to-6tan/8e.gmt"
+            }
         ]
     },
     {
@@ -10196,6 +10206,11 @@
             "单尺"
         ],
         "solutions": [
+            {
+                "star": "24E",
+                "file": "levels/straightedge-only-pzls/050.c-insc-tri-insc-3p-tri/24e.png",
+                "gmt": "levels/straightedge-only-pzls/050.c-insc-tri-insc-3p-tri/24e.gmt"
+            }
         ]
     },
     {
