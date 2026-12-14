@@ -5833,7 +5833,7 @@
         "file": "levels/c-s-pzls-other/072.tri-l-isosc-rt-x/tri-l-isosc-rt-x.gmt",
         "title": "三线上等腰直角共点",
         "subtitle": "给定三角形ABC，连接BC上一点D，构造等腰直角三角形EFG，使得直角顶点F位于AD上，E、G分别位于AB、AC上，CE、BG、AD三线共点。",
-        "targetSteps": "14L / 27E",
+        "targetSteps": "11L / 24E",
         "diagram": "levels/c-s-pzls-other/072.tri-l-isosc-rt-x/tri-l-isosc-rt-x.png",
         "note": "",
         "keywords": [
@@ -5844,6 +5844,10 @@
             "定点"
         ],
         "solutions": [
+            {
+                "star": "11L 24E",
+                "file": "levels/c-s-pzls-other/072.tri-l-isosc-rt-x/11L24E.png"
+            }
         ]
     },
     {
@@ -6323,7 +6327,7 @@
         "file": "levels/from-baidu-tieba/001.024length/024length.gmt",
         "title": "2.024线段",
         "subtitle": "已知射线顶点处有一条长度为1的线段，求作射线上一点，使得距离射线顶点长度为2.024。",
-        "targetSteps": "8L / 9E",
+        "targetSteps": "7L / 7E",
         "diagram": "levels/from-baidu-tieba/001.024length/024length.jpg",
         "note": "",
         "keywords": [
@@ -6332,6 +6336,10 @@
             "长度"
         ],
         "solutions": [
+            {
+                "star": "7L 7E",
+                "file": "levels/from-baidu-tieba/001.024length/7E.png"
+            },
             {
                 "star": "8L",
                 "file": "levels/from-baidu-tieba/001.024length/8L.jpg"
@@ -9299,6 +9307,10 @@
         ],
         "solutions": [
             {
+                "star": "12E",
+                "file": "levels/straightedge-only-pzls/016.diameter-angle15/12E.png"
+            },
+            {
                 "star": "13E",
                 "file": "levels/straightedge-only-pzls/016.diameter-angle15/13E.jpeg"
             }
@@ -9598,7 +9610,7 @@
         "file": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.gmt",
         "title": "透镜找心",
         "subtitle": "已知相交两圆的公共部分，其余部分被剪去，请仅用一把无刻度直尺作出圆心。",
-        "targetSteps": "26E",
+        "targetSteps": "24E",
         "diagram": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.png",
         "note": "",
         "tools": "straightedge",
@@ -9612,6 +9624,10 @@
             "圆弧"
         ],
         "solutions": [
+            {
+                "star": "24E",
+                "file": "levels/straightedge-only-pzls/028.convex-lens/24E.png"
+            },
             {
                 "star": "26E",
                 "file": "levels/straightedge-only-pzls/028.convex-lens/26E.png"
@@ -10185,6 +10201,10 @@
             "单尺"
         ],
         "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/straightedge-only-pzls/049.conic-cir-intersect-sp/8E.png"
+            }
         ]
     },
     {
@@ -10236,6 +10256,81 @@
                 "star": "24E",
                 "file": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/24e.png",
                 "gmt": "levels/straightedge-only-pzls/051.tri-insc-tgt-tri/24e.gmt"
+            }
+        ]
+    },
+    {
+        "id": "diameter-angle36",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/052.diameter-angle36/diameter-angle36.gmt",
+        "title": "径弦36度找心",
+        "subtitle": "给定无心圆直径AB及弦AC，∠CAB=36°，构造圆心。",
+        "targetSteps": "11E",
+        "diagram": "levels/straightedge-only-pzls/052.diameter-angle36/diameter-angle36.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "弦",
+            "直径",
+            "无心圆",
+            "36度",
+            "单尺"
+        ],
+        "solutions": [
+            {
+                "star": "11E",
+                "file": "levels/straightedge-only-pzls/052.diameter-angle36/11E.png"
+            }
+        ]
+    },
+    {
+        "id": "diameter-angle18",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/053.diameter-angle18/diameter-angle18.gmt",
+        "title": "径弦18度找心",
+        "subtitle": "给定无心圆直径AB及弦AC，∠CAB=18°，构造圆心。",
+        "targetSteps": "11E",
+        "diagram": "levels/straightedge-only-pzls/053.diameter-angle18/diameter-angle18.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "弦",
+            "直径",
+            "无心圆",
+            "18度",
+            "单尺"
+        ],
+        "solutions": [
+            {
+                "star": "11E",
+                "file": "levels/straightedge-only-pzls/053.diameter-angle18/11E.png"
+            }
+        ]
+    },
+    {
+        "id": "diameter-angle7.5",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/054.diameter-angle7.5/diameter-angle7.5.gmt",
+        "title": "径弦7.5度找心",
+        "subtitle": "给定无心圆直径AB及弦AC，∠CAB=7.5°，构造圆心。",
+        "targetSteps": "13E",
+        "diagram": "levels/straightedge-only-pzls/054.diameter-angle7.5/diameter-angle7.5.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "弦",
+            "直径",
+            "无心圆",
+            "7.5度",
+            "单尺"
+        ],
+        "solutions": [
+            {
+                "star": "13E",
+                "file": "levels/straightedge-only-pzls/054.diameter-angle7.5/13E.png"
             }
         ]
     },

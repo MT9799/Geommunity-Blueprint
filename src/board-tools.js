@@ -4993,8 +4993,32 @@
     };
     refreshMode();
 
+    /**
+     * 键盘上 / 下键切换当前查看的关系 过程函数
+     * 与列表点击同一口径：一次只选一条，选中即刷新画布覆盖层与行高亮；到头循环。
+     * @param {number} delta -1 / 1
+     * @returns {boolean} 有没有可切换的关系
+     */
+    const stepSelection = delta => {
+      const keys = [...results.querySelectorAll('.radar-row')].map(row => row.dataset.key);
+      if (!keys.length) return false;
+      const current = state.selected.size === 1 ? [...state.selected][0] : null;
+      const at = keys.indexOf(current);
+      const next = at < 0 ? (delta > 0 ? 0 : keys.length - 1)
+        : (at + delta + keys.length) % keys.length;
+      state.selected.clear();
+      state.selected.add(keys[next]);
+      applyOverlay();
+      render();
+      [...results.querySelectorAll('.radar-row')]
+        .find(row => row.dataset.key === keys[next])
+        ?.scrollIntoView({block: 'nearest'});
+      return true;
+    };
+
     return {
       panel: panel,
+      stepSelection: stepSelection,
       scan: scan,
       clear: clear,
       refreshMode: refreshMode,
@@ -6460,6 +6484,18 @@
     };
     // 面板上的「清除解法」：只清覆盖层与列表选中，搜索继续
     panel.querySelector('#geb-solver-clear').addEventListener('click', clearSolveView);
+    // 键盘上 / 下键切解法：一次画完整的一条，列表高亮与步数行跟着走；到头循环
+    window.solverSolutionNav = {
+      stepSelection: delta => {
+        const count = latest && Array.isArray(latest.solutions) ? latest.solutions.length : 0;
+        if (!count) return false;
+        const next = currentIndex < 0 ? (delta > 0 ? 0 : count - 1)
+          : (currentIndex + delta + count) % count;
+        playSolution(next, false);
+        list.querySelectorAll('.solver-solution-pick')[next]?.scrollIntoView({block: 'nearest'});
+        return true;
+      },
+    };
     // 暴露给 clearSolverOutputs：载入记录 / 撤销重做 / 导入 gmt / 清空画布时**彻底**清空求解结果
     window.solverSolveClear = clearSolveAll;
   };
@@ -7686,7 +7722,8 @@
    * 电脑端快捷键 过程函数
    * Ctrl/Cmd+Z 撤回、Ctrl/Cmd+Shift+Z 或 Ctrl/Cmd+Y 重做、Ctrl/Cmd+S 保存记录、
    * H 隐藏 / 显示移动工具里选中的图形（普通按键，避开浏览器历史记录）、
-   * 移动工具下 Ctrl/Cmd+A 全选（多选用「按住 Ctrl 点」）、Delete / Backspace 删除选中的图形。
+   * ↑ / ↓ 切换当前求解器页签里的解法 / 关系、移动工具下 Ctrl/Cmd+A 全选（多选用「按住 Ctrl 点」）、
+   * Delete / Backspace 删除选中的图形。
    * 正在输入框里打字（记录命名、坐标输入…）时一律让路，否则「撤回」会把输入内容吃掉
    */
   (() => {
@@ -7768,6 +7805,23 @@
       // H：普通按键，避开 Ctrl/Cmd+H 的浏览器历史记录；只在移动工具选中图形时生效
       if (key === 'h' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
         toggleSelectedVisibilityShortcut();
+        return;
+      }
+      // ↑ / ↓：在当前页签的列表里切上一条 / 下一条（求解参数页切解法，关系雷达页切关系）
+      if ((key === 'arrowup' || key === 'arrowdown')
+          && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        const delta = key === 'arrowdown' ? 1 : -1;
+        const active = document.activeElement;
+        const inRadar = active && typeof active.closest === 'function' && active.closest('.radar-panel');
+        const solverPanelEl = document.querySelector('.solver-panel:not(.radar-panel)');
+        const radarPanelEl = document.querySelector('.radar-panel');
+        const solverHidden = solverPanelEl && solverPanelEl.classList.contains('panel-tab-hidden');
+        const radarHidden = radarPanelEl && radarPanelEl.classList.contains('panel-tab-hidden');
+        const api = (inRadar || (solverHidden && !radarHidden))
+          ? window.relationRadarPanel : window.solverSolutionNav;
+        if (api && typeof api.stepSelection === 'function' && api.stepSelection(delta)) {
+          event.preventDefault();
+        }
         return;
       }
       const accel = event.ctrlKey || event.metaKey;
@@ -8171,7 +8225,9 @@
           // 刚点完一下、指针还没真的移动：点预览也等指针动过再出现，
           // 免得「点完一条线」的瞬间就冒出「过该点的平行线 / 垂线」那一下的落点预览
           // （与画布上半成品草稿图的规则一致，见 canvas.js 的 previewWaiting）
-          || (typeof previewWaiting === 'function' && previewWaiting());
+          || (typeof previewWaiting === 'function' && previewWaiting())
+          // 触摸双指缩放时画布草稿预览已被 canvas.js 抑制；覆盖层这个光标点也要一起清掉
+          || (typeof previewSuppressed !== 'undefined' && previewSuppressed);
       if (hidePreviewPoint) {
         context.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
         previewCanvas.hidden = true;

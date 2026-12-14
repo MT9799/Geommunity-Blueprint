@@ -243,7 +243,13 @@ class MoveTool {
  * 关系判断：数值比较的容差与比例化简
  * 比例统一写成「1：x」；x 先试简单整数 / 分数，再试 a/b+√c/d 这种简单根式。
  */
-const METRIC_RELATION_TOLERANCE = 1e-6;
+const METRIC_RELATION_TOLERANCE = 1e-8;
+// 数值比的显示位数；精确比必须在这些显示位上完全一致，不能只在旧容差内就算命中
+const METRIC_RELATION_RATIO_DIGITS = 12;
+
+function metricRelationShownRatio(value) {
+    return Number(value).toFixed(METRIC_RELATION_RATIO_DIGITS);
+}
 
 function metricRelationTolerance(...values) {
     let scale = 0;
@@ -274,6 +280,26 @@ function metricRelationFractionText(p, q) {
     return `${fraction.p}/${fraction.q}`;
 }
 
+/** 用连分数找分母上限内最接近的 p/q，避免根式分支逐 q 扫描到 1000 太慢 */
+function metricRelationBestFraction(value, maxDenominator, maxNumerator) {
+    if (!Number.isFinite(value)) return null;
+    let p0 = 0, q0 = 1, p1 = 1, q1 = 0;
+    let rest = value;
+    for (let step = 0; step < 40; step++) {
+        const whole = Math.floor(rest);
+        if (!Number.isFinite(whole)) break;
+        const p2 = whole * p1 + p0;
+        const q2 = whole * q1 + q0;
+        if (q2 > maxDenominator || Math.abs(p2) > maxNumerator) break;
+        p0 = p1; q0 = q1; p1 = p2; q1 = q2;
+        const fraction = rest - whole;
+        if (Math.abs(fraction) < 1e-12) break;
+        rest = 1 / fraction;
+    }
+    if (!q1 || Math.abs(p1) > maxNumerator) return null;
+    return {p: p1, q: q1};
+}
+
 function metricRelationSqrtText(radical) {
     // √c/d 里的 c 若含平方因子，提出来变成 k√inner/den，读起来更接近「简单根式」
     let outside = 1;
@@ -298,51 +324,71 @@ function metricRelationRatioText(a, b) {
     if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
     const ratio = b / a;
     const tolerance = METRIC_RELATION_TOLERANCE * Math.max(1, ratio);
-    // 1. 简单整数 / 分数：分母、分子都不取太大，避免把任意数硬凑成比例
+    const shown = metricRelationShownRatio(ratio);
+    // 1. 简单整数 / 分数：分母放宽到 1000，仍按 p+q 最小挑最像“出题人写的”那个
     let rational = null;
-    for (let q = 1; q <= 200; q++) {
+    for (let q = 1; q <= 1000; q++) {
         const p = Math.round(ratio * q);
-        if (p <= 0 || p > 20000) continue;
+        if (p <= 0 || p > 200000) continue;
         const error = Math.abs(p / q - ratio);
         if (error > tolerance) continue;
+        if (metricRelationShownRatio(p / q) !== shown) continue;
         const score = p + q;
         if (!rational || score < rational.score) rational = {score, text: metricRelationFractionText(p, q)};
     }
-    if (rational) return rational.text;
-    // 2. 简单根式：p/q + √c/d，覆盖 1:√2、1:(1+√5)/2 这类常见比例
+    // 2. 简单根式：p/q + √c/d，覆盖 1:√2、1:(1+√5)/2 这类常见比例。
+    // d / q 都放宽到 1000，p/q 用连分数一次求最接近值，避免三重循环
     let radical = null;
     for (let c = 2; c <= 50; c++) {
-        for (let d = 1; d <= 20; d++) {
+        for (let d = 1; d <= 1000; d++) {
             const root = Math.sqrt(c) / d;
-            for (let q = 1; q <= 20; q++) {
-                const p = Math.round((ratio - root) * q);
-                if (Math.abs(p) > 100) continue;
-                const candidate = p / q + root;
-                if (candidate <= 0) continue;
-                const error = Math.abs(candidate - ratio);
-                if (error > tolerance) continue;
-                const score = Math.abs(p) + q + c + d;
-                if (!radical || score < radical.score) {
-                    const fraction = metricRelationFraction(p, q);
-                    const squareRoot = metricRelationSqrtText({c, d});
-                    let text = squareRoot;
-                    if (fraction.p !== 0) {
-                        const head = metricRelationFractionText(fraction.p, fraction.q);
-                        text = fraction.p > 0 ? `${head}+${squareRoot}` : `${head}${squareRoot}`;
-                    }
-                    radical = {score, text};
+            const fraction = metricRelationBestFraction(ratio - root, 1000, 100000);
+            if (!fraction) continue;
+            const candidate = fraction.p / fraction.q + root;
+            if (candidate <= 0) continue;
+            if (Math.abs(candidate - ratio) > tolerance) continue;
+            if (metricRelationShownRatio(candidate) !== shown) continue;
+            const score = Math.abs(fraction.p) + fraction.q + c + d;
+            if (!radical || score < radical.score) {
+                const squareRoot = metricRelationSqrtText({c, d});
+                let text = squareRoot;
+                if (fraction.p !== 0) {
+                    const head = metricRelationFractionText(fraction.p, fraction.q);
+                    text = fraction.p > 0 ? `${head}+${squareRoot}` : `${head}${squareRoot}`;
                 }
+                radical = {score, text};
             }
         }
     }
-    return radical ? radical.text : null;
+    // 分母放宽到 1000 后，√2 也能凑出 1393/985 这种分数；按简洁度挑，
+    // 别让大分数盖过 √2、黄金比这类真正简单的闭型
+    if (!rational) return radical ? radical.text : null;
+    if (!radical) return rational.text;
+    // 分母本身就在 1000 以内的分数更直观（1/997、355/113）；更长的分数才让位给短根式
+    if (rational.score <= 1000) return rational.text;
+    return radical.score < rational.score ? radical.text : rational.text;
 }
 
 function metricRelationValueResult(a, b) {
     const tolerance = metricRelationTolerance(a, b);
-    if (Math.abs(a - b) <= tolerance) return {key: 'board.relationEqual'};
-    const ratio = metricRelationRatioText(a, b);
-    return ratio ? {key: 'board.relationProportional', params: {ratio}} : {key: 'board.relationNotEqual'};
+    return {key: Math.abs(a - b) <= tolerance ? 'board.relationEqual' : 'board.relationNotEqual'};
+}
+
+/** 关系判断的一对结果行：先说相等 / 不相等，再永远给出数值比，闭型时附精确比 */
+function metricRelationRatioRowsOf(label, a, b) {
+    const result = metricRelationValueResult(a, b);
+    const rows = [{label, value: t(result.key, result.params)}];
+    if (Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0) {
+        const exact = metricRelationRatioText(a, b);
+        rows.push({
+            label: t('board.relationRatio'),
+            value: t('board.relationRatioValue', {
+                numeric: metricRelationShownRatio(b / a),
+                exactNote: exact ? t('board.relationRatioExact', {exact}) : '',
+            }),
+        });
+    }
+    return rows;
 }
 
 /** 关系判断：结果弹窗 过程函数 */
@@ -558,8 +604,7 @@ function metricRelationRowsOf(first, second) {
         if (!Number.isFinite(valueA) || !Number.isFinite(valueB)) return {error: 'board.relationNoValue'};
         const label = categoryA.metricType === 'l' ? t('board.relationLength')
             : categoryA.metricType === 'd' ? t('board.relationAngle') : t('board.relationArea');
-        const result = metricRelationValueResult(valueA, valueB);
-        rows.push({label, value: t(result.key, result.params)});
+        rows.push(...metricRelationRatioRowsOf(label, valueA, valueB));
         return {rows};
     }
 
@@ -584,8 +629,7 @@ function metricRelationRowsOf(first, second) {
             const lengthA = metricRelationDistance(lineA[0], lineA[1]);
             const lengthB = metricRelationDistance(lineB[0], lineB[1]);
             if (first.getDrawType?.() === 'lineSegment' && second.getDrawType?.() === 'lineSegment') {
-                const valueResult = metricRelationValueResult(lengthA, lengthB);
-                rows.push({label: t('board.relationLength'), value: t(valueResult.key, valueResult.params)});
+                rows.push(...metricRelationRatioRowsOf(t('board.relationLength'), lengthA, lengthB));
             }
         }
     }
@@ -594,8 +638,7 @@ function metricRelationRowsOf(first, second) {
         const angleA = metricRelationArcAngle(first);
         const angleB = metricRelationArcAngle(second);
         if (Number.isFinite(angleA) && Number.isFinite(angleB)) {
-            const valueResult = metricRelationValueResult(angleA, angleB);
-            rows.push({label: t('board.relationAngle'), value: t(valueResult.key, valueResult.params)});
+            rows.push(...metricRelationRatioRowsOf(t('board.relationAngle'), angleA, angleB));
         }
     }
     return {rows};

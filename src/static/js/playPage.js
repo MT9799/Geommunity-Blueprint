@@ -352,15 +352,15 @@ window.rebuildMovesHistoryForRecord = (listed, finalSteps) => {
             l: Math.max(0, end.l - tail[at + 1].l),
         });
     }
-    [movesStorageManager,
-        typeof movesStorageManagerResult !== 'undefined' ? movesStorageManagerResult : null,
-        typeof movesStorageManagerExplore !== 'undefined' ? movesStorageManagerExplore : null].forEach(manager => {
-        if (!manager) return;
-        manager.clear();
-        // 与图形历史同理：没开闸时 append 是空操作，L / E 那一串会静静变空、撤销时步数就错位
-        manager.setStatus(true);
-        steps.forEach(step => manager.append(step));
-    });
+    // 只重建**当前所在模式**的步数历史：普通 / 探索各自计数。
+    // 以前三套一起写，普通模式载记录会把探索步数也改成记录步数，
+    // 进探索后计数器直接跳成那条记录的步数
+    if (movesStorageManager) {
+        movesStorageManager.clear();
+        // 没开闸时 append 是空操作，L / E 那一串会静静变空、撤销时步数就错位
+        movesStorageManager.setStatus(true);
+        steps.forEach(step => movesStorageManager.append(step));
+    }
     refreshMovesCounter();
     return true;
 };
@@ -1334,6 +1334,10 @@ function exploreMode() {
         drawContent();
         refreshStorageButton();
         refreshMovesCounter();
+        // 探索模式只看题面，不沿用「作出所求」时给计数器上的金色；退出探索时
+        // resultVerify() 会按真实判定重新着色
+        const moves = document.getElementById('moves');
+        if (moves) moves.style.color = '#000000';
     }
 }
 
