@@ -1524,6 +1524,7 @@ function drawChoiceDashed(element) {
     ct.save();
     // 虚线间距与相位折算到世界坐标（画布整体按 scale 缩放）
     ct.setLineDash([14 / scale, 10 / scale]);
+    ct.lineCap = 'round';
     ct.lineDashOffset = -sourceHighlightPhase / scale;
     if (type === 'point') drawChoicePoint(element);
     else if (type === 'line') drawChoiceInfiniteLine(element);
@@ -2636,10 +2637,17 @@ function drawInfiniteLine(element) {
         ct.lineTo(x2, y2);
         ct.strokeStyle = color;
         ct.lineWidth = lineWidth;
-        if (dash) ct.setLineDash(dash);
+        const previousCap = ct.lineCap;
+        if (dash) {
+            ct.setLineDash(dash);
+            ct.lineCap = 'round';
+        }
         ct.stroke();
         // 划段只在自己这一段里有效，画完立刻还原，别带到后面别的图形上
-        if (dash) ct.setLineDash([]);
+        if (dash) {
+            ct.setLineDash([]);
+            ct.lineCap = previousCap;
+        }
         ct.globalAlpha = 1;
     };
     // 屏幕上这两个裁剪点各自落在「第一个定义点 → 第二个定义点」连线上的位置：
@@ -2820,10 +2828,17 @@ function drawCircle(element) {
     ct.strokeStyle = color;
     ct.arc(x1, y1, distance, from, to, counterClockwise)
     ct.lineWidth = (LINE_WIDTH_BASE * width) / transform.scale;
-    // 虚线：划段只在自己这里有效，画完立刻还原（圆的划段按周长取整，起点不会多出一段）
-    if (element.getDashed()) ct.setLineDash(circleDashPatternOf(distance, width));
+    // 虚线：划段 / 圆头线帽只在自己这里有效，画完立刻还原（圆的划段按周长取整，起点不会多出一段）
+    const previousCap = ct.lineCap;
+    if (element.getDashed()) {
+        ct.setLineDash(circleDashPatternOf(distance, width));
+        ct.lineCap = 'round';
+    }
     ct.stroke();
-    if (element.getDashed()) ct.setLineDash([]);
+    if (element.getDashed()) {
+        ct.setLineDash([]);
+        ct.lineCap = previousCap;
+    }
 }
 
 /**

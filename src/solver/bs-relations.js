@@ -62,7 +62,8 @@ const GeoRelations = (function () {
     const MAX_RADIUS_COMBOS = 200000;    // 紧圆规：点对 × 圆 的上限
     const MAX_RADIUS_FACTOR = 1e6;       // 共圆：半径超过 图幅 × 这个数 当「近乎直线」丢掉
     const MAX_RESULTS_PER_KIND = 400;    // 每类的硬上限（面板还能再调小）
-    const ARC_RADIUS_RATIO = 0.12;       // 角 / 角平分线的弧半径 = 图幅 × 这个比例
+    const ARC_RADIUS_RATIO = 0.08;       // 定点角的弧半径 = 图幅 × 这个比例
+    const BISECTOR_ARC_FACTOR = 0.5;     // 角平分线的角弧相对定点角再缩小，免得盖住三条线
     // 第 10 / 11 条（交点、任意两点连线 / 圆）带来的组合量很大，各自给预算
     const MAX_INTERSECTION_COMBOS = 20000;   // 交点枚举：线 / 圆两两组合的上限
     const MAX_LINE_CARRIERS = 600;           // 平行垂直 / 角：载线（已有线 + 任意两点连线）条数上限
@@ -987,6 +988,8 @@ const GeoRelations = (function () {
      */
     function scanRadius(board, tolLength, stats) {
         const found = [];
+        // AB=CD 与 CD=AB、BA=CD…说的是同一条关系；按「无序点对 + 无序点对」折叠
+        const signatures = new Set();
         // 半径来源：画布上已有的圆 + 任意两点确定的圆（第 11 条：两点就是一个圆）
         const sources = [];
         board.circles.forEach(circle => {
@@ -1042,6 +1045,13 @@ const GeoRelations = (function () {
                         Math.abs(circle.cx - center.x) <= tolLength && Math.abs(circle.cy - center.y) <= tolLength
                         && Math.abs(circle.r - radius) <= tolLength);
                     if (existing) continue;
+                    // 虚拟圆的定义点对与目标点对都按无序处理，再让源 / 目标两侧可互换
+                    const targetKey = [center.id, through.id].sort().join(',');
+                    const sourceKey = source.virtual
+                        ? source.defineIds.slice().sort().join(',') : source.id;
+                    const signature = [targetKey, sourceKey].sort().join('|');
+                    if (signatures.has(signature)) continue;
+                    signatures.add(signature);
                     found.push({centerId: center.id, throughId: through.id, sourceCircleId: source.id,
                         radius: radius, deviation: Math.abs(radius - source.r)});
                 }
@@ -1356,7 +1366,8 @@ const GeoRelations = (function () {
                 out.lines.push({x1: bisector.line.px, y1: bisector.line.py,
                     x2: bisector.line.px + bisector.line.dx, y2: bisector.line.py + bisector.line.dy});
                 markLineEnds(out, bisector.line, bisector.item, tolLength);
-                out.arcs.push(arcBetween(vertex, first.line, second.line, sideA + sideB, arcRadius));
+                out.arcs.push(arcBetween(vertex, first.line, second.line, sideA + sideB,
+                    arcRadius * BISECTOR_ARC_FACTOR));
                 return out;
             }
             const acute = acuteDegrees(first.line, second.line);
