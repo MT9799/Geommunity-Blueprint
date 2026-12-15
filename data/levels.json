@@ -10471,7 +10471,7 @@
         "file": "levels/xewpc/xewpc1/xewpc1.gmt",
         "title": "XEWPC1",
         "subtitle": "正三角形ABC，构造与ABC全等的正三角形LKH，使得正方形NJMO，点J在BC上，O在LH上，LNKO共线，OMAB共线，HAKC共线。",
-        "targetSteps": "7E",
+        "targetSteps": "8E",
         "diagram": "levels/xewpc/xewpc1/xewpc1.png",
         "note": "",
         "keywords": [
@@ -10481,6 +10481,12 @@
             "正方形",
             "共线",
             "全等"
+        ],
+        "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/xewpc/xewpc1/8e.png"
+            }
         ]
     },
     {
@@ -10499,6 +10505,12 @@
             "三点圆",
             "相切",
             "全等"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/xewpc/xewpc2/5e.png"
+            }
         ]
     },
     {
@@ -10517,6 +10529,12 @@
             "八边形",
             "120度",
             "150度"
+        ],
+        "solutions": [
+            {
+                "star": "12E",
+                "file": "levels/xewpc/xewpc3/12e.png"
+            }
         ]
     },
     {
@@ -10556,6 +10574,12 @@
             "XEuclidea-Puzzle",
             "正方形",
             "共线"
+        ],
+        "solutions": [
+            {
+                "star": "9E",
+                "file": "levels/xewpc/xewpc5/9e.png"
+            }
         ]
     },
     {
@@ -10574,6 +10598,12 @@
             "线段等长",
             "135度",
             "45度"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/xewpc/xewpc6/5e.png"
+            }
         ]
     },
     {
@@ -10592,6 +10622,12 @@
             "中点",
             "正三角形",
             "线段等长"
+        ],
+        "solutions": [
+            {
+                "star": "8E",
+                "file": "levels/xewpc/xewpc7/8e.png"
+            }
         ]
     },
     {
@@ -13475,7 +13511,7 @@
         "file": "levels/geom-contest-refresh/gcr3/gcr3.gmt",
         "title": "线上圆夹角60°",
         "subtitle": "给定圆、线、线上一点，作一圆，圆心在线上，过给定点，且与给定圆交点切线向外夹角为60°。",
-        "targetSteps": "5L / 10E",
+        "targetSteps": "5L / 9E",
         "diagram": "levels/geom-contest-refresh/gcr3/gcr3.png",
         "note": "",
         "keywords": [
@@ -13488,6 +13524,10 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "file": "levels/geom-contest-refresh/gcr3/9e.png",
+                "star": "9E"
+            }
         ]
     },
     {
@@ -14482,7 +14522,7 @@
         "file": "levels/geom-contest-refresh/gcr42/gcr42.gmt",
         "title": "凸透镜（2）",
         "subtitle": "如图，已知理想凸透镜（以直线形式给出）及其焦点F、F'，以及任意两点A、B，试作出P及其在凸透镜所成的像P'，使得AP与BP'的中点关于凸透镜符合平面镜成像特征（即轴对称）。",
-        "targetSteps": "20L / 33E",
+        "targetSteps": "19L / 32E",
         "diagram": "levels/geom-contest-refresh/gcr42/gcr42.png",
         "note": "",
         "keywords": [
@@ -14493,6 +14533,10 @@
             "对称"
         ],
         "solutions": [
+            {
+                "star": "19L 32E",
+                "file": "levels/geom-contest-refresh/gcr42/19l32e.png"
+            }
         ]
     },
     {
@@ -14501,7 +14545,7 @@
         "file": "levels/geom-contest-refresh/gcr44/gcr44.gmt",
         "title": "截圆弦过三点",
         "subtitle": "如图，给定三圆，各圆内分别给定一点，作一圆，使其与三圆的公共弦分别过各圆内的给定点。",
-        "targetSteps": "15L / 25E",
+        "targetSteps": "15L / 24E",
         "diagram": "levels/geom-contest-refresh/gcr44/gcr44.png",
         "note": "",
         "keywords": [
@@ -14512,6 +14556,10 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "24E",
+                "file": "levels/geom-contest-refresh/gcr44/24e.png"
+            }
         ]
     },
     {
@@ -14532,6 +14580,10 @@
             "位似"
         ],
         "solutions": [
+            {
+                "star": "3E",
+                "file": "levels/geom-contest-refresh/gcr45/3e.png"
+            }
         ]
     },
     {
@@ -14540,7 +14592,7 @@
         "file": "levels/geom-contest-refresh/gcr46/gcr46.gmt",
         "title": "中点与平方和极值",
         "subtitle": "如图，在每个小正方形的边长为1的网格中，A、B均为格点，C为格线中点，D为网格线上一点，连接AB。在线段AB上有一点P，在线段PB上有一点Q，请用无刻度的直尺，作出点P，使得AP=PQ，且DP²+CQ²的值最小。",
-        "targetSteps": "5E",
+        "targetSteps": "4E",
         "tools": "grid",
         "diagram": "levels/geom-contest-refresh/gcr46/gcr46.png",
         "note": "",
@@ -14553,6 +14605,10 @@
             "定点"
         ],
         "solutions": [
+            {
+                "star": "4E",
+                "file": "levels/geom-contest-refresh/gcr46/4e.png"
+            }
         ]
     },
     {
