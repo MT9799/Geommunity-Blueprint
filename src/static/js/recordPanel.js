@@ -812,6 +812,24 @@
     }
 
     /**
+     * 把当前画布按「作图记录」格式导出（试玩菜单用）
+     * 与制题器的 gmt 导出不同：这里要带上 undolist / styles / 步数等记录附加信息，
+     * 但只是导出文本，不写进本机记录清单
+     * @returns {boolean} 有没有可导出的图形
+     */
+    function exportCurrentRecord() {
+        const gmt = canvasGmt();
+        if (!gmt || !hasFigures()) {
+            global.boardToast?.(t('board.recordNothing'));
+            return false;
+        }
+        const dict = buildRecord({saved: 'manual'});
+        dict.saved = 'manual';
+        exportRecords([dict]);
+        return true;
+    }
+
+    /**
      * 导入记录文本 过程函数
      * 一份文本里可以有多条（批量导出的那份按 `# ===== 记录 N：名称 =====` 拆开），逐条收进当前上下文
      * @param {string} text
@@ -1133,6 +1151,8 @@
 
     global.recordPanelRefresh = refresh;
     global.recordPanelMarkBaseline = markBaseline;
+    // 试玩菜单「导出记录」：按当前画布生成一条记录文本，不写进本机记录清单
+    global.recordPanelExportCurrent = exportCurrentRecord;
     // 制题器清空画布 / 直接导入 gmt 时，之前导入记录留下的预绘制基线不再适用
     global.recordPanelForgetMakerImport = () => {
         if (mode === 'maker') makerImportBaseline = null;

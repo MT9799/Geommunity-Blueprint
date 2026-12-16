@@ -2305,7 +2305,11 @@ function isResultProduced(id) {
     // 圆与弧比「所在整圆」（circleEquative 只验圆心 + 半径，不读 base.type / 弧起止点）。
     // 因此所求判定里出现半圆 / 圆弧时，玩家画出同圆心同半径的整圆即算作出，
     // 与线段按所在直线判同理；弧的范围与端点都不做额外约束（segmentEndpointsProduced 只管线段）
-    const equative = type === 'point' ? ToolsFunction.pointEquative
+    // 所求点判定放宽到 1e-8：长作图链累积的双精度误差可达 1e-9，
+    // 而 1e-8 在世界坐标里远小于一个屏幕像素，不会把视觉上不同的点判成同一个。
+    // 这里只放宽判定，不改 pointEquative 的默认口径（重复作图检测仍用 1e-10）
+    const equative = type === 'point'
+        ? (target, other) => ToolsFunction.pointEquative(target, other, 1e-8)
         : type === 'line' ? ToolsFunction.lineEquative
         : type === 'circle' ? ToolsFunction.circleEquative : null;
     if (!equative) return false;

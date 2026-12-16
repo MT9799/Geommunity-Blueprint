@@ -1897,16 +1897,17 @@ class ToolsFunction {
 
     /**
      * 点同一判定
-     * @param {Object} point1 
-     * @param {Object} point2 
+     * @param {Object} point1
+     * @param {Object} point2
+     * @param {number} [tolerance=1e-10] 默认口径用于「是不是同一个点」，所求判定会放宽
      * @returns {boolean}
      */
-    static pointEquative(point1, point2) {
+    static pointEquative(point1, point2, tolerance = 1e-10) {
         const [x1, y1] = point1.getCoordinate();
         const [x2, y2] = point2.getCoordinate();
-        
-        if (Math.abs(x1 - x2) > 1e-10) return false; // 注意绝对值
-        if (Math.abs(y1 - y2) > 1e-10) return false;
+
+        if (Math.abs(x1 - x2) > tolerance) return false; // 注意绝对值
+        if (Math.abs(y1 - y2) > tolerance) return false;
         return true;
     }
 

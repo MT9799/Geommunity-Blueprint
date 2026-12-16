@@ -211,6 +211,7 @@ const I18N_DICT = {
         'board.importGmt': '导入 gmt',
         // 制题器菜单上的两项：菜单里省掉「gmt」，弹层标题仍写全
         'board.menuExport': '导出',
+        'board.menuExportRecord': '导出记录',
         'board.menuImport': '导入',
         // 网格作图（模式 3）：生成按钮、弹层与画布上的「格线」
         'board.gridButton': '生成网格',
@@ -797,6 +798,7 @@ const I18N_DICT = {
         'board.exportGmt': 'Export gmt',
         'board.importGmt': 'Import gmt',
         'board.menuExport': 'Export',
+        'board.menuExportRecord': 'Export record',
         'board.menuImport': 'Import',
         // Grid construction (mode 3): the generate button, its dialog and the on-canvas label
         'board.gridButton': 'Grid',
@@ -1298,6 +1300,7 @@ const TIP_EN = {
     'solver-run': ['Start search', 'Run a search with the current figure'],
     'open-solver': ['Open solver', 'Open the solver panel and start searching'],
     'export-gmt': ['Export gmt', 'View the code, save a file or open an issue'],
+    'export-record': ['Export record', 'Export the current construction in record format, with steps and undo list'],
     'export-issue': ['Export to issue', 'Build a template link for an issue'],
     'import-gmt': ['Import gmt', 'Load a figure from code or a file'],
     'gmt-view': ['View gmt code', 'Show the gmt text of the current figure'],
