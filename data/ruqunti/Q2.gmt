@@ -1,7 +1,7 @@
 #Equilateral_Triangle_By_Vertice_In_Angle
 A=[-250,150]
 B=[150,150]
-C=[0,-150]
+C=[30,-140]
 D=[90,0]
 s1=Ray[A,B]
 s2=Ray[A,C]
