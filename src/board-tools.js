@@ -219,7 +219,9 @@
     const type = target.getType();
     // 同 playPage 的 isResultProduced：直线 / 线段按「所在直线」、圆与弧按「所在整圆」判，
     // 所求判定里出现半圆 / 圆弧时，玩家画出同圆心同半径的整圆即算作出（弧的端点 / 范围不约束）
-    const equative = type === 'point' ? ToolsFunction.pointEquative
+    // 点与游玩判定同一口径：放宽到 1e-8，容纳长作图链的浮点误差；重复检测仍用 pointEquative 默认值
+    const equative = type === 'point'
+      ? (target, other) => ToolsFunction.pointEquative(target, other, 1e-8)
       : type === 'line' ? ToolsFunction.lineEquative
       : type === 'circle' ? ToolsFunction.circleEquative : null;
     if (!equative) return false;
@@ -7476,6 +7478,17 @@
           { label: t('board.menuIssueGmt'), templateId: 'gmtIssue', actionKey: 'gmt-issue', action: submitGmtIssue },
         ]),
       });
+  }
+  // 试玩（maker-play）：记录面板不进菜单，但要把当前预览的作图按「记录」格式带出去，
+  // 所以单独给一个「导出记录」入口，别和制题器的 gmt 导出混在一起
+  if (mode === 'maker-play') {
+    const helpIndex = menuItems.findIndex(item => item.actionKey === 'help');
+    menuItems.splice(helpIndex < 0 ? menuItems.length : helpIndex, 0, {
+      label: t('board.menuExportRecord'),
+      templateId: 'exportGmt',
+      actionKey: 'export-record',
+      action: () => window.recordPanelExportCurrent?.(),
+    });
   }
   menuItems.push({ label: t('board.closeMenu'), templateId: 'menuClose', actionKey: 'close-menu', action: closePopups });
   /**

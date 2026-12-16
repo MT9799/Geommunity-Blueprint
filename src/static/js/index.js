@@ -931,6 +931,7 @@ const infDict = {
     "screenshot": {title: "截图", context: "把画板区域导出成 PNG（不含界面）"},
     "help": {title: "帮助", context: "说明当前界面的用法"},
     "view-answer": {title: "查看答案", context: "查看本关收录的解法图"},
+    "export-record": {title: "导出记录", context: "按作图记录格式导出当前作图（含步数与可撤回清单）"},
     "close-menu": {title: "关闭菜单", context: "收起这个菜单"},
     "explore-mode": {title: "探索模式", context: "显示所求几何对象，方便研究"},
     "design-mode": {title: "设计模式", context: "切换到几何设计模式"},
