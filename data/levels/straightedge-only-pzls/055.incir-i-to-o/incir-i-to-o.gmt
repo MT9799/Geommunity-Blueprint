@@ -1,0 +1,24 @@
+# incircle and incenter to circumcenter
+A=[-84.9847284965,-67.0009779624]
+B=[389.648596448,-528.3228962374]
+S1=Segment[A,B]
+C=[561.659840122,-81.6613996891]
+S2=Segment[B,C]
+S3=Segment[C,A]
+c1=Circle3[B,C,A]
+D=CenterPoint[c1]
+s1=ABisect[A,B,C]
+s2=ABisect[B,C,A]
+E=Intersect[s2,s1,0]
+s3=Perp[E,S2]
+F=Intersect[s3,S2,0]
+c2=Circle[E,F]
+G=Intersect[S3,c2,0]
+H=Intersect[S1,c2,0]
+
+initial=A,S3,C,S2,B,S1,E,c2,G,F,H
+named=
+movepoints=
+hidden=
+result=D
+explore=D

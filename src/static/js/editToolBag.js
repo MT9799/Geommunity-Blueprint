@@ -1,5 +1,51 @@
 /* editToolBag.js */
 
+/**
+ * 移动工具里「选中就能直接拖」的图形，实际要挪哪些点 过程函数
+ * 同时供标记校验（能不能标 movepoints）与近邻优先级（底层点要不要置顶）复用，
+ * 三处必须同一口径，否则会出现「能标记但拖不动 / 点被线抢走」
+ * @param {Object} element 几何对象
+ * @returns {Object[]} 真正要改坐标的自由点；不可拖时返回空数组
+ */
+window.moveToolDraggablePointsOf = element => {
+    if (!element) return [];
+    const type = element.getType?.();
+    const base = element.getBase?.() || {};
+    const figure = Array.isArray(base.figure) ? base.figure : [];
+    // 点本身：自由点与线上点都会真的移动（交点 / 中点这类构造点拖不动）
+    if (type === 'point') {
+        return ['none', 'online'].includes(base.type) ? [element] : [];
+    }
+    if (!figure.length) return [];
+    const isFree = item => item?.getType?.() === 'point' && item.getBase?.()?.type === 'none';
+    // 垂线 / 平行线：定义里是「经过的点 + 方向线」，只挪那个自由点，方向保持不变
+    if (base.type === 'perpendicular' || base.type === 'parallel') {
+        const point = figure.find(isFree);
+        const rest = figure.filter(item => item !== point);
+        return point && rest.length && rest.every(item => item.getType?.() === 'line') ? [point] : [];
+    }
+    // 圆规：圆心是最后一个点（复制圆规是第一个点），半径由其余两点决定，绝不能跟着挪
+    if (base.type === 'compass' || base.type === 'copyCompass') {
+        const center = figure[base.type === 'compass' ? 2 : 0];
+        return isFree(center) ? [center] : [];
+    }
+    // 原有口径：定义点全是自由点 / 依附于本图形的在线点等时整体平移
+    const figureIds = new Set(figure.map(item => item.getId()));
+    const isDependentOnSelfOrFigure = item => {
+        const itemBase = item.getBase?.();
+        if (!itemBase || !Array.isArray(itemBase.bases)) return false;
+        return itemBase.bases.some(parent => {
+            const parentId = typeof parent?.getId === 'function' ? parent.getId() : null;
+            return parentId === element.getId() || figureIds.has(parentId);
+        });
+    };
+    const draggable = figure.every(item =>
+        item.getType?.() === 'point'
+        && (item.getBase?.()?.type === 'none' || isDependentOnSelfOrFigure(item)));
+    if (!draggable) return [];
+    return figure.filter(item => item.getBase?.()?.type === 'none');
+};
+
 class MoveTool {
     constructor() {
         this.toolName = 'move';
@@ -114,27 +160,10 @@ class MoveTool {
      * @returns {Object[]} 可以一起平移的自由点；条件不满足时返回空数组
      */
     freeDefinitionPoints(element) {
-        const base = element.getBase?.() || {};
-        const figure = base.figure || [];
-        if (!figure.length) return [];
-        const id = element.getId();
-        const figureIds = new Set(figure.map(item => item.getId()));
-        // 从属点：定义只依赖「这条图形自身」或「图形里其它定义点」时，跟着自由点一起走，不算障碍
-        const isDependentOnSelfOrFigure = item => {
-            const b = item.getBase?.();
-            if (!b || !Array.isArray(b.bases)) return false;
-            return b.bases.some(parent => {
-                const parentId = typeof parent?.getId === 'function' ? parent.getId() : null;
-                return parentId === id || figureIds.has(parentId);
-            });
-        };
-        const draggable = figure.every(item =>
-            item.getType() === 'point'
-            && (item.getBase?.()?.type === 'none' || isDependentOnSelfOrFigure(item))
-        );
-        if (!draggable) return [];
-        // 只平移真正的自由点；Linepoint / 中点会随图形自动跟随
-        return figure.filter(item => item.getBase?.()?.type === 'none');
+        // 口径统一在 window.moveToolDraggablePointsOf：垂线 / 平行线按经过的自由点拖，
+        // 圆规只按圆心拖，普通图形仍是「定义点全可拖才整体平移」
+        return typeof window.moveToolDraggablePointsOf === 'function'
+            ? window.moveToolDraggablePointsOf(element) : [];
     }
     
     /**
