@@ -140,8 +140,9 @@
     if (index < 0) return Math.min(base + (values.length > 1 ? values[1] - values[0] : 0.25), max);
     return values[Math.min(index + 1, values.length - 1)];
   };
-  // 标记的互斥关系：给定三项（给定 / 带标签给定 / 可移动点）互相排斥，一个对象只属于其中一个；
-  // 所求判定 / 探索显示 与给定那三类互斥 —— 把「给定」标成「所求判定」会撤掉给定、反之亦然；
+  // 标记的互斥关系：给定 / 带标签给定互相排斥，但都可与「可移动点」共存
+  // （例如 xep14 的 s4/s5 既是给定平行线，又是移动工具能拖的对象）；
+  // 所求判定 / 探索显示 与给定三类互斥 —— 把「给定」标成「所求判定」会撤掉给定、反之亦然；
   // 但「所求显示」允许与「给定」共存（一个图形可以既是题面条件、又作为目标的显示对象），
   // 所求判定 / 所求显示 / 探索显示彼此仍可共存（见 markExclusive）
   const givenMarkKeys = ['initial', 'named', 'movepoints'];
@@ -297,6 +298,12 @@
    * @param {string} id
    * @returns {string|null} 颜色；没被标记（或属于没点亮的解）时返回 null
    */
+  // 标记为 movepoints 的线 / 圆依然按自身样式显示，只有点才临时染蓝
+  const movablePointColorOf = id => {
+    const element = typeof geometryManager !== 'undefined' && geometryManager
+      ? geometryManager.get(id) : null;
+    return element && element.getType?.() === 'point' ? markColors.movepoints : null;
+  };
   const markDisplayColor = id => {
     const sets = resultMarkSets();
     const highlight = highlightedResult();
@@ -308,7 +315,10 @@
     if (marking === 'explore') {
         if (inExplore) return markColors.explore;
         if (markSetOf('initial').has(id) || markSetOf('named').has(id)) return markColors.initial;
-        if (markSetOf('movepoints').has(id)) return markColors.movepoints;
+        if (markSetOf('movepoints').has(id)) {
+            const color = movablePointColorOf(id);
+            if (color) return color;
+        }
         return null;
     }
     // 所求显示 / 所求判定的金色**盖在给定（黑）之上**：既被标成给定、又在点亮的所求里时，显示金色
@@ -317,7 +327,10 @@
       if (highlight.judged && lit.some(item => item.kind === 'judged')) return markColors.result;
     }
     if (markSetOf('initial').has(id) || markSetOf('named').has(id)) return markColors.initial;
-    if (markSetOf('movepoints').has(id)) return markColors.movepoints;
+    if (markSetOf('movepoints').has(id)) {
+      const color = movablePointColorOf(id);
+      if (color) return color;
+    }
     // 不在点亮的解里（或在别的解里）、或没在标记探索时的探索对象：保持自身样式色
     return null;
   };
@@ -351,20 +364,26 @@
    * @param {string} key 要标的这一类（initial / named / movepoints / result / resultShown / explore）
    */
   const markExclusive = (id, key) => {
-    // 这一笔会让对象退出「带标签给定」（改标别的类别）：它那份标签要一并收起，
-    // 否则 applyMarkToElement 会把标记显示态的 true 当成对象自身标签重新挂回去
-    const leavesNamed = key !== 'named' && markSetOf('named').has(id);
-    if (givenMarkKeys.includes(key)) {
-      // 给定：同类里只留这一个；撤掉与给定互斥的「所求判定」各解与「探索显示」，
-      // 但**保留「所求显示」**（允许一个图形既是给定、又作为目标显示对象）
-      givenMarkKeys.forEach(other => { if (other !== key) markSetOf(other).delete(id); });
+    // 标成「可移动点」时保留原来的给定 / 带标签给定（含标签），它们可以共存；
+    // 只有改标成别的类别才需要收起带标签给定那份显示态标签
+    const leavesNamed = key !== 'named' && key !== 'movepoints' && markSetOf('named').has(id);
+    if (key === 'initial' || key === 'named') {
+      // 给定 / 带标签给定两者仍然互斥，但都保留 movepoints；
+      // 撤掉与给定互斥的「所求判定」各解与「探索显示」，保留「所求显示」
+      markSetOf(key === 'initial' ? 'named' : 'initial').delete(id);
       if (leavesNamed) dropNamedLabel(id);
       resultMarkSets().forEach(item => { if (item.kind === 'judged') item.set.delete(id); });
       markSetOf('explore').delete(id);
       return;
     }
+    if (key === 'movepoints') {
+      // 与给定 / 带标签给定共存：只撤掉所求判定与探索显示，标签绝不能丢
+      resultMarkSets().forEach(item => { if (item.kind === 'judged') item.set.delete(id); });
+      markSetOf('explore').delete(id);
+      return;
+    }
     if (goalMarkKeys.includes(key)) {
-      // 所求判定 / 探索显示：只撤掉给定那三类，不动所求显示、也不动彼此
+      // 所求判定 / 探索显示：照旧撤掉给定三类（含可移动点），不动所求显示、也不动彼此
       givenMarkKeys.forEach(other => markSetOf(other).delete(id));
       if (leavesNamed) dropNamedLabel(id);
     }
@@ -594,7 +613,7 @@
       if (levelJudged) {
         if (litShown && litShown.has(id)) color = window.shownResultColorOf(id) || markColors.result;
         else if (markSetOf('initial').has(id) || markSetOf('named').has(id)) color = markColors.initial;
-        else if (markSetOf('movepoints').has(id)) color = markColors.movepoints;
+        else if (markSetOf('movepoints').has(id) && item.getType() === 'point') color = markColors.movepoints;
         else if (levelJudged.has(id)) color = markColors.result;
         else if (markSetOf('explore').has(id)) color = markColors.explore;
       }else{
@@ -3399,12 +3418,14 @@
     if (isGridId(id)) return t('board.gridNoMark');
     // 完全落在网格范围外的图形不许标记（会把它写进题面 / 已知条件）
     if (window.markBlockedOutsideGrid(id)) return t('board.markOutsideGrid');
-    // 可移动点只能是「拖得动的点」：自由点（base.type === 'none'）或落在图形上的点
-    // （线上 / 圆上点，base.type === 'online'）—— 这两类在 modifyPointCoordinate 里都会真正移动，
-    // 交点 / 中点 / 圆心这类构造点拖不动，标了也没用
-    if (key === 'movepoints' && (item?.getType() !== 'point'
-      || !['none', 'online'].includes(item.getBase()?.type))) {
-      return t('board.movepointOnlyFree');
+    // 可标记 movepoints 的口径 = 移动工具选中后真能拖：自由点 / 线上点，
+    // 以及垂线 / 平行线（按经过的自由点拖）、圆规圆（按自由圆心拖）等可拖图形。
+    // 与 editToolBag 的 window.moveToolDraggablePointsOf 共用同一份判定，别各写一套
+    if (key === 'movepoints') {
+        const draggable = typeof window.moveToolDraggablePointsOf === 'function'
+            ? window.moveToolDraggablePointsOf(item).length > 0
+            : item?.getType() === 'point' && ['none', 'online'].includes(item.getBase()?.type);
+        if (!draggable) return t('board.movepointOnlyFree');
     }
     return null;
   };
@@ -6783,8 +6804,8 @@
       // 同分类的其他集合还在标记就保持标记色，都不在就恢复对象自身的样式
       applyMarkToElement(id);
     }else{
-      // 互斥：给定三项里只能选一个，且与所求类 / 探索显示互斥
-      // （所求判定与所求显示之间可以共存，见 markExclusive）
+      // 互斥：给定 / 带标签给定只能选一个；可移动点可与二者共存，
+      // 但都与所求判定 / 探索显示互斥（所求判定与所求显示之间可以共存，见 markExclusive）
       markExclusive(id, marking);
       set.add(id);
       if (marking === 'named') { deferHistory = true; promptMarkLabel(item); }

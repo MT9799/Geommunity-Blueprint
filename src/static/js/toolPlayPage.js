@@ -357,7 +357,15 @@ function givenFreePointIds() {
  */
 function showMovePoints(bool) {
     const idList = [...geometryElementLists.movepoints];
+    // 同时属于给定（initial / named）的图形必须任何模式都显示：探索切换、撤销后的
+    // refreshMovePointColors() 都会调 showMovePoints(false)，以前会把这种「给定可拖图形」
+    // 一起藏掉（xep14 的 s4 / s5）。显示时仍然全放出来，只在隐藏时跳过给定
+    const givenIds = new Set([
+        ...(geometryElementLists.initial || []),
+        ...(geometryElementLists.named || []),
+    ]);
     idList.forEach((item) => {
+        if (!bool && givenIds.has(item)) return;
         const element = geometryManager.get(item);
         if (element) element.modifyVisible(bool);
     });

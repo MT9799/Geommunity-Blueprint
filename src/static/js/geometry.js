@@ -1502,6 +1502,19 @@ class GeometryElementManager {
         const gridReach = typeof options.gridReach === 'number' ? options.gridReach : 0.5;
         const isGridElement = element => typeof window.isGridObjectId === 'function'
             && window.isGridObjectId(element.getId());
+        // 移动模式下 movepoints 整体置顶；非点 movepoints（可拖的垂线 / 圆规圆等）还要
+        // 把它真正拖动时依赖的自由点也置顶，否则点到那条线上的手柄时会被线自己抢走（xep14）
+        const movableIds = typeof tool !== 'undefined' && tool === 'move'
+            && typeof geometryElementLists !== 'undefined' && geometryElementLists.movepoints
+            ? [...geometryElementLists.movepoints] : [];
+        const movableOnTopIds = new Set(movableIds);
+        if (typeof window.moveToolDraggablePointsOf === 'function') {
+            movableIds.forEach(id => {
+                const element = this.get(id);
+                window.moveToolDraggablePointsOf(element)
+                    .forEach(point => movableOnTopIds.add(point.getId()));
+            });
+        }
         const container = new Array();
         const [x, y] = coord;
         const all = Object.values(this.repository);
@@ -1529,18 +1542,20 @@ class GeometryElementManager {
                 const reach = isGridElement(element) ? minDistance * gridReach : minDistance;
                 const distance = measure(element, reach);
                 if (distance === null || distance === undefined) return;
-                // 移动模式下可移动点置顶：它常和玩家在同一位置标出的点 / 交点重合，
-                // 按「离光标近 + 档位」比会被那些点抢走，就拖不动关卡给的可移动点了
-                const movableOnTop = typeof tool !== 'undefined' && tool === 'move'
-                    && typeof geometryElementLists !== 'undefined'
-                    && geometryElementLists.movepoints
-                    && typeof geometryElementLists.movepoints.has === 'function'
-                    && geometryElementLists.movepoints.has(id);
+                // 移动模式下可移动点（及非点可拖图形的底层自由点）置顶：
+                // 它们常和玩家在同一位置标出的点 / 交点重合，按「离光标近 + 档位」比会被抢走
+                const movableOnTop = movableOnTopIds.has(id);
+                const lineCoord = type === 'line' ? element.getCoordinate?.() : null;
+                const segmentLength = element.getDrawType?.() === 'lineSegment'
+                    && Array.isArray(lineCoord) && Array.isArray(lineCoord[0]) && Array.isArray(lineCoord[1])
+                    ? Math.hypot(lineCoord[1][0] - lineCoord[0][0], lineCoord[1][1] - lineCoord[0][1])
+                    : null;
                 container.push({
                     id: id,
                     group: movableOnTop ? -1 : (isGridElement(element) ? 2 : groupOf(element)),
                     distance: distance,
                     rank: rankOf(element),
+                    segmentLength: segmentLength,
                     order: order.get(element) || 0,
                 });
             });
@@ -1579,8 +1594,16 @@ class GeometryElementManager {
         // 「一样近」按浮点噪声也认：交点上压着的点与那条线，距离算出来可能是 1e-13 与 0 ——
         // 不给一点容差的话，档位（点先于线）就永远轮不到，压在点上也照样选中下面的线
         const sameDistance = (one, two) => Math.abs(one.distance - two.distance) < 1e-6;
+        // 同一条线上叠了几条重合线段时，先选最短的那条：原来按作图倒序，
+        // 先画的长线段会被后画的短线段永久盖住，短的反而永远选不到
+        const segmentOrder = (one, two) => {
+            const a = Number.isFinite(one.segmentLength) ? one.segmentLength : Infinity;
+            const b = Number.isFinite(two.segmentLength) ? two.segmentLength : Infinity;
+            return a === b ? 0 : a - b;
+        };
         container.sort((one, two) => one.group - two.group
             || (sameDistance(one, two) ? 0 : one.distance - two.distance)
+            || segmentOrder(one, two)
             || one.rank - two.rank
             || two.order - one.order);
         return container.slice(0, maxQuote).map(item => item.id);

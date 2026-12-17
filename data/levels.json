@@ -5031,7 +5031,7 @@
         "file": "levels/c-s-pzls-other/044.pararetcir-t/pararetcir-t.gmt",
         "title": "两圆内接直角三角形（切）",
         "subtitle": "给定相交两圆及其一条公切线和一个交点，过该交点作两条互相垂直的直线，分别交两圆于两点并连接，使得该连接线与切线平行。",
-        "targetSteps": "9L / 11E",
+        "targetSteps": "7L / 11E",
         "diagram": "levels/c-s-pzls-other/044.pararetcir-t/pararetcir-t.png",
         "note": "",
         "keywords": [
@@ -5044,6 +5044,10 @@
             "clipt"
         ],
         "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/c-s-pzls-other/044.pararetcir-t/7L.png"
+            },
             {
                 "star": "9L 11E",
                 "file": "levels/c-s-pzls-other/044.pararetcir-t/9l11e.jpg"
@@ -5976,6 +5980,32 @@
                 "star": "15E",
                 "file": "levels/c-s-pzls-other/073.apollonius-pcc/15e.png",
                 "gmt": "levels/c-s-pzls-other/073.apollonius-pcc/15e.gmt"
+            }
+        ]
+    },
+    {
+        "id": "oh-para-bc",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/074.oh-para-bc/oh-para-bc.gmt",
+        "title": "OH线平行于底边的三角形",
+        "subtitle": "给定线段BC和一条直线，在直线上找一点A，使得三角形ABC的外心O与垂心H的连线与BC平行。",
+        "targetSteps": "12L / 24E",
+        "diagram": "levels/c-s-pzls-other/074.oh-para-bc/oh-para-bc.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "OH线",
+            "三角形",
+            "外心",
+            "垂心",
+            "平行",
+            "clipt",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "12L 24E",
+                "file": "levels/c-s-pzls-other/074.oh-para-bc/12L24E.png"
             }
         ]
     },
@@ -10515,6 +10545,79 @@
             {
                 "star": "13E",
                 "file": "levels/straightedge-only-pzls/054.diameter-angle7.5/13E.png"
+            }
+        ]
+    },
+    {
+        "id": "incir-i-to-o",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/055.incir-i-to-o/incir-i-to-o.gmt",
+        "title": "内切圆作外心",
+        "subtitle": "给定三角形ABC及内切圆（含圆心），作三角形ABC的外心。",
+        "targetSteps": "32E",
+        "diagram": "levels/straightedge-only-pzls/055.incir-i-to-o/incir-i-to-o.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "内心",
+            "外心",
+            "内切圆",
+            "三角形",
+            "几何行星杯",
+            "数之谜",
+            "单尺"
+        ],
+        "solutions": [
+            
+        ]
+    },
+    {
+        "id": "excir-o-to-oirootaxis",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/056.excir-o-to-oirootaxis/excir-o-to-oirootaxis.gmt",
+        "title": "内切圆与外接圆的根轴",
+        "subtitle": "给定三角形ABC及外接圆（含圆心），作三角形ABC内切圆与外接圆的根轴。",
+        "targetSteps": "27E",
+        "diagram": "levels/straightedge-only-pzls/056.excir-o-to-oirootaxis/excir-o-to-oirootaxis.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "内切圆",
+            "外心",
+            "外接圆",
+            "三角形",
+            "根轴",
+            "数之谜",
+            "单尺"
+        ],
+        "solutions": [
+            
+        ]
+    },
+    {
+        "id": "diameter-angle3",
+        "pack": "straightedge-only-pzls",
+        "file": "levels/straightedge-only-pzls/994.diameter-angle3/diameter-angle3.gmt",
+        "title": "径弦3度找心",
+        "subtitle": "给定无心圆直径AB及弦AC，∠CAB=3°，构造圆心。",
+        "targetSteps": "43E",
+        "diagram": "levels/straightedge-only-pzls/994.diameter-angle3/diameter-angle3.png",
+        "note": "作出来给你200",
+        "tools": "straightedge",
+        "keywords": [
+            "Straightedge-only-Pzls",
+            "弦",
+            "直径",
+            "无心圆",
+            "3度",
+            "单尺"
+        ],
+        "solutions": [
+            {
+                "star": "45E",
+                "file": "levels/straightedge-only-pzls/994.diameter-angle3/45E.png"
             }
         ]
     },
@@ -15622,7 +15725,7 @@
         "file": "levels/weekly-tangent/wt27/weekly-tangent-27.gmt",
         "title": "比例鞋匠刀",
         "subtitle": "Construct a circle on the diameter to make the other two 1:2.",
-        "targetSteps": "4E",
+        "targetSteps": "4L / 4E",
         "diagram": "levels/weekly-tangent/wt27/Weekly Tangent 027.jpg",
         "note": "",
         "keywords": [
