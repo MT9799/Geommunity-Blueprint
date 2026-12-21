@@ -755,7 +755,7 @@ function selectElementByOverview(event) {
 
         const inputDE = document.createElement('input');
         inputDE.value = element.getName();
-        inputDE.id = `item-${id}-name-input`;
+        inputDE.id = `item-${element.getId()}-name-input`;
         dataItem.appendChild(inputDE);
         
         return dataItem;
@@ -791,7 +791,7 @@ function selectElementByOverview(event) {
 
         const inputDE = document.createElement('input');
         inputDE.value = element.getName();
-        inputDE.id = `item-${id}-name-input`;
+        inputDE.id = `item-${element.getId()}-name-input`;
         dataItem.appendChild(inputDE);
 
         // 「id」连同它的值一起贴右（名字输入框后面），值也是不可编辑输入框
@@ -842,7 +842,7 @@ function selectElementByOverview(event) {
 
         const inputDE = document.createElement('input');
         inputDE.value = x;
-        inputDE.id = `item-${id}-x-input`;
+        inputDE.id = `item-${element.getId()}-x-input`;
         if (elementBase.type !== 'none') inputDE.disabled = true;
         dataItem1.appendChild(inputDE);
 
@@ -852,7 +852,7 @@ function selectElementByOverview(event) {
 
         const inputDE2 = document.createElement('input');
         inputDE2.value = y;
-        inputDE2.id = `item-${id}-y-input`;
+        inputDE2.id = `item-${element.getId()}-y-input`;
         if (elementBase.type !== 'none') inputDE2.disabled = true;
         dataItem2.appendChild(inputDE2);
 
@@ -970,7 +970,7 @@ function selectElementByOverview(event) {
 
             const inputDE = document.createElement('input');
             inputDE.value = elementBase.value;
-            inputDE.id = `item-${id}-base-value-input`;
+            inputDE.id = `item-${element.getId()}-base-value-input`;
             dataItem2.appendChild(inputDE);
 
             dataItem.appendChild(dataItem2);
@@ -990,7 +990,7 @@ function selectElementByOverview(event) {
         const inputDE = document.createElement('input');
         inputDE.type = 'checkbox';
         inputDE.checked = element.getVisible();
-        inputDE.id = `item-${id}-visible-input`;
+        inputDE.id = `item-${element.getId()}-visible-input`;
         dataItem.appendChild(inputDE);
 
         const textNode2 = document.createElement('p');
@@ -1000,7 +1000,7 @@ function selectElementByOverview(event) {
         const inputDE2 = document.createElement('input');
         inputDE2.type = 'checkbox';
         inputDE2.checked = element.getShowName();
-        inputDE2.id = `item-${id}-show-name-input`;
+        inputDE2.id = `item-${element.getId()}-show-name-input`;
         dataItem.appendChild(inputDE2);
         
         return dataItem;
@@ -1017,7 +1017,7 @@ function selectElementByOverview(event) {
         const inputDE = document.createElement('input');
         inputDE.type = 'color';
         inputDE.value = element.getColor();
-        inputDE.id = `item-${id}-color-input`;
+        inputDE.id = `item-${element.getId()}-color-input`;
         dataItem.appendChild(inputDE);
         
         return dataItem;

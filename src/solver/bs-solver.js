@@ -381,6 +381,9 @@ class Solver {
             knownLinePoint: null,
             knownCenter: false,
             knownCircumference: false,
+            goalCenter: null,
+            goalLineHitEvents: [],
+            goalCircleHitEvents: [],
         };
 
         for (let i = 0; i < graph.goalElements.length; i++) {
@@ -447,7 +450,17 @@ class Solver {
                         ctx.knownLinePoint = p;
                         if (++ctx.knownLineHits >= 2) break;
                     }
-                    if (ctx.knownLineHits < 2) ctx.previewGoal = gi;
+                    if (ctx.knownLineHits < 2) {
+                        ctx.previewGoal = gi;
+                        // 候选与旧元素求出的交点若要落在目标线上，那个点必然也是「旧元素 ∩ 目标线」。
+                        // 先把这些事件点算一次，末段候选只需做点在线判定，不用再逐个求交
+                        for (const old of graph.elements) {
+                            graph.visitIntersections(old, goal, p => {
+                                ctx.goalLineHitEvents.push({x: p.x, y: p.y});
+                                return false;
+                            });
+                        }
+                    }
                 } else if (goal.type === TYPE_CIRCLE) {
                     ctx.knownCenter = graph.hasPoint({x: goal.a, y: goal.b});
                     for (const p of graph.points) {
@@ -456,7 +469,17 @@ class Solver {
                             break;
                         }
                     }
-                    if (!ctx.knownCenter || !ctx.knownCircumference) ctx.previewGoal = gi;
+                    if (!ctx.knownCenter || !ctx.knownCircumference) {
+                        ctx.previewGoal = gi;
+                        ctx.goalCenter = {x: goal.a, y: goal.b};
+                        // 圆周点同理：候选与旧元素的交点若落在目标圆上，就是预先算过的圆周事件点
+                        for (const old of graph.elements) {
+                            graph.visitIntersections(old, goal, p => {
+                                ctx.goalCircleHitEvents.push({x: p.x, y: p.y});
+                                return false;
+                            });
+                        }
+                    }
                 }
                 break;
             }
@@ -499,7 +522,7 @@ class Solver {
 
     /**
      * 预览：这个候选能不能给「最后一个目标元素」补上还缺的前提 过程函数
-     * 用的是与真正 Apply 完全相同的数值求交，不会拿目标坐标硬造元素
+     * 事件点仍由与 Apply 相同的数值求交算出，只是按当前图幅预算一次；不会拿目标坐标硬造元素
      */
     candidateCanSupplyLastElementPrerequisites(graph, candidate, ctx) {
         if (ctx.previewGoal < 0) return true;
@@ -509,29 +532,21 @@ class Solver {
         if (goal.type === TYPE_LINE) {
             let rawHits = 0;
             const needed = 2 - ctx.knownLineHits;
-            const visit = p => {
-                if (!graph.pointOnElement(p, goal)) return false;
-                if (ctx.knownLineHits === 1 && ctx.knownLinePoint && SAME_POINT(p, ctx.knownLinePoint)) return false;
+            for (const p of ctx.goalLineHitEvents) {
+                if (!graph.pointOnElement(p, candidate)) continue;
+                if (ctx.knownLineHits === 1 && ctx.knownLinePoint && SAME_POINT(p, ctx.knownLinePoint)) continue;
                 // 没有任何旧命中时按「事件数」而不是「不同点数」计数（保守，宁可多放行）
                 rawHits++;
-                return rawHits >= needed;
-            };
-            for (const old of graph.elements) {
-                if (graph.visitIntersections(candidate, old, visit)) return true;
+                if (rawHits >= needed) return true;
             }
             return false;
         }
 
-        let center = ctx.knownCenter;
-        let circumference = ctx.knownCircumference;
-        const centerPoint = {x: goal.a, y: goal.b};
-        const visit = p => {
-            if (!center && SAME_POINT(p, centerPoint)) center = true;
-            if (!circumference && graph.pointOnElement(p, goal)) circumference = true;
-            return center && circumference;
-        };
-        for (const old of graph.elements) {
-            if (graph.visitIntersections(candidate, old, visit)) return true;
+        // 目标圆：圆心只要落在候选上即可；圆周点从预算好的「旧元素 ∩ 目标圆」事件里找
+        if (!ctx.knownCenter && !(ctx.goalCenter && graph.pointOnElement(ctx.goalCenter, candidate))) return false;
+        if (ctx.knownCircumference) return true;
+        for (const p of ctx.goalCircleHitEvents) {
+            if (graph.pointOnElement(p, candidate)) return true;
         }
         return false;
     }

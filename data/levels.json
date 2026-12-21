@@ -5987,25 +5987,112 @@
         "id": "oh-para-bc",
         "pack": "c-s-pzls-other",
         "file": "levels/c-s-pzls-other/074.oh-para-bc/oh-para-bc.gmt",
-        "title": "OH线平行于底边的三角形",
-        "subtitle": "给定线段BC和一条直线，在直线上找一点A，使得三角形ABC的外心O与垂心H的连线与BC平行。",
-        "targetSteps": "12L / 24E",
+        "title": "欧拉线平行于底边的三角形",
+        "subtitle": "给定线段BC和一条直线，在直线上找一点A，使得三角形ABC的欧拉线与BC平行。",
+        "targetSteps": "8L / 12E",
         "diagram": "levels/c-s-pzls-other/074.oh-para-bc/oh-para-bc.png",
         "note": "",
         "keywords": [
             "C-s-Pzls-Other",
-            "OH线",
+            "欧拉线",
             "三角形",
             "外心",
             "垂心",
+            "重心",
             "平行",
             "clipt",
             "多解"
         ],
         "solutions": [
             {
+                "star": "8L 12E",
+                "file": "levels/c-s-pzls-other/074.oh-para-bc/8L12E.png"
+            },
+            {
                 "star": "12L 24E",
                 "file": "levels/c-s-pzls-other/074.oh-para-bc/12L24E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/c-s-pzls-other/074.oh-para-bc/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "tri-x-1v3sequ",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/075.tri-x-1v3sequ/tri-x-1v3sequ.gmt",
+        "title": "三角形三等长点-1",
+        "subtitle": "给定三角形ABC三边所在直线，找一点P，记AP、BP、CP与直线BC、AC、AB的交点分别为D、E、F，使得AD=AE=AF。",
+        "targetSteps": "12L / 28E",
+        "diagram": "levels/c-s-pzls-other/075.tri-x-1v3sequ/tri-x-1v3sequ.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "特征点",
+            "三角形",
+            "等长",
+            "等腰",
+            "三线共点",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "12L 28E",
+                "file": "levels/c-s-pzls-other/075.tri-x-1v3sequ/12L28E.png"
+            }
+        ]
+    },
+    {
+        "id": "tri-x-1v2s1xequ",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/076.tri-x-1v2s1xequ/tri-x-1v2s1xequ.gmt",
+        "title": "三角形三等长点-2",
+        "subtitle": "给定三角形ABC三边所在直线，找一点P（P在∠BAC内），记BP、CP与直线AC、AB的交点分别为E、F，使得AP=AE=AF。",
+        "targetSteps": "22L / 41E",
+        "diagram": "levels/c-s-pzls-other/076.tri-x-1v2s1xequ/tri-x-1v2s1xequ.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "特征点",
+            "三角形",
+            "等长",
+            "等腰",
+            "三线共点",
+            "多解",
+            "轨迹圆",
+            "clipt"
+        ],
+        "solutions": [
+            {
+                "star": "22L 41E",
+                "file": "levels/c-s-pzls-other/076.tri-x-1v2s1xequ/22L41E.png"
+            }
+        ]
+    },
+    {
+        "id": "tri-x-3v3sequ",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/077.tri-x-3v3sequ/tri-x-3v3sequ.gmt",
+        "title": "三角形三等长点-3",
+        "subtitle": "给定三角形ABC三边所在直线，找一点P（P不在三边直线上），记AP、BP、CP与直线BC、AC、AB的交点分别为D、E、F，使得AD=BE=CF。",
+        "targetSteps": "9L / 19E",
+        "diagram": "levels/c-s-pzls-other/077.tri-x-3v3sequ/tri-x-3v3sequ.png",
+        "note": "",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "特征点",
+            "三角形",
+            "等长",
+            "三线共点",
+            "多解",
+            "等边三角形",
+            "Steiner外接椭圆"
+        ],
+        "solutions": [
+            {
+                "star": "9L 19E",
+                "file": "levels/c-s-pzls-other/077.tri-x-3v3sequ/9L19E.png"
             }
         ]
     },
@@ -12823,7 +12910,7 @@
         "pack": "geomcontest",
         "file": "levels/geomcontest/gcw2025-1/gcw2025-1.gmt",
         "title": "25w.1 半圆下方外点切线",
-        "subtitle": "如同，给定一半圆及其直径AB，在半圆的正下方有一给定点C，且∠ACB为锐角，仅用无刻度的直尺作出过点C的关于半圆所在整圆的两条切线。",
+        "subtitle": "如图，给定一半圆及其直径AB，在半圆的正下方有一给定点C，且∠ACB为锐角，仅用无刻度的直尺作出过点C的关于半圆所在整圆的两条切线。",
         "targetSteps": "17E",
         "diagram": "levels/geomcontest/gcw2025-1/gcw2025-1.png",
         "note": "",
@@ -13496,6 +13583,60 @@
             {
                 "star": "9L",
                 "file": "levels/geomcontest/gc2025a-15/9L.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-1",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-1/gcw2026-1.gmt",
+        "title": "26w.1 内心重心作外心",
+        "subtitle": "如图，给定△ABC及其内心I和重心G，仅用无刻度的直尺，作出△ABC的外心O。",
+        "targetSteps": "10E",
+        "diagram": "levels/geomcontest/gcw2026-1/gcw2026-1.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "单尺",
+            "三角形",
+            "内心",
+            "重心",
+            "外心"
+        ],
+        "solutions": [
+            {
+                "star": "10E",
+                "file": "levels/geomcontest/gcw2026-1/10E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-2",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-2/gcw2026-2.gmt",
+        "title": "26w.2 三线上四线切圆",
+        "subtitle": "如图，给定△ABC三边所在直线，三角形内有一与三边均不相交的圆。仅用无刻度的直尺，作该圆的4条切线a、b、c、d，使得a、b交点在AB上，c、d交点在AC上，a、d交点和b、c交点均在BC上。",
+        "targetSteps": "24E",
+        "diagram": "levels/geomcontest/gcw2026-2/gcw2026-2.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "单尺",
+            "三角形",
+            "四边形",
+            "共点",
+            "相切",
+            "无心圆",
+            "配极"
+        ],
+        "solutions": [
+            {
+                "star": "24E",
+                "file": "levels/geomcontest/gcw2026-2/24E.jpg"
             }
         ]
     },
