@@ -12584,6 +12584,186 @@
         ]
     },
     {
+        "id": "xepd15",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd15/xepd15.gmt",
+        "title": "四线三格",
+        "subtitle": "已知4条平行线及各上一点，求作一个圆，使得圆截各线的截距等长。（截距：圆与直线的交点到该直线上一点的距离）",
+        "targetSteps": "25L / 55E",
+        "diagram": "levels/xep-draft/xepd15/xepd15.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "平行线",
+            "距离相等",
+            "四点共圆"
+        ],
+        "solutions": [
+            {
+                "star": "25L / 55E",
+                "file": "levels/xep-draft/xepd15/25l55e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd17",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd17/xepd17.gmt",
+        "title": "hiho|V族",
+        "subtitle": "已知直线外4点ABCD，求作直线上一点P，使得过点A平行于PB的直线与过点D平行于PC的直线截给定直线的两个交点的中点为点P。",
+        "targetSteps": "11L / 21E",
+        "diagram": "levels/xep-draft/xepd17/xepd17.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "平行线",
+            "距离相等",
+            "直线过点"
+        ],
+        "solutions": [
+            {
+                "star": "12L / 21E",
+                "file": "levels/xep-draft/xepd17/12l21e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd21",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd21/xepd21.gmt",
+        "title": "Tucker圆",
+        "subtitle": "已知三角形及一点，求作一圆，使得截三角形各角所对弦等长，且过给定点。",
+        "targetSteps": "28L / 60E",
+        "diagram": "levels/xep-draft/xepd21/xepd21.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "三角形",
+            "截角",
+            "圆过点",
+            "距离相等"
+        ],
+        "solutions": [
+            {
+                "star": "28L / 60E",
+                "file": "levels/xep-draft/xepd21/28l60e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd27",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd27/xepd27.gmt",
+        "title": "3点截弦中点",
+        "subtitle": "已知圆上3点和弦，求作圆上一点，与3点的连线截弦于3个交点，使得这3个交点相邻距离等长。",
+        "targetSteps": "5L / 8E",
+        "diagram": "levels/xep-draft/xepd27/xepd27.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "圆",
+            "连线交点",
+            "距离相等"
+        ],
+        "solutions": [
+            {
+                "star": "5L / 8E",
+                "file": "levels/xep-draft/xepd27/5l8e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd34",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd34/xepd34.gmt",
+        "title": "三角形的第四条边",
+        "subtitle": "已知三角形，求作一条线，使得其截外接圆的中点位于九点圆上，且切于内切圆。",
+        "targetSteps": "4L / 4E",
+        "diagram": "levels/xep-draft/xepd34/xepd34.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "三角形",
+            "外接圆",
+            "内切圆",
+            "九点圆",
+            "中点",
+            "切线"
+        ],
+        "solutions": [
+            {
+                "star": "4E",
+                "file": "levels/xep-draft/xepd34/4e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd46",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd46/xepd46.gmt",
+        "title": "垂直共轭三角形",
+        "subtitle": "已知三角形ABC及一点D，点D处引3条对各边的垂线，其中一条线上有一点E，求作三角形，各顶点在各直线上，且其中一个顶点为点E，各边的垂足线各过点ABC。",
+        "targetSteps": "36L / 58E",
+        "diagram": "levels/xep-draft/xepd46/xepd46.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "三角形",
+            "垂线",
+            "直线过点"
+        ],
+        "solutions": [
+            {
+                "star": "36L / 58E",
+                "file": "levels/xep-draft/xepd46/36l58e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd51",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd51/xepd51.gmt",
+        "title": "中点三角形",
+        "subtitle": "已知三角形及三角形各顶点到任一点的3条连线。构造内接三角形，使得各边中点各在对应的连线上。",
+        "targetSteps": "21L / 50E",
+        "diagram": "levels/xep-draft/xepd51/xepd51.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "三角形",
+            "中点",
+            "内接",
+            "直线过点"
+        ],
+        "solutions": [
+            {
+                "star": "21L / 50E",
+                "file": "levels/xep-draft/xepd51/21l50e.png"
+            }
+        ]
+    },
+    {
+        "id": "xepd53",
+        "pack": "xep-draft",
+        "file": "levels/xep-draft/xepd53/xepd53.gmt",
+        "title": "Malfatti正交圆",
+        "subtitle": "构造3个互相正交的圆，且构造的每个圆与给定的两个圆正交。",
+        "targetSteps": "70L / 110E",
+        "diagram": "levels/xep-draft/xepd53/xepd53.png",
+        "note": "",
+        "keywords": [
+            "XEP-Draft",
+            "圆",
+            "正交"
+        ],
+        "solutions": [
+            {
+                "star": "70L / 110E",
+                "file": "levels/xep-draft/xepd53/70l110e.png"
+            }
+        ]
+    },
+    {
         "id": "gcw2024-2",
         "pack": "geomcontest",
         "file": "levels/geomcontest/gcw2024-2/gcw2024-2.gmt",

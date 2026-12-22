@@ -88,6 +88,14 @@
         "source": "ref/Extra/XEuclidea-Puzzle"
     },
     {
+        "id": "xep-draft",
+        "name": "XEP-Draft",
+        "description": "XEP Draft|去粗取精，去伪存真。",
+        "cover": "packcovers/xepd.png",
+        "icon": "",
+        "source": "ref/Extra/XEuclidea-Puzzle/Draft"
+    },
+    {
         "id": "weekly-tangent",
         "name": "Weekly Tangent",
         "description": "MT的“每周一切”：相切相关几何作图题集。",

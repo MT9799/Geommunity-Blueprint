@@ -1,0 +1,24 @@
+# Geommunity Blueprint custom level
+A=[-11.2343680443,-164.7127042319]
+B=[161.7074449279,-4.2659076981]
+c1=Circle[A,B]
+C=Linepoint[c1,2.6538441706383167]
+D=Linepoint[c1,0.3114431269310324]
+s1=Line[C,D]
+E=Linepoint[c1,-1.0957389303258407]
+F=Linepoint[c1,-2.280802657016987]
+G=Linepoint[c1,-0.39188759500056747]
+s2=Line[G,F]
+s3=Tangent[E,c1,0]
+H=Intersect[s2,s3,0]
+c2=Circle[H,E]
+I=Intersect[c2,c1,-,E]
+s4=Parallel[I,s1]
+J=Intersect[s4,c1,-,I]
+
+initial=c1,s1,D,C,A
+named=E,F,G
+movepoints=B
+hidden=
+result=J
+explore=J
