@@ -16216,6 +16216,76 @@
         ]
     },
     {
+        "id": "wt33",
+        "pack": "weekly-tangent",
+        "file": "levels/weekly-tangent/wt33/weekly-tangent-33.gmt",
+        "title": "内切城堡",
+        "subtitle": "给定一个正方形，其四个顶点上各有一个大小相同的圆，将一个与其相似的形状内切在一个四边形内。",
+        "targetSteps": "68L / 146E",
+        "diagram": "levels/weekly-tangent/wt33/Weekly Tangent 033.png",
+        "note": "",
+        "keywords": [
+            "Weekly-Tangent",
+            "四边形",
+            "正方形",
+            "城堡形状",
+            "切线",
+            "相似",
+            "内切"
+        ],
+        "solutions": [
+            {
+                "file": "levels/weekly-tangent/wt33/68l146e.png",
+                "star": "68L 146E"
+            }
+        ]
+    },
+    {
+        "id": "wt34",
+        "pack": "weekly-tangent",
+        "file": "levels/weekly-tangent/wt34/weekly-tangent-34.gmt",
+        "title": "切线正方形",
+        "subtitle": "给定四个圆，作一个正方形，使得其四条边所在直线分别为四个圆的切线。",
+        "targetSteps": "45L / 92E",
+        "diagram": "levels/weekly-tangent/wt34/Weekly Tangent 034.png",
+        "note": "",
+        "keywords": [
+            "Weekly-Tangent",
+            "正方形",
+            "切线"
+        ],
+        "solutions": [
+            {
+                "file": "levels/weekly-tangent/wt34/45l92e.png",
+                "star": "45L 92E"
+            }
+        ]
+    },
+    {
+        "id": "wt35",
+        "pack": "weekly-tangent",
+        "file": "levels/weekly-tangent/wt35/weekly-tangent-35.gmt",
+        "title": "内切等边三圆形",
+        "subtitle": "在一四边形内内切三个互相相切等圆，且其中一个与两条邻边相切，剩下两个分别与剩下的一边相切。",
+        "targetSteps": "69L / 124E",
+        "diagram": "levels/weekly-tangent/wt35/Weekly Tangent 035.png",
+        "note": "",
+        "keywords": [
+            "Weekly-Tangent",
+            "四边形",
+            "正三角形",
+            "内切",
+            "切线",
+            "半径相等"
+        ],
+        "solutions": [
+            {
+                "file": "levels/weekly-tangent/wt35/69l124e.png",
+                "star": "69L 124E"
+            }
+        ]
+    },
+    {
         "id": "wt36",
         "pack": "weekly-tangent",
         "file": "levels/weekly-tangent/wt36/weekly-tangent-36.gmt",
