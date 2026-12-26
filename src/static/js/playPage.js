@@ -840,6 +840,8 @@ function resetGivenPointPositions(targetManager = geometryManager, targetStorage
  * 关卡载入时适配出来的初始视图（逻辑中心 + 比例） 过程函数（见上面 loadLevelView 里赋值处）
  */
 let levelInitialView = null;
+let fitSettlePending = false;
+let lastFitTransform = null;
 
 /**
  * 变换量还原 过程函数
@@ -2044,6 +2046,23 @@ function fitInitialView() {
     // 记的是逻辑中心 + 比例，还原时按当时的画布尺寸与浮层位置重算（见 resetTransform）
     levelInitialView = {centerX: view.centerX, centerY: view.centerY, scale: view.scale};
     drawContent();
+    // 画幅适配依赖 gridFitInsets() 量浮层实时矩形：首次布局 / 跨文档过渡滑入动画期间，
+    // 浮层或画布的矩形可能还没稳定，量到错误的 insets 就会让「画幅和图形实际范围对不上」
+    // （偶发，刷新一下就好）。等布局稳定（两帧 / load / 过渡动画结束）后，按最新布局
+    // 重新完整适配一次；只有视图仍停在刚适配好的位置（玩家尚未平移 / 缩放）才覆盖，绝不抢玩家操作。
+    lastFitTransform = {x: transform.x, y: transform.y, scale: transform.scale};
+    if (!fitSettlePending) {
+        fitSettlePending = true;
+        const settle = () => {
+            if (!lastFitTransform || transform.x !== lastFitTransform.x
+                || transform.y !== lastFitTransform.y || transform.scale !== lastFitTransform.scale) return;
+            fitInitialView();
+        };
+        requestAnimationFrame(() => requestAnimationFrame(settle));
+        window.addEventListener('load', settle, {once: true});
+        // 手机端页面切换滑入动画 0.3s，两帧远早于它结束，补一个动画后的兜底校正
+        setTimeout(settle, 400);
+    }
 }
 
 /**

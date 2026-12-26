@@ -376,14 +376,11 @@ class Solver {
             goalPointKnown: [],
             existingSupport: [],
             missingGoalSupports: [],
-            previewGoal: -1,
+            previewGoal: -1, goalCenter: null, events: null,
             knownLineHits: 0,
             knownLinePoint: null,
             knownCenter: false,
             knownCircumference: false,
-            goalCenter: null,
-            goalLineHitEvents: [],
-            goalCircleHitEvents: [],
         };
 
         for (let i = 0; i < graph.goalElements.length; i++) {
@@ -452,14 +449,11 @@ class Solver {
                     }
                     if (ctx.knownLineHits < 2) {
                         ctx.previewGoal = gi;
+                        ctx.events = [];
                         // 候选与旧元素求出的交点若要落在目标线上，那个点必然也是「旧元素 ∩ 目标线」。
                         // 先把这些事件点算一次，末段候选只需做点在线判定，不用再逐个求交
-                        for (const old of graph.elements) {
-                            graph.visitIntersections(old, goal, p => {
-                                ctx.goalLineHitEvents.push({x: p.x, y: p.y});
-                                return false;
-                            });
-                        }
+                        const collect = p => {ctx.events.push({x:p.x,y:p.y}); return false;};
+                        for (const old of graph.elements) graph.visitIntersections(old, goal, collect);
                     }
                 } else if (goal.type === TYPE_CIRCLE) {
                     ctx.knownCenter = graph.hasPoint({x: goal.a, y: goal.b});
@@ -471,14 +465,12 @@ class Solver {
                     }
                     if (!ctx.knownCenter || !ctx.knownCircumference) {
                         ctx.previewGoal = gi;
+                        ctx.events = [];
                         ctx.goalCenter = {x: goal.a, y: goal.b};
+                        if (ctx.knownCircumference) break;
                         // 圆周点同理：候选与旧元素的交点若落在目标圆上，就是预先算过的圆周事件点
-                        for (const old of graph.elements) {
-                            graph.visitIntersections(old, goal, p => {
-                                ctx.goalCircleHitEvents.push({x: p.x, y: p.y});
-                                return false;
-                            });
-                        }
+                        const collect = p => {ctx.events.push({x:p.x,y:p.y}); return false;};
+                        for (const old of graph.elements) graph.visitIntersections(old, goal, collect);
                     }
                 }
                 break;
@@ -522,7 +514,7 @@ class Solver {
 
     /**
      * 预览：这个候选能不能给「最后一个目标元素」补上还缺的前提 过程函数
-     * 事件点仍由与 Apply 相同的数值求交算出，只是按当前图幅预算一次；不会拿目标坐标硬造元素
+     * 用的是与真正 Apply 完全相同的数值求交，不会拿目标坐标硬造元素
      */
     candidateCanSupplyLastElementPrerequisites(graph, candidate, ctx) {
         if (ctx.previewGoal < 0) return true;
@@ -532,7 +524,7 @@ class Solver {
         if (goal.type === TYPE_LINE) {
             let rawHits = 0;
             const needed = 2 - ctx.knownLineHits;
-            for (const p of ctx.goalLineHitEvents) {
+            for (const p of ctx.events) {
                 if (!graph.pointOnElement(p, candidate)) continue;
                 if (ctx.knownLineHits === 1 && ctx.knownLinePoint && SAME_POINT(p, ctx.knownLinePoint)) continue;
                 // 没有任何旧命中时按「事件数」而不是「不同点数」计数（保守，宁可多放行）
@@ -545,7 +537,7 @@ class Solver {
         // 目标圆：圆心只要落在候选上即可；圆周点从预算好的「旧元素 ∩ 目标圆」事件里找
         if (!ctx.knownCenter && !(ctx.goalCenter && graph.pointOnElement(ctx.goalCenter, candidate))) return false;
         if (ctx.knownCircumference) return true;
-        for (const p of ctx.goalCircleHitEvents) {
+        for (const p of ctx.events) {
             if (graph.pointOnElement(p, candidate)) return true;
         }
         return false;
@@ -1009,7 +1001,97 @@ class Solver {
      * 流式枚举候选（低内存主路径） 过程函数
      * 边生成边判、不保存候选表；分档只影响顺序：先「指还缺目标点」的，再普通辅助
      */
+    // Match makeElementFromPoints arithmetic, including vertical and EPS cases.
+    finishHit(p,q,tool,goals) {
+        if(tool===2) {
+            let a=q.y-p.y,b=p.x-q.x,c=p.x*q.y-p.y*q.x;
+            if(!IS_ZERO(b)){a/=b;c/=b;b=1;}
+            else if(!IS_ZERO(a)){c/=a;a=1;b=0;}
+            a=CLEAN_ZERO(a); b=CLEAN_ZERO(b); c=CLEAN_ZERO(c);
+            for(let k=0;k<goals.length;k++)
+                if(IS_ZERO(a*goals[k].x+b*goals[k].y-c))return true;
+        } else {
+            const u=tool===0?p:q, x=CLEAN_ZERO(u.x),y=CLEAN_ZERO(u.y);
+            const r=CLEAN_ZERO(SQ(p.x-q.x)+SQ(p.y-q.y));
+            for(let k=0;k<goals.length;k++)
+                if(IS_ZERO(SQ(goals[k].x-x)+SQ(goals[k].y-y)-r))return true;
+        }
+        return false;
+    }
+    fastPointFinish(graph, remaining, depth, previous, stats,ctx) {
+        const points = graph.points, n = points.length, goals = graph.goalPoints;
+        const tools = this.toolType === 1 ? [2] : this.toolType === 0 ? [0,1] : [0,1,2];
+        const seen = this.streamSeen[depth];
+        seen.beginNode();
+
+        const caches=this.finishCache || (this.finishCache=[]);
+        let cache = caches[depth];
+        if (!cache || cache.graph !== graph) {
+            cache = caches[depth] = {graph, coords: [], rows: []};
+        }
+        // Never compare approximate hashes. Reuse only bit-identical input coordinates.
+        let prefix = 0;
+        while (prefix < n && prefix*2 < cache.coords.length &&
+            Object.is(points[prefix].x, cache.coords[2*prefix]) &&
+            Object.is(points[prefix].y, cache.coords[2*prefix+1])) prefix++;
+        cache.coords.length = 2*prefix;
+        for (let i=prefix; i<n; i++) cache.coords.push(points[i].x,points[i].y);
+        cache.rows.length = prefix;
+        // A reverse candidate must be a real pair passing a required point.
+        // Wait for the first new, symmetry-allowed element, then preserve the original reverse-first order.
+        let pendingReverse = this.lowMemory && this.goalFirst && n <= 64;
+        for (let i=0; i<n; i++) {
+            if (this.checkTimeout()) { caches[depth]=null; return false; }
+            const row = cache.rows[i] || (cache.rows[i]=[]);
+            while (row.length && row[row.length-1].candidate.j >= prefix) row.pop();
+            for (let j=Math.max(prefix,i+1); j<n; j++) {
+                for(let t=0;t<tools.length;t++){
+                    const tool=tools[t];
+                    if(!this.finishHit(points[i],points[j],tool,goals))continue;
+                    const candidate={i,j,tool},e=graph.makeCandidate(candidate);
+                    row.push({candidate,e});
+                    stats.finishBuilt=(stats.finishBuilt||0)+1;
+                }
+            }
+            stats.rawCandidates+=(n-i-1)*tools.length;
+            stats.finishReused=(stats.finishReused||0)+Math.max(0,prefix-i-1)*tools.length;
+
+            for (const {candidate,e} of row) {
+                if(this.symmetryPruned(graph,candidate,e,depth,previous,stats)) continue;
+                if(!graph.goalPriority(e) || graph.hasElement(e)) continue;
+                if (pendingReverse) {
+                    pendingReverse = false;
+                    const forced = [];
+                    for (let k=0; k<goals.length; ++k)
+                        if (!ctx.goalPointKnown[k] && (remaining===1 || !ctx.existingSupport[k])) forced.push(k);
+                    const solved = remaining===1
+                        ? this.searchOneStepPointTail(graph,depth,previous,forced,stats)
+                        : this.streamForcedPointTailCandidates(graph,remaining,depth,previous,forced,stats);
+                    if (solved || this.timedOut) { caches[depth]=null; return solved; }
+                    seen.beginNode();
+                }
+                if(ctx.previewGoal>=0) {
+                    if (!this.candidateCanSupplyLastElementPrerequisites(graph,e,ctx)) continue;
+                } else if (seen.insert(e)==='duplicate') continue;
+                stats.uniqueCandidates++;
+                if(this.tryCandidate(graph,e,remaining,depth,stats,ctx,true)) {
+                    caches[depth]=null; return true;
+                }
+                if(this.timedOut) {caches[depth]=null;return false;}
+            }
+        }
+        return false;
+    }
+
     streamCandidates(graph, remaining, depth, previous, stats) {
+        // GeoBS: only point targets remain. Reuse the unchanged prefix of sibling nodes.
+        if (remaining <= 2 && !graph.gridMode && graph.goalElements.length === 0 &&
+            graph.goalPoints.length && graph.points.length <= 384) {
+            const ctx=this.buildPreApplyContext(graph,remaining);
+            if (remaining===1 || (this.goalFirst && ctx.requiredPoints.some((_,k)=>!ctx.goalPointKnown[k] && !ctx.existingSupport[k]))) {
+                return this.fastPointFinish(graph, remaining, depth, previous, stats,ctx);
+            }
+        }
         const n = graph.points.length;
         const seen = this.streamSeen[depth];
         seen.beginNode();
@@ -1215,8 +1297,11 @@ class Solver {
         // 见 C++ solver.hpp 的 DFS 注释「Scalar support counts … are not necessary conditions」
 
         // 标量支撑数只用来**挑反向搜索的候选**（提示），既不否决通用已知点对候选，也不代表尾部已穷尽
+        // Small point-only tails already have an ordered cached point-pair stream.
+        const directTail = this.lowMemory && !graph.gridMode && !graph.goalElements.length &&
+            graph.goalPoints.length && graph.points.length <= 64 && this.goalFirst && remaining <= 2;
         const forcedTailPoints = [];
-        if (remaining <= 2 && graph.goalPoints.length) {
+        if (!directTail && remaining <= 2 && graph.goalPoints.length) {
             graph.collectForcedTailPointIndices(remaining, forcedTailPoints);
         }
 
@@ -1233,7 +1318,7 @@ class Solver {
             // 反向几何固定的是输入坐标，而被接受的交点可以落在它 EPS 盒内的任意位置；
             // 所以失败后必须回退到真实的已知点对流（带求交预览），不能直接宣判无解
             // （C++ 同一处：SearchOneStepPointTail 失败后 return StreamCandidates(...)）
-            if (this.searchOneStepPointTail(graph, depth, previous, forcedTailPoints, stats)) return true;
+            if (!directTail && this.searchOneStepPointTail(graph, depth, previous, forcedTailPoints, stats)) return true;
             if (this.timedOut) return false;
             const found = this.streamCandidates(graph, remaining, depth, previous, stats);
             if (!found && !this.timedOut) {
@@ -1282,6 +1367,7 @@ class Solver {
      * @returns {boolean} 是否达到要求的解数（收够即为 true，中途超时返回 false）
      */
     search(graph, limit, stats) {
+        this.finishCache=[];
         this.timedOut = false;
         this.timeoutPollCounter = 1023;
         this.parallelControl = null;

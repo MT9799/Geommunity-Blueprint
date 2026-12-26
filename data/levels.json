@@ -9925,18 +9925,7 @@
             "圆弧"
         ],
         "solutions": [
-            {
-                "star": "24E",
-                "file": "levels/straightedge-only-pzls/028.convex-lens/24E.png"
-            },
-            {
-                "star": "26E",
-                "file": "levels/straightedge-only-pzls/028.convex-lens/26E.png"
-            },
-            {
-                "star": "27E",
-                "file": "levels/straightedge-only-pzls/028.convex-lens/27E.png"
-            }
+            
         ]
     },
     {
@@ -13817,6 +13806,56 @@
             {
                 "star": "24E",
                 "file": "levels/geomcontest/gcw2026-2/24E.jpg"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-3",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-3/gcw2026-3.gmt",
+        "title": "26w.3 弧上等腰点（改编）",
+        "subtitle": "如图，在每个小正方形的边长为1的网格中，点A在竖直网格线上，点B在格点上，△ABC为等腰三角形，且AC=BC，点D为线段BC上一点，过点A、B、D作圆。点M为劣弧BD上一点，直线DM与射线AB交于点N，满足BM=BN，请用无刻度的直尺，在如图所示的网格中，画出点M、N。",
+        "targetSteps": "5E",
+        "diagram": "levels/geomcontest/gcw2026-3/gcw2026-3.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "网格",
+            "等腰三角形",
+            "外接圆",
+            "线段相等",
+            "等腰"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/geomcontest/gcw2026-3/5E.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-4",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-4/gcw2026-4.gmt",
+        "title": "26w.4 三线三等腰点共线",
+        "subtitle": "如图，给定共点O的三条直线及平面内一点P. 过P有一直线，分别交三给定直线于点A、B、C，在直线OA、OB、OC上还分别有异于点A、B、C的点D、E、F，满足PD=PA，PE=PB，PF=PC。试作出该直线，使得D、E、F三点共线。",
+        "targetSteps": "5L / 5E",
+        "diagram": "levels/geomcontest/gcw2026-4/gcw2026-4.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "三点共线",
+            "三线共点",
+            "等腰三角形",
+            "线段相等"
+        ],
+        "solutions": [
+            {
+                "star": "5L 5E",
+                "file": "levels/geomcontest/gcw2026-4/5L5E.png"
             }
         ]
     },
