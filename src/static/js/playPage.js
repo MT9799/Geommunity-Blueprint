@@ -2046,10 +2046,9 @@ function fitInitialView() {
     // 记的是逻辑中心 + 比例，还原时按当时的画布尺寸与浮层位置重算（见 resetTransform）
     levelInitialView = {centerX: view.centerX, centerY: view.centerY, scale: view.scale};
     drawContent();
-    // 画幅适配依赖 gridFitInsets() 量浮层实时矩形：首次布局 / 跨文档过渡滑入动画期间，
-    // 浮层或画布的矩形可能还没稳定，量到错误的 insets 就会让「画幅和图形实际范围对不上」
-    // （偶发，刷新一下就好）。等布局稳定（两帧 / load / 过渡动画结束）后，按最新布局
-    // 重新完整适配一次；只有视图仍停在刚适配好的位置（玩家尚未平移 / 缩放）才覆盖，绝不抢玩家操作。
+    // gridFitInsets() 已改用不受 transform 影响的布局坐标（offset 链），滑入动画不再污染 insets；
+    // 但首次布局 / 字体图片加载仍可能让浮层尺寸稍后变化，故在布局稳定后再完整适配一次。
+    // 只有视图仍停在刚适配好的位置（玩家尚未平移 / 缩放）才覆盖，绝不抢玩家操作。
     lastFitTransform = {x: transform.x, y: transform.y, scale: transform.scale};
     if (!fitSettlePending) {
         fitSettlePending = true;
@@ -2060,8 +2059,11 @@ function fitInitialView() {
         };
         requestAnimationFrame(() => requestAnimationFrame(settle));
         window.addEventListener('load', settle, {once: true});
-        // 手机端页面切换滑入动画 0.3s，两帧远早于它结束，补一个动画后的兜底校正
-        setTimeout(settle, 400);
+        // 等正在进行的页面切换 / 浮层过渡动画结束后再校正一次（不靠固定毫秒猜时长）
+        if (typeof document.getAnimations === 'function') {
+            const anims = document.getAnimations().filter(a => a.playState === 'running');
+            if (anims.length) Promise.all(anims.map(a => a.finished.catch(() => {}))).then(settle);
+        }
     }
 }
 

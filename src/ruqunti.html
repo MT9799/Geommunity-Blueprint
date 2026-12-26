@@ -626,28 +626,30 @@ fill="transparent" stroke-width="10" stroke-linejoin="round"/>
     <script>
         const STATIC_URL = "./static/";  // 生成 "./static/"
     </script>
-    <script src="./static/js/toolsFunction.js"></script>
-    <script src="./static/js/toolTemplate.js"></script>
-    <script src="./static/js/storageLoad.js"></script>
-    <script src="./static/js/editToolBag.js"></script>
-    <script src="./static/js/geometryToolBag.js"></script>
-    <script src="./static/js/constructToolBag.js"></script>
-    <script src="./static/js/geometry.js"></script>
-    <script src="./static/js/canvas.js"></script>
-    <script src="./static/js/toolPlayPage.js"></script>
-    <script src="./static/js/stylePanel.js"></script>
-    <script src="./static/js/geometryItemPlayPage.js"></script>
-    <script src="./static/js/playPage.js"></script>
-    <script src="./levels-data.js"></script>
+    <script defer src="./static/js/toolsFunction.js"></script>
+    <script defer src="./static/js/toolTemplate.js"></script>
+    <script defer src="./static/js/storageLoad.js"></script>
+    <script defer src="./static/js/editToolBag.js"></script>
+    <script defer src="./static/js/geometryToolBag.js"></script>
+    <script defer src="./static/js/constructToolBag.js"></script>
+    <script defer src="./static/js/geometry.js"></script>
+    <script defer src="./static/js/canvas.js"></script>
+    <script defer src="./static/js/toolPlayPage.js"></script>
+    <script defer src="./static/js/stylePanel.js"></script>
+    <script defer src="./static/js/geometryItemPlayPage.js"></script>
+    <script defer src="./static/js/playPage.js"></script>
+    <script defer src="./levels-data.js"></script>
     <!-- 入群题：关卡加载由文末内联脚本完成（gmt 与关卡信息都内联在此文件），不再用 level-loader.js 从 levels.json 拉取 -->
-    <script src="./board-tools.js"></script>
+    <script defer src="./board-tools.js"></script>
     <!-- ggb 导入：要在 board-tools.js 提供 parseGmt / boardGmt 之后 -->
-    <script src="./static/js/ggbImport.js"></script>
+    <script defer src="./static/js/ggbImport.js"></script>
     <!-- 历史记录：数据层 + 面板（要排在 playPage.js / board-tools.js 之后） -->
-    <script src="./static/js/recordStore.js"></script>
-    <script src="./static/js/recordPanel.js"></script>
+    <script defer src="./static/js/recordStore.js"></script>
+    <script defer src="./static/js/recordPanel.js"></script>
     <!-- 入群题：关卡信息内联；gmt 与题图放在 ../data/ruqunti/，选关页渲染 + 关卡加载都在此完成 -->
     <script>
+    // defer 脚本（board-tools 等）在 DOMContentLoaded 前按序执行完，这里延后到那时再跑
+    document.addEventListener('DOMContentLoaded', function () {
     (function () {
       // tools 字段：'grid'=网格，'straightedge'=单尺，'compass'=单规，''=尺规（不限）
       const QUIZ_LEVELS = [
@@ -780,6 +782,7 @@ fill="transparent" stroke-width="10" stroke-linejoin="round"/>
         window.__resolvePageReady();
       }
     })();
+    });
     </script>
 </body>
 </html>

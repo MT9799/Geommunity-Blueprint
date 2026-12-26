@@ -2594,11 +2594,25 @@
    * 侧边那串圆形按钮（一条纵向长条，横跨整屏高度）不参与，否则会被算成整屏都挡住了
    * @returns {{top: number, bottom: number, left: number, right: number}} 四边被盖住的宽度（CSS 像素）
    */
+  // 取元素不受 CSS transform / 过渡动画影响的布局矩形（累加 offsetParent 链）。
+  // 页面切换的滑入动画会给 #container_canvas / #container_more 加 translateX，
+  // getBoundingClientRect() 量到的是平移后的位置，算 insets 时会误判「浮层与画布不相交」，
+  // 导致初始画幅偶发错位；布局坐标只认 offsetLeft/offsetTop，天然免疫动画。
+  const layoutRect = el => {
+    let left = 0, top = 0, node = el;
+    while (node && node !== document.body && node !== document.documentElement) {
+      left += node.offsetLeft || 0;
+      top += node.offsetTop || 0;
+      node = node.offsetParent;
+    }
+    return {left, top, right: left + (el.offsetWidth || 0), bottom: top + (el.offsetHeight || 0),
+      width: el.offsetWidth || 0, height: el.offsetHeight || 0};
+  };
   const gridFitInsets = (ignoreMobileInfo = false) => {
     const insets = {top: 0, bottom: 0, left: 0, right: 0};
     const canvasElement = document.getElementById('canvas_id1');
     if (!canvasElement) return insets;
-    const canvasRect = canvasElement.getBoundingClientRect();
+    const canvasRect = layoutRect(canvasElement);
     if (!canvasRect.width || !canvasRect.height) return insets;
     // 「还原画布变化量」不计 mobile info 的高度：它在工具栏面板里，展开 / 收起会让
     // 面板高度变化，按它算出来的视图会在提示消失后显得太靠上
@@ -2607,14 +2621,14 @@
     const overlays = [document.getElementById('container_more')].concat([...document.querySelectorAll('.panel')]);
     overlays.forEach(element => {
       if (!element) return;
-      const rect = element.getBoundingClientRect();
+      const rect = layoutRect(element);
       if (!rect.width || !rect.height) return;
       // 忽略 mobile info 时按不含它的面板区域算：信息栏在面板的哪一头，
       // 就把那一头收回来（底部工具栏的信息栏在面板顶部，顶部工具栏的则在底部）
       let effectiveTop = rect.top;
       let effectiveBottom = rect.bottom;
       if (mobileInfo && element.contains(mobileInfo)) {
-        const infoRect = mobileInfo.getBoundingClientRect();
+        const infoRect = layoutRect(mobileInfo);
         if (infoRect.height > 0) {
           const topGap = Math.abs(infoRect.top - rect.top);
           const bottomGap = Math.abs(rect.bottom - infoRect.bottom);

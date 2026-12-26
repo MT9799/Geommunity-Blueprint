@@ -363,15 +363,15 @@
             <p class="footer-note" data-i18n="index.footer">Geommunity Blueprint · GitHub Page</p>
         </footer>
     </div>
-    <script src="./src/static/js/readme-dialog.js"></script>
+    <script defer src="./src/static/js/readme-dialog.js"></script>
     <!-- 首页是站点最上一层：载入它才会执行「退回上一层就清掉下一层记录」的那段逻辑
          （这个模块只在被调用时才会去读 data/ 下的 json，首页不调用，所以没有额外请求） -->
-    <script src="./src/levels-data.js"></script>
+    <script defer src="./src/levels-data.js"></script>
     <!-- 「清除缓存」：本机保存的作图记录（历史记录） -->
-    <script src="./src/static/js/recordStore.js"></script>
+    <script defer src="./src/static/js/recordStore.js"></script>
     <!-- 首页预设页复用画板预设按钮的正式样例函数，保证预览与画板口径一致 -->
-    <script src="./src/static/js/stylePanel.js"></script>
-    <script src="./src/static/js/record-manager.js"></script>
+    <script defer src="./src/static/js/stylePanel.js"></script>
+    <script defer src="./src/static/js/record-manager.js"></script>
     <script>
         // 首页：按当前语言刷新文案，并标出选中的语言
         document.title = t('index.title');

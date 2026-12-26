@@ -1042,28 +1042,28 @@ fill="transparent" stroke-width="10" stroke-linejoin="round"/>
     <script>
         const STATIC_URL = "./static/";  // 生成 "./static/"
     </script>
-    <script src="./static/js/toolsFunction.js"></script>
-    <script src="./static/js/toolTemplate.js"></script>
-    <script src="./static/js/storageLoad.js"></script>
-    <script src="./static/js/editToolBag.js"></script>
-    <script src="./static/js/geometryToolBag.js"></script>
-    <script src="./static/js/constructToolBag.js"></script>
-    <script src="./static/js/geometry.js"></script>
-    <script src="./static/js/canvas.js"></script>
+    <script defer src="./static/js/toolsFunction.js"></script>
+    <script defer src="./static/js/toolTemplate.js"></script>
+    <script defer src="./static/js/storageLoad.js"></script>
+    <script defer src="./static/js/editToolBag.js"></script>
+    <script defer src="./static/js/geometryToolBag.js"></script>
+    <script defer src="./static/js/constructToolBag.js"></script>
+    <script defer src="./static/js/geometry.js"></script>
+    <script defer src="./static/js/canvas.js"></script>
 <!-- 关系雷达的判定内核（面板本身在 board-tools.js 里，与画板上其它面板一致；
      这一份放 solver/ 下，因为 worker 里的启发式打分以后也要用同一套判定，见 importScripts） -->
-<script src="./solver/bs-relations.js"></script>
-    <script src="./static/js/tool.js"></script>
-    <script src="./static/js/stylePanel.js"></script>
-    <script src="./static/js/geometryItem.js"></script>
-    <script src="./static/js/index.js"></script>
-    <script src="./board-tools.js"></script>
+<script defer src="./solver/bs-relations.js"></script>
+    <script defer src="./static/js/tool.js"></script>
+    <script defer src="./static/js/stylePanel.js"></script>
+    <script defer src="./static/js/geometryItem.js"></script>
+    <script defer src="./static/js/index.js"></script>
+    <script defer src="./board-tools.js"></script>
     <!-- ggb 导入：要在 board-tools.js 提供 parseGmt / boardGmt 之后 -->
-    <script src="./static/js/ggbImport.js"></script>
+    <script defer src="./static/js/ggbImport.js"></script>
     <!-- 移动工具选中图形后的上下文菜单（桌面右键 / 手机点击） -->
-    <script src="./static/js/selectionMenu.js"></script>
+    <script defer src="./static/js/selectionMenu.js"></script>
     <!-- 历史记录：数据层 + 面板（要排在 index.js / board-tools.js 之后） -->
-    <script src="./static/js/recordStore.js"></script>
-    <script src="./static/js/recordPanel.js"></script>
+    <script defer src="./static/js/recordStore.js"></script>
+    <script defer src="./static/js/recordPanel.js"></script>
 </body>
 </html>
