@@ -13860,6 +13860,42 @@
         ]
     },
     {
+        "id": "gcw2026-5",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-5/gcw2026-5.gmt",
+        "title": "26w.5 三足与线上中点",
+        "subtitle": "如图，给定共线的三点Ha、Ta、Ma及平面内一直线，作一个△ABC，使得顶点A在BC上的垂足为Ha，∠BAC的角平分线与BC交于Ta，BC的中点为Ma，且AC的中点Mb在给定直线上。",
+        "targetSteps": "14L / 17E",
+        "diagram": "levels/geomcontest/gcw2026-5/gcw2026-5.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "三点共线",
+            "垂足",
+            "中点",
+            "角平分线足",
+            "复原三角形",
+            "还原三角形",
+            "clipt",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "14L",
+                "file": "levels/geomcontest/gcw2026-5/14L.png"
+            },
+            {
+                "star": "17E",
+                "file": "levels/geomcontest/gcw2026-5/17E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2026-5/2V.png"
+            }
+        ]
+    },
+    {
         "id": "gc2026-1",
         "pack": "geomcontest",
         "file": "levels/geomcontest/gc2026-1/gc2026-1.gmt",
