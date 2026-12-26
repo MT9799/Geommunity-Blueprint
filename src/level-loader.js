@@ -16,7 +16,11 @@
   document.title = (typeof t === 'function' ? t('level.pageTitle') : '关卡游玩') + titleSuffix;
   let levelInfo;
   let packInfo;
-  loadLevelsData().then(({ packs, levels }) => {
+  // defer 脚本虽保序，但这里发起的异步 fetch 回调可能抢在后续 defer 脚本（board-tools
+  // 提供 parseGmt / boardGmt、playPage 的 resizeCanvas）执行前触发，导致「parseGmt is not
+  // defined」或画幅按未就绪的画布尺寸算偏（偶发空关卡 / 画幅变大）。等 DOMContentLoaded
+  // 时所有 defer 脚本就位、画布尺寸已定，再开始加载，彻底消除顺序竞态。
+  const start = () => loadLevelsData().then(({ packs, levels }) => {
     packInfo = packs.find(item => item.id === pack);
     levelInfo = levels.find(item => item.id === id && item.pack === pack);
     if (!levelInfo) throw new Error(`Level not found: ${pack}/${id}`);
@@ -106,4 +110,6 @@
     document.body.classList.remove('tools-pending');
     window.__resolvePageReady?.();
   });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
+  else start();
 })();
