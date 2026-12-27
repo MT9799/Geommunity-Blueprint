@@ -124,10 +124,11 @@ Levels and the board's "Import / export gmt" all use the same parser.
 | `PolarLine[A,c]` | polar line | the polar line of point A with respect to circle c |
 | `CopyAngle[A,B,C,D,E]` | copied-angle ray | vertex E, with D a point on the starting side |
 | `FixAngle[A,B,x]` | fixed-angle ray | vertex A, starting side AB, rotated counter-clockwise by x degrees |
+| `ShiftSeg[A,B,C]` | translated segment | C′ = C + A − B; returns segment C–C′ (parse / export only, no construction tool) |
 
 `#geom=` is a board extension and may appear anywhere in the gmt; programs that do not support it read the base object as a full circle. `#internal=id` marks an object as an internal construction object; ids starting with `med` are treated as internal automatically. Internal objects still take part in dependencies and export, but are not shown on the canvas, in the element list, in styles or in user selection.
 
-> Importing `ShiftSeg` and similar commands is not supported yet: such an object is dropped with everything that depends on it, while the rest parses normally (current level files do not use `ShiftSeg`).
+> `ShiftSeg` can be imported and exported back, but no construction tool is provided for it. `Linepoint` parameters on segments / rays are clamped to the original game's range (Segment `[0.001,0.999]`, Ray `≥0.001`).
 
 > Do not use an `EdgePoint` to define figures other than lines / segments / rays (such as `A` in `Line[A,B]` or `CopyAngle[A,B,C,D,E]`), or precision problems may occur.
 
@@ -172,7 +173,7 @@ Once the intersection arguments are set, the intersection is "remembered": when 
 | gmt | Purpose |
 | --- | --- |
 | `initial` | objects shown initially (black, unlabelled) |
-| `named` | labelled initial conditions (also shown initially). In `named=A.M`, `A` is the variable name and `M` the label to display; with just `A`, the label is `A` |
+| `named` | labelled initial conditions (also shown initially). In `named=A.M`, `A` is the variable name and `M` the label to display; with just `A`, the label is `A`. An optional third segment is the label angle (clockwise positive, 0° = right, default -45° = 45° counter-clockwise), e.g. `A.A.90` |
 | `hidden` | objects hidden on the board while drawing (never shown) |
 | `movepoints` | movable points: shown and draggable while the move tool is active, hidden after switching tools |
 | `result` | the goal; several lines are allowed (multiple solutions). In `a:b,c,d` the part before the colon is the object to **judge** and the part after is the figure to **show once solved** (used when a line is judged but a segment is shown); with no colon the judged objects are shown themselves. A check runs after every figure is produced: as soon as any single `result` line's judged objects all exist, the level is cleared and the corresponding figures show in gold; producing several counts as multiple solutions |

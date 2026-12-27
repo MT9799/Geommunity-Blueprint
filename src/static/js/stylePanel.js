@@ -48,6 +48,102 @@ function appendStyleControl(row, title, control) {
     row.appendChild(control);
 }
 
+/**
+ * 点的标签位置角度滑动条 过程函数
+ * 范围 -180..180，顺时针为正（0° 正右方），默认 -45°（逆时针 45°，即 named 不带参数）。
+ * 往右拉顺时针增大、往左拉逆时针增大；实时拖动回调 onChange(angle, live)
+ * @param {number} angle 当前角度
+ * @param {Function} onChange (angle, live) => void
+ * @returns {Object} 一行 DOM（标题 + 滑动条 + 数值）
+ */
+function createLabelAngleSlider(angle, onChange) {
+    const row = document.createElement('div');
+    row.className = 'style-popup-row';
+    const title = document.createElement('span');
+    title.className = 'style-popup-title';
+    title.textContent = styleText('board.styleLabelAngle', '标签角');
+    row.appendChild(title);
+
+    // 自定义拖动（1px = 1°，可精确到 1°）：原生 range 在约 180px 宽轨道上映射 360°
+    // 会按 2°/像素跳变，拖动时只能 2° 2° 变化。这里用 pointer 位移按 1px/度累加。
+    const slider = document.createElement('div');
+    slider.className = 'style-label-angle-slider';
+    slider.tabIndex = 0;
+    slider.setAttribute('role', 'slider');
+    slider.setAttribute('aria-label', styleText('board.styleLabelAngle', '标签角'));
+    slider.setAttribute('aria-valuemin', '-180');
+    slider.setAttribute('aria-valuemax', '180');
+    const track = document.createElement('div');
+    track.className = 'style-angle-track';
+    const fill = document.createElement('div');
+    fill.className = 'style-angle-fill';
+    const zero = document.createElement('div');
+    zero.className = 'style-angle-zero';
+    zero.style.left = '50%';
+    const knob = document.createElement('div');
+    knob.className = 'style-angle-knob';
+    track.append(fill, zero, knob);
+    slider.appendChild(track);
+
+    const value = document.createElement('span');
+    value.className = 'style-inline-value style-label-angle-value';
+    row.appendChild(slider);
+    row.appendChild(value);
+
+    let current = Math.round(angle);
+    const render = () => {
+        const pct = (current + 180) / 360 * 100;
+        fill.style.left = `${Math.min(50, pct)}%`;
+        fill.style.width = `${Math.abs(pct - 50)}%`;
+        knob.style.left = `${pct}%`;
+        value.textContent = `${current}°`;
+        slider.setAttribute('aria-valuenow', String(current));
+    };
+    const set = (a, live) => {
+        const next = Math.max(-180, Math.min(180, Math.round(a)));
+        if (next === current) return;
+        current = next;
+        render();
+        onChange(current, live);
+    };
+    render();
+
+    let dragging = false, startX = 0, startVal = 0;
+    slider.addEventListener('pointerdown', event => {
+        dragging = true;
+        // 点击轨道任意位置先跳到对应角度，再以该角度为起点做 1° 精调拖动
+        const rect = track.getBoundingClientRect();
+        if (rect.width > 0) {
+            const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            set(Math.round(ratio * 360 - 180), true);
+        }
+        startX = event.clientX;
+        startVal = current;
+        slider.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+    slider.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        // 1 像素 = 1 度，精确到 1°
+        set(startVal + (event.clientX - startX), true);
+    });
+    const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        onChange(current, false);
+    };
+    slider.addEventListener('pointerup', finish);
+    slider.addEventListener('pointercancel', finish);
+    slider.addEventListener('keydown', event => {
+        const step = event.shiftKey ? 10 : 1;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowUp') { set(current + step, true); onChange(current, false); event.preventDefault(); }
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') { set(current - step, true); onChange(current, false); event.preventDefault(); }
+        else if (event.key === 'Home') { set(-180, true); onChange(current, false); event.preventDefault(); }
+        else if (event.key === 'End') { set(180, true); onChange(current, false); event.preventDefault(); }
+    });
+    return row;
+}
+
 /** 记号的无障碍/悬停文字（示意图本身用 SVG 画，避免不同设备字体差异） */
 const MARK_LABELS = ['——', '—|—', '—||—', '—|||—', '—>—', '—>>—', '—>>>—'];
 
@@ -98,7 +194,7 @@ function markSvgElement(mark) {
  * @param {Function} onChange 选中某一项
  * @returns {Object} 容器元素
  */
-function createMarkSelect(current, onChange) {
+function createMarkSelect(current, onChange, options = {}) {
     const box = document.createElement('div');
     box.className = 'style-mark-select';
     const button = document.createElement('button');
@@ -106,9 +202,35 @@ function createMarkSelect(current, onChange) {
     button.className = 'style-mark-button';
     button.setAttribute('aria-label', typeof t === 'function' ? t('board.styleMark') : '记号');
     const menu = document.createElement('div');
-    menu.className = 'style-mark-menu';
+    menu.className = 'style-mark-menu' + (options.openUp ? ' open-up' : '');
     menu.hidden = true;
     const close = () => { menu.hidden = true; box.classList.remove('open'); };
+    // 元素一览详情的 .item-container 有 overflow-y:auto（max-height:40vh），绝对定位的下拉会被
+    // 它的边界裁切。打开时改用 position:fixed 按按钮位置定位（无 transform 祖先，相对视口），
+    // 就能完整显示到容器外面；菜单仍在 box 内，详情重绘时随 holder 一起清理，不会残留
+    const positionFixedMenu = () => {
+        if (!options.openUp) return;
+        menu.style.position = 'fixed';
+        menu.style.top = 'auto';
+        menu.style.bottom = 'auto';
+        menu.style.left = 'auto';
+        // fixed 下 CSS 的 min-width:100% 会相对视口算，把菜单撑成整屏宽；按按钮宽度固定
+        const btnRect = button.getBoundingClientRect();
+        menu.style.minWidth = `${Math.round(btnRect.width)}px`;
+        menu.style.width = `${Math.round(btnRect.width)}px`;
+        const menuRect = menu.getBoundingClientRect();
+        const gap = 4, margin = 8;
+        // 优先向上展开；上方放不下就向下；再不行就贴视口内
+        let top = btnRect.top - gap - menuRect.height;
+        if (top < margin) top = btnRect.bottom + gap;
+        if (top + menuRect.height > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - margin - menuRect.height);
+        }
+        let left = btnRect.left;
+        if (left + menuRect.width > window.innerWidth - margin) left = window.innerWidth - margin - menuRect.width;
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.left = `${Math.round(left)}px`;
+    };
     const setIcon = value => {
         button.innerHTML = '';
         button.appendChild(markSvgElement(value));
@@ -133,6 +255,7 @@ function createMarkSelect(current, onChange) {
         event.stopPropagation();
         menu.hidden = !menu.hidden;
         box.classList.toggle('open', !menu.hidden);
+        if (!menu.hidden) positionFixedMenu();
     });
     box.appendChild(button);
     box.appendChild(menu);
@@ -379,42 +502,65 @@ function openStylePopup(options) {
         const widthRow = addRow(isPoint ? styleText('board.styleSize', '大小') : styleText('board.styleWidth', '粗细'));
         addWidthBar(widthRow, width, isPoint, value => { apply({width: value}); draw(); });
 
-        // 标签：一个开关（开 = 显示标签，关 = 不显示）
-        // 虚线与它并排在同一行（只有直线与圆有，点没有这个开关）：开 = 画成虚线，各模式默认关
-        // 网格（格线）不给「标签」开关：那一行只剩虚线（行名也跟着换）
+        // 一行最多放 2 个开关：
+        //   点：标签 隐藏 / 标签角
+        //   线 / 圆：标签 虚线 / 隐藏（记号） / 标签角
+        //   网格（hideLabel）：只留虚线；线段工具预设（无 showHide）：记号单独一行
         const dashedTip = styleText('board.styleDashed', '虚线');
-        const labelRow = addRow(options.hideLabel ? dashedTip : styleText('board.styleLabel', '标签'));
-        labelRow.classList.add('style-popup-row-pair');
-        if (!options.hideLabel) {
-            labelRow.appendChild(createStyleSwitch(!!style.showName, styleText('board.styleShowLabel', '显示标签'),
-                style.showName ? styleText('board.styleShowLabel', '显示标签') : styleText('board.styleHideLabel', '不显示标签'),
-                () => { apply({showName: !style.showName}); draw(); }));
-        }
-        if (!isPoint && !options.hideDashed) {
+        const hideTip = styleText('board.styleHide', '隐藏');
+        const labelSwitch = () => createStyleSwitch(!!style.showName, styleText('board.styleShowLabel', '显示标签'),
+            style.showName ? styleText('board.styleShowLabel', '显示标签') : styleText('board.styleHideLabel', '不显示标签'),
+            () => { apply({showName: !style.showName}); draw(); });
+        const dashedSwitch = () => {
             const dashed = style.dashed === true;
-            appendStyleControl(labelRow, dashedTip, createStyleSwitch(dashed, dashedTip,
+            return createStyleSwitch(dashed, dashedTip,
                 dashed ? styleText('board.styleDashedOnTip', '虚线，点一下变回实线') : styleText('board.styleDashedOffTip', '实线，点一下变虚线'),
-                () => { apply({dashed: !dashed}); draw(); }));
+                () => { apply({dashed: !dashed}); draw(); });
+        };
+        const hideSwitch = () => {
+            const hidden = style.visible === false;
+            return createStyleSwitch(hidden, styleText('board.styleHideObject', '隐藏对象'),
+                hidden ? styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示') : styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象'),
+                () => { apply({visible: !hidden}); draw(); });
+        };
+
+        // 第一行：点 =「标签 + 隐藏」；线 / 圆 =「标签 + 虚线」（网格只留虚线）
+        const row1 = addRow(options.hideLabel ? dashedTip : styleText('board.styleLabel', '标签'));
+        row1.classList.add('style-popup-row-pair');
+        if (!options.hideLabel) row1.appendChild(labelSwitch());
+        if (isPoint) {
+            if (options.showHide) appendStyleControl(row1, hideTip, hideSwitch());
+        } else if (!options.hideDashed) {
+            appendStyleControl(row1, dashedTip, dashedSwitch());
         }
 
-        // 隐藏对象（只有「调整已选中对象的样式」这个弹层有）：点一下就把当前对象藏起来
+        // 第二行（线 / 圆）：「隐藏 +（记号）」
         if (options.showHide) {
-            const hideRow = addRow(styleText('board.styleHide', '隐藏'));
-            const hidden = style.visible === false;
-            hideRow.appendChild(createStyleSwitch(hidden, styleText('board.styleHideObject', '隐藏对象'),
-                hidden ? styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示') : styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象'),
-                () => { apply({visible: hidden ? true : false}); draw(); }));
-            // 测量对象等需要额外行的类型：把弹层、addRow、apply、draw 交回去自行追加
             if (typeof options.extraRows === 'function') options.extraRows(popup, addRow, apply, draw);
-            // 线段记号的下拉放在「隐藏」开关右边
-            if (options.showMark) {
-                appendStyleControl(hideRow, styleText('board.styleMark', '记号'), createMarkSelect(style.mark || 0,
-                    value => { apply({mark: value}); draw(); }));
+            if (!isPoint) {
+                const row2 = addRow(hideTip);
+                row2.classList.add('style-popup-row-pair');
+                row2.appendChild(hideSwitch());
+                if (options.showMark) {
+                    appendStyleControl(row2, styleText('board.styleMark', '记号'), createMarkSelect(style.mark || 0,
+                        value => { apply({mark: value}); draw(); }));
+                }
             }
         }else if (options.showMark) {
             // 没有隐藏开关时（线段工具的预设）单独一行放记号下拉
             const markRow = addRow(styleText('board.styleMark', '记号'));
             markRow.appendChild(createMarkSelect(style.mark || 0, value => { apply({mark: value}); draw(); }));
+        }
+
+        // 点 / 线 / 圆的标签位置角度滑动条独占一行（0° 正右方、顺时针为正、默认 -45°）
+        const showLabelAngle = typeof options.showLabelAngle === 'boolean'
+            ? options.showLabelAngle
+            : (isPoint || ['line', 'circle'].includes(options.sampleType));
+        if (showLabelAngle && !options.hideLabel) {
+            popup.appendChild(createLabelAngleSlider(
+                typeof style.labelAngle === 'number' ? style.labelAngle : -45,
+                (angle, live) => { apply({labelAngle: angle}, live); if (!live) draw(); }
+            ));
         }
 
         // 预设弹层才给「恢复默认」；调整已选中对象的弹层没有这个概念
@@ -594,6 +740,8 @@ function openObjectStylePopup(anchor) {
         // 选中线段时在「隐藏」右侧多一个「记号」下拉
         showMark: allSegments,
         hideLabel: isGrid,
+        // 点 / 线 / 圆都可调标签角（测量对象、网格不给）
+        showLabelAngle: !isGrid && targetsOf().every(item => ['point', 'line', 'circle'].includes(item.getType())),
         // 被标记的对象要显示它自己的样式色 / 标签状态，而不是黑 / 蓝 / 金这套标记显示色
         get: () => {
             const own = ownStyleOfElement(element);
@@ -604,6 +752,7 @@ function openObjectStylePopup(anchor) {
                 visible: element.getVisible(),
                 dashed: element.getDashed(),
                 mark: element.getMark ? element.getMark() : 0,
+                labelAngle: typeof element.getLabelAngle === 'function' ? element.getLabelAngle() : -45,
             };
         },
         apply: (patch, live) => {
@@ -611,6 +760,7 @@ function openObjectStylePopup(anchor) {
                 if (patch.color) item.modifyColor(patch.color);
                 if (patch.width) item.modifyWidth(patch.width);
                 if (patch.dashed !== undefined) item.modifyDashed(patch.dashed);
+                if (patch.labelAngle !== undefined && typeof item.modifyLabelAngle === 'function') item.modifyLabelAngle(patch.labelAngle);
                 if (!isGrid && patch.mark !== undefined) item.modifyMark(patch.mark);
                 if (!isGrid && patch.showName !== undefined) item.modifyShowName(patch.showName);
                 if (!isGrid && patch.visible !== undefined) setElementVisible(item, patch.visible);
@@ -1068,31 +1218,52 @@ function renderInlineStyleControls(container, element, onChange, readOnly) {
             appendStyleControl(addRow(dashedLabel), dashedLabel, createStyleSwitch(gridDashed, dashedLabel, gridDashed ? dashedOnTip : dashedOffTip,
                 () => { each(item => item.modifyDashed(!item.getDashed())); draw(); done(); }));
         } else {
-            const labelRow = addRow(styleText('board.styleLabel', '标签'));
-            labelRow.classList.add('style-popup-row-pair');
-            labelRow.appendChild(createStyleSwitch(!!target.getShowName(), styleText('board.styleShowLabel', '显示标签'),
+            // 一行最多放 2 个开关：
+            //   点：标签 隐藏 / 标签角
+            //   线 / 圆：标签 虚线 / 隐藏（记号） / 标签角
+            const labelSwitch = () => createStyleSwitch(!!target.getShowName(), styleText('board.styleShowLabel', '显示标签'),
                 target.getShowName() ? styleText('board.styleShowLabel', '显示标签') : styleText('board.styleHideLabel', '不显示标签'),
-                () => { const item = current(); item.modifyShowName(!item.getShowName()); draw(); done(); }));
-            if (!isPoint) {
+                () => { const item = current(); item.modifyShowName(!item.getShowName()); draw(); done(); });
+            const dashedSwitch = () => {
                 const dashed = target.getDashed();
-                appendStyleControl(labelRow, dashedLabel, createStyleSwitch(dashed, dashedLabel, dashed ? dashedOnTip : dashedOffTip,
-                    () => { const item = current(); item.modifyDashed(!item.getDashed()); draw(); done(); }));
-            }
+                return createStyleSwitch(dashed, dashedLabel, dashed ? dashedOnTip : dashedOffTip,
+                    () => { const item = current(); item.modifyDashed(!item.getDashed()); draw(); done(); });
+            };
+            const hideSwitch = () => createStyleSwitch(!target.getVisible(),
+                styleText('board.styleHideObject', '隐藏对象'),
+                target.getVisible() ? styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象') : styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示'),
+                () => { const item = current(); setElementVisible(item, !item.getVisible()); draw(); done(); });
 
-            // 隐藏对象（网格不给：它当作一整块，不能被隐藏）
-            const hideRow = addRow(styleText('board.styleHide', '隐藏'));
-            const hidden = !target.getVisible();
-            hideRow.appendChild(createStyleSwitch(hidden, styleText('board.styleHideObject', '隐藏对象'),
-                hidden ? styleText('board.styleRestoreObjectTip', '已隐藏，点一下恢复显示') : styleText('board.styleHideThisObjectTip', '点一下隐藏这个对象'),
-                () => { const item = current(); setElementVisible(item, !item.getVisible()); draw(); done(); }));
-            // 线段记号放在「隐藏」开关右侧（与画布上的样式弹层一致）
-            if (isSegment) {
-                appendStyleControl(hideRow, styleText('board.styleMark', '记号'),
-                    createMarkSelect(target.getMark ? target.getMark() : 0, value => {
-                        each(item => item.modifyMark(value));
-                        draw();
-                        done();
-                    }));
+            const row1 = addRow(styleText('board.styleLabel', '标签'));
+            row1.classList.add('style-popup-row-pair');
+            row1.appendChild(labelSwitch());
+            if (isPoint) {
+                appendStyleControl(row1, styleText('board.styleHide', '隐藏'), hideSwitch());
+            } else {
+                appendStyleControl(row1, dashedLabel, dashedSwitch());
+                const row2 = addRow(styleText('board.styleHide', '隐藏'));
+                row2.classList.add('style-popup-row-pair');
+                row2.appendChild(hideSwitch());
+                if (isSegment) {
+                    // 元素一览详情高度有限，记号下拉往上展开，避免超出框底
+                    appendStyleControl(row2, styleText('board.styleMark', '记号'),
+                        createMarkSelect(target.getMark ? target.getMark() : 0, value => {
+                            each(item => item.modifyMark(value));
+                            draw();
+                            done();
+                        }, {openUp: true}));
+                }
+            }
+            // 点 / 线 / 圆的标签位置角度滑动条独占下一行（0° 正右方、顺时针为正、默认 -45°）
+            if (['point', 'line', 'circle'].includes(target.getType())) {
+                holder.appendChild(createLabelAngleSlider(
+                    typeof target.getLabelAngle === 'function' ? target.getLabelAngle() : -45,
+                    (angle, live) => {
+                        each(item => item.modifyLabelAngle(angle));
+                        if (typeof drawContent === 'function') drawContent();
+                        if (!live) done();
+                    }
+                ));
             }
         }
     };
@@ -1216,8 +1387,18 @@ function createStyleSample(type, style, options = {}) {
         inner.setAttribute("stroke", "none");
         svg.appendChild(inner);
 
-        // 标签固定在图标右下角
-        if (style.showName) svg.appendChild(createStyleSampleLabel('A', 64, 90, style.color));
+        // 标签按 labelAngle 围绕点实时预览（0° 正右方、顺时针为正、默认 -45° 即右上）
+        if (style.showName) {
+            const angleDeg = typeof style.labelAngle === 'number' ? style.labelAngle : -45;
+            const rad = angleDeg * Math.PI / 180;
+            const dist = 32;
+            const lx = 50 + Math.cos(rad) * dist;
+            const ly = 50 + Math.sin(rad) * dist;
+            const label = createStyleSampleLabel('A', lx, ly, style.color);
+            label.setAttribute('text-anchor', 'middle');
+            label.setAttribute('dominant-baseline', 'central');
+            svg.appendChild(label);
+        }
     }else if (type === 'line') {
         // 45° 斜线，穿过图标中心；标签放在右下角
         const line = document.createElementNS(svgNS, "line");

@@ -2227,6 +2227,7 @@
     if (item.getType() === 'line') {
       const draw = dict.drawType === 'lineSegment' ? 'Segment' : dict.drawType === 'ray' ? 'Ray' : 'Line';
       switch (base.type) {
+        case 'shiftSeg': return `${id}=ShiftSeg[${args[0]},${args[1]},${args[2]}]`;
         case 'twoPoints': return `${id}=${draw}[${args[0]},${args[1]}]`;
         case 'perpendicular': return `${id}=Perp[${args[0]},${args[1]}]`;
         case 'parallel': return `${id}=Parallel[${args[0]},${args[1]}]`;
@@ -2345,6 +2346,7 @@
       if (entry.dashed !== undefined && typeof item.modifyDashed === 'function') item.modifyDashed(!!entry.dashed);
       if (entry.visible !== undefined && typeof item.modifyVisible === 'function') item.modifyVisible(!!entry.visible);
       if (entry.name && typeof item.modifyName === 'function') item.modifyName(entry.name);
+      if (entry.labelAngle !== undefined && typeof item.modifyLabelAngle === 'function') item.modifyLabelAngle(entry.labelAngle);
     });
   };
 
@@ -2781,7 +2783,13 @@
     const named = geometryManager.getAllByOrder().filter(item => namedSet.has(item.getId())).map(item => {
       const id = item.getId();
       const name = item.getName();
-      return name && name !== id ? `${id}.${name}` : id;
+      const label = name && name !== id ? name : id;
+      // 标签角调过（≠默认 -45 或显式调回 -45）时写三段式 `ID.标签名.角度`；
+      // 标签显示内容为默认（name === id）时也要重复一遍 id 占位，免得角度被当成标签名
+      const angle = typeof item.getLabelAngle === 'function' ? item.getLabelAngle() : -45;
+      const touched = typeof item.getLabelAngleTouched === 'function' && item.getLabelAngleTouched();
+      if (angle !== -45 || touched) return `${id}.${label}.${angle}`;
+      return label !== id ? `${id}.${label}` : id;
     });
     // 设定行：无论有没有标记都写出来，没有标记的留空，方便对照与手动编辑
     const listOf = key => [...(geometryElementLists?.[key] || [])];
@@ -2874,7 +2882,7 @@
    *   Circle3[A,B,C] / Intersect[对象1,对象2,x] / Linepoint[对象,x] / Midpoint[A,B] /
    *   Perp[A,s] / Parallel[A,s] / PBisect[A,B] / ABisect[A,B,C] / CenterPoint[c]
    * 设定行：initial / named / hidden / movepoints / result / explore
-   * 暂不支持：ShiftSeg 以及 rules（限制条件），遇到时连同依赖它的对象一并丢弃
+   * 暂不支持：rules（限制条件），遇到时忽略
    * @param {string} text
    * @returns {{elements: Object[], lists: Object}}
    */
@@ -2883,8 +2891,9 @@
     const shapeExtensions = new Map();
     const internalIds = new Set();
     const lists = {initial: [], named: [], hidden: [], movepoints: [], result: [], resultShown: [], explore: []};
-    // named=A.M 里 M 是要显示出来的标签名
+    // named=A.M 里 M 是要显示出来的标签名；第三段为标签角度（顺时针为正，见 named=A.M.90）
     const namedLabels = new Map();
+    const namedAngles = new Map();
     // result 可以有多条（多解），每条各自记录：判定对象 + 判定成功后要显示的图形
     const resultGroups = [];
     // 指令名大小写不敏感
@@ -2894,6 +2903,7 @@
       perp: 'Perp', parallel: 'Parallel', bisect: 'PBisect', pbisect: 'PBisect', abisect: 'ABisect',
       centerpoint: 'CenterPoint', fixangle: 'FixAngle', tangent: 'Tangent', polarline: 'PolarLine',
       copyangle: 'CopyAngle', edgepoint: 'EdgePoint', polarpoint: 'PolarPoint',
+      shiftseg: 'ShiftSeg',
     };
     // 网格关卡：模板头两行注释记着网格大小与网格线段样式
     let grid = null;
@@ -2947,12 +2957,23 @@
         // named=A.M：A 是作图过程中的变量名（对象 ID），M 是要显示出来的标签名；
         // 只写一个名字（named=A）时标签就取这个名字
         value.split(',').map(item => item.trim()).filter(Boolean).forEach(item => {
-          const [idPart, labelPart] = item.split('.');
+          const [idPart, labelPart, anglePart] = item.split('.');
           const id = (idPart || '').trim();
           if (!id) return;
           lists.named.push(id);
           if (labelPart && labelPart.trim()) namedLabels.set(id, labelPart.trim());
+          // 第三段是标签角度（顺时针为正，0° 正右方，缺省 -45° 即逆时针 45°）
+          if (anglePart !== undefined && anglePart.trim() !== '') {
+            const angle = Number(anglePart.trim());
+            if (Number.isFinite(angle)) namedAngles.set(id, angle);
+          }
         });
+        continue;
+      }
+      // 原版游戏的 initial* 是前缀通配（initial、initial1、initial2… 都进给定集合），
+      // 本程序导出仍统一写 initial=（含多行），这里载入时按前缀累积即可
+      if (key.startsWith('initial')) {
+        lists.initial.push(...value.split(',').map(item => item.trim()).filter(Boolean));
         continue;
       }
       if (Object.keys(lists).includes(key)) {
@@ -3147,6 +3168,14 @@
           if (ids.length < 5 || ids.includes(null)) return null;
           return {...baseDict, type: 'line', drawType: 'ray', base: {type: 'copyAngle', basesId: ids, value: 0}};
         }
+        case 'ShiftSeg': {
+          // ShiftSeg[A,B,C]：C′ = C + A − B，返回线段 C–C′。
+          // 原版会生成内部点 C′ 但不进入可引用名表；这里直接用 base.type='shiftSeg'、
+          // basesId=[A,B,C] 表达，导出时还原成 ShiftSeg[A,B,C]，无需额外内部点对象
+          const basesId = basesOf(args, 3);
+          if (!basesId) return null;
+          return {...baseDict, type: 'line', drawType: 'lineSegment', base: {type: 'shiftSeg', basesId: basesId, value: 0}};
+        }
         case 'FixAngle': {
           // FixAngle[A,B,x]：以 A 为顶点、AB 为始边逆时针转过 x 度的射线
           const point = reference(args[0]);
@@ -3198,6 +3227,10 @@
       // named=A.M 时把显示名换成 M（对象 ID 仍是 A）
       const label = namedLabels.get(item.id);
       if (label) item.name = label;
+      // named=A.M.n 的第三段指定标签角度（顺时针为正）；没有则保持默认 -45
+      // 这里 item 是待 loadStorage 反序列化的 dict，直接写字段（deserialization 会读 elementDict.labelAngle）
+      const angle = namedAngles.get(item.id);
+      if (angle !== undefined) item.labelAngle = angle;
     });
     // name 集合表示「显示标签的对象」（画板既有的选定栏命名）
     result.name = elements.filter(item => item.showName).map(item => item.id);

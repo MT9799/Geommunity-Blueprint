@@ -96,6 +96,7 @@
         decimals: 'board.styleMetricDecimals', fillOpacity: 'board.styleMetricOpacity',
         angleRadiusLevel: 'board.styleMetricRadius', showName: 'board.styleLabel', dashed: 'board.styleDashed',
         mark: 'board.styleMark', colorChoice: 'board.styleColorMode',
+        labelAngle: 'board.styleLabelAngle',
     };
 
     function presetText(key, fallback) {
@@ -256,7 +257,7 @@
                 preset.width, value => commit('width')(Number(value)));
             addField('width', widthControl);
             if (activeType === 'line' || activeType === 'circle') {
-                // 标签与虚线两个开关共占第二行右格，在格内左右平分
+                // 标签、虚线、（线还有记号）共占第二行右格，在格内平分
                 const group = document.createElement('div');
                 group.className = 'preset-field preset-switch-group';
                 const showField = document.createElement('div');
@@ -271,12 +272,42 @@
                 dashCaption.textContent = presetText('dashed');
                 dashField.append(dashCaption, dashed.wrap);
                 group.append(showField, dashField);
+                if (activeType === 'line') {
+                    const markField = document.createElement('div');
+                    markField.className = 'preset-field';
+                    const markCaption = document.createElement('span');
+                    markCaption.textContent = presetText('mark');
+                    markField.append(markCaption, selectControl(
+                        [0, 1, 2, 3, 4, 5, 6].map(value => [value, value === 0 ? '—' : String(value)]),
+                        preset.mark || 0, value => commit('mark')(Number(value))));
+                    group.appendChild(markField);
+                }
                 formBox.appendChild(group);
             } else if (activeType === 'point') {
                 addField('showName', show.wrap);
             }
-            if (activeType === 'line') {
-                addField('mark', selectControl([0, 1, 2, 3, 4, 5, 6].map(value => [value, value === 0 ? '—' : String(value)]), preset.mark || 0, value => commit('mark')(Number(value))), true);
+            // 点 / 线 / 圆的标签位置角度：滑条后面显示度数数值，滑动时实时刷新预览窗口
+            // （0° 正右方、顺时针为正、默认 -45°）
+            if (['point', 'line', 'circle'].includes(activeType)) {
+                const value = typeof preset.labelAngle === 'number' ? preset.labelAngle : -45;
+                const angleWrap = document.createElement('div');
+                angleWrap.className = 'preset-angle-row';
+                const angle = document.createElement('input');
+                angle.type = 'range';
+                angle.min = '-180';
+                angle.max = '180';
+                angle.step = '1';
+                angle.value = String(value);
+                const angleValue = document.createElement('span');
+                angleValue.className = 'preset-angle-value';
+                angleValue.textContent = `${value}°`;
+                angle.addEventListener('input', () => {
+                    const a = Number(angle.value);
+                    angleValue.textContent = `${a}°`;
+                    commit('labelAngle')(a);
+                });
+                angleWrap.append(angle, angleValue);
+                addField('labelAngle', angleWrap, true);
             }
             if (activeType.startsWith('metric')) {
                 // 字号与位数并排，少占一行

@@ -319,6 +319,11 @@
                     entry.mark = mark;
                 }
             }
+            // 标签角度：调过就写进 styles 的 `A°n`（哪怕调回 -45 也视为非默认）
+            if (['point', 'line', 'circle'].includes(item.getType?.()) && typeof item.getLabelAngle === 'function') {
+                const angle = item.getLabelAngle();
+                if (angle !== -45 || item.getLabelAngleTouched?.()) entry.labelAngle = angle;
+            }
             if (typeof item.getVisible === 'function' && !item.getVisible()) entry.visible = false;
             else if (writesVisibility(id)) entry.visible = true;
             if (Object.keys(entry).length) styles[id] = entry;
@@ -478,6 +483,7 @@
             }
             if (entry.dashed !== undefined && typeof item.modifyDashed === 'function') item.modifyDashed(!!entry.dashed);
             if (entry.mark !== undefined && typeof item.modifyMark === 'function') item.modifyMark(entry.mark);
+            if (entry.labelAngle !== undefined && typeof item.modifyLabelAngle === 'function') item.modifyLabelAngle(entry.labelAngle);
         });
     }
 

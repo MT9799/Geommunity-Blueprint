@@ -81,9 +81,9 @@
     const STYLE_WIDTHS = [0.5, 0.75, 1, 1.25, 1.5];
     const STYLE_TYPES = ['point', 'line', 'circle', 'metricLength', 'metricAngle', 'metricArea'];
     const STYLE_DEFAULT = {
-        point: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: true},
-        line: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: false, dashed: false, mark: 0},
-        circle: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: false, dashed: false},
+        point: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: true, labelAngle: -45},
+        line: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: false, dashed: false, mark: 0, labelAngle: -45},
+        circle: {colorChoice: 'auto', color: '#191919', width: 0.75, showName: false, dashed: false, labelAngle: -45},
         metricLength: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, showName: true},
         metricAngle: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, angleRadiusLevel: 3, showName: true},
         metricArea: {color: '#008000', width: 0.5, fontSize: 15, decimals: 2, fillOpacity: 0.1, showName: true},
@@ -95,6 +95,7 @@
             colorChoice: value => ['auto', 'color', 'autoPlayMode'].includes(value) ? value : null,
             color: isColor, width: isWidth,
             showName: value => typeof value === 'boolean' ? value : null,
+            labelAngle: value => Number.isFinite(value) && value >= -180 && value <= 180 ? value : null,
         },
         line: {
             colorChoice: value => ['auto', 'color', 'autoPlayMode'].includes(value) ? value : null,
@@ -102,12 +103,14 @@
             showName: value => typeof value === 'boolean' ? value : null,
             dashed: value => typeof value === 'boolean' ? value : null,
             mark: value => Number.isInteger(value) && value >= 0 && value <= 6 ? value : null,
+            labelAngle: value => Number.isFinite(value) && value >= -180 && value <= 180 ? value : null,
         },
         circle: {
             colorChoice: value => ['auto', 'color', 'autoPlayMode'].includes(value) ? value : null,
             color: isColor, width: isWidth,
             showName: value => typeof value === 'boolean' ? value : null,
             dashed: value => typeof value === 'boolean' ? value : null,
+            labelAngle: value => Number.isFinite(value) && value >= -180 && value <= 180 ? value : null,
         },
         metricLength: {
             color: isColor, width: isWidth,

@@ -1247,13 +1247,19 @@ function setExploreVisibility(explore, remember = true) {
         }
         // 给定图形（initial 与带标签的 named）在探索视图里也要显示
         showInitialOnly();
+        // 玩家主动隐藏的图形（hidden 集合）不能被重刷点亮 —— 尤其撤销 / 重做后
+        // morebarChoice 会调 setExploreVisibility(true, false) 重刷显示，若无条件把
+        // layer==='explore' 或 explore 名单设为可见，刚隐藏的探索图形会冒出来，
+        // 还会和快照里的 visible=false 冲突，表现为「撤销一次隐藏图形反而显示、要多撤一次才删掉」
+        const hiddenIds = (typeof geometryElementLists !== 'undefined' && geometryElementLists.hidden)
+            ? geometryElementLists.hidden : new Set();
         // 探索模式里自己画的图形（归属层 explore）保留显示：探索画布上的图形一直留在
         // 探索管理器里，退出再进来不该消失。按归属层判断，不按 id ——
         // 两套画布各自命名，探索里画的 s7 可能和正式画布里的 s7 同 id（按 id 会把它当成「载入时就存在」而藏起来）
         geometryManagerExplore.getAllByOrder().forEach((item) => {
-            if (item.layer === 'explore') item.modifyVisible(true);
+            if (item.layer === 'explore' && !hiddenIds.has(item.getId())) item.modifyVisible(true);
         });
-        exploreShowIds = [...geometryElementLists.explore].filter((id) => !isGivenObject(id));
+        exploreShowIds = [...geometryElementLists.explore].filter((id) => !isGivenObject(id) && !hiddenIds.has(id));
         exploreShowIds.forEach((id) => geometryManagerExplore.get(id)?.modifyVisible(true));
     }else{
         exploreShowIds.forEach((id) => geometryManagerExplore.get(id)?.modifyVisible(false));

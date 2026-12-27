@@ -127,6 +127,7 @@
             visible: element.getVisible(),
             dashed: element.getDashed(),
             mark: typeof element.getMark === 'function' ? element.getMark() : 0,
+            labelAngle: typeof element.getLabelAngle === 'function' ? element.getLabelAngle() : -45,
             // 测量对象专属样式：菜单里要用字号 / 位数 / 透明度 / 弧半径
             fontSize: typeof element.getFontSize === 'function' ? element.getFontSize() : 15,
             decimals: typeof element.getDecimals === 'function' ? element.getDecimals() : 2,
@@ -148,6 +149,8 @@
             if (patch.dashed !== undefined && supportsStyle(item, 'dashed')) item.modifyDashed(patch.dashed);
             if (patch.mark !== undefined && supportsStyle(item, 'mark')
                 && typeof item.modifyMark === 'function') item.modifyMark(patch.mark);
+            if (patch.labelAngle !== undefined && ['point', 'line', 'circle'].includes(item.getType?.())
+                && typeof item.modifyLabelAngle === 'function') item.modifyLabelAngle(patch.labelAngle);
             // 测量对象专属：方法不存在时自动跳过，混选也不会误伤点线圆
             if (patch.fontSize !== undefined && typeof item.modifyFontSize === 'function') {
                 item.modifyFontSize(patch.fontSize);
@@ -456,6 +459,22 @@
         }
     };
 
+    /** 标签角滑条是否适用于当前选中（点 / 线 / 圆，测量对象不给） */
+    const canLabelAngle = () => {
+        const list = targetsOf();
+        return typeof createLabelAngleSlider === 'function' && list.length
+            && list.every(item => ['point', 'line', 'circle'].includes(item.getType?.()));
+    };
+    /** 在指定容器末尾追加一行标签角滑条 */
+    const appendLabelAngleRow = (container, kind) => {
+        if (!canLabelAngle()) return;
+        const labelStyle = styleOf(item => ['point', 'line', 'circle'].includes(item.getType?.()));
+        container.appendChild(createLabelAngleSlider(labelStyle ? labelStyle.labelAngle : -45, (angle, live) => {
+            apply({labelAngle: angle}, live);
+            if (!live) renderSub(kind);
+        }));
+    };
+
     const buildSwitches = (body, kind) => {
         const style = styleOf();
         const list = targetsOf();
@@ -468,6 +487,9 @@
         const hasSegments = list.some(item => supportsStyle(item, 'mark'));
         addSwitchRow(body, 'board.styleLabel', !!(style && style.showName),
             () => { apply({showName: !(style && style.showName)}); renderSub(kind); });
+        // 电脑版：标签角滑条加在「标签」开关下面一行；
+        // 手机版由 buildStyle 放到最后一行，避免挤进两列开关网格
+        if (mode !== 'mobile') appendLabelAngleRow(body, kind);
         if (hasDashed) {
             const dashedStyle = dashedOf();
             addSwitchRow(body, 'board.styleDashed', !!(dashedStyle && dashedStyle.dashed),
@@ -513,6 +535,13 @@
             buildSwitches(switches, 'style');
         }
         body.appendChild(switches);
+        // 手机版：标签角滑条独占最后一行（两列开关网格之外），避免太拥挤
+        if (mode === 'mobile') {
+            const angleHolder = document.createElement('div');
+            angleHolder.className = 'selection-context-angle-row';
+            appendLabelAngleRow(angleHolder, 'style');
+            if (angleHolder.childElementCount) body.appendChild(angleHolder);
+        }
     };
 
     const runAction = action => {

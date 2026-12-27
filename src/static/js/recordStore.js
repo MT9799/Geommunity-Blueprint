@@ -77,10 +77,12 @@
         dashed: '&',
         // 线段记号（1–6，默认 0 = 无记号所以只写有记号的那些），如 `S1>1`
         mark: '>',
+        // 点的标签位置角度（顺时针为正，默认 -45 = 逆时针 45° 不写），如 `A°90`
+        labelAngle: '°',
         hidden: '@',
         visible: '!',
     };
-    const STYLE_MARK_PATTERN = /[%#~$^@!&>]/;
+    const STYLE_MARK_PATTERN = /[%#~$^@!&>°]/;
     // styles 一行里各项用逗号隔开，显示名里可能有逗号：转义后再写，读回来按未转义的逗号切
     /**
      * 点线径档位表 过程函数
@@ -614,6 +616,10 @@
             if (entry.showName === false) parts.push(id + STYLE_MARKS.showNameOff);
             if (entry.dashed === true) parts.push(id + STYLE_MARKS.dashed);
             if (entry.mark) parts.push(id + STYLE_MARKS.mark + entry.mark);
+            // 标签角度：调用方（stylesOfCanvas）已按「调过」过滤，这里只要有值就写绝对角度（含 -45）
+            if (typeof entry.labelAngle === 'number') {
+                parts.push(id + STYLE_MARKS.labelAngle + entry.labelAngle);
+            }
             if (entry.visible === false) parts.push(id + STYLE_MARKS.hidden);
             if (entry.visible === true) parts.push(id + STYLE_MARKS.visible);
         });
@@ -654,6 +660,10 @@
                     const mark = Number(item.value);
                     if (Number.isFinite(mark) && mark >= 1 && mark <= 6) entry.mark = mark;
                 }
+                else if (item.mark === STYLE_MARKS.labelAngle) {
+                    const angle = Number(item.value);
+                    if (Number.isFinite(angle)) entry.labelAngle = angle;
+                }
                 else if (item.mark === STYLE_MARKS.hidden) entry.visible = false;
                 else if (item.mark === STYLE_MARKS.visible) entry.visible = true;
             });
@@ -693,6 +703,10 @@
             else if (mark === STYLE_MARKS.mark) {
                 const parsed = Number(value);
                 if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 6) entry.mark = parsed;
+            }
+            else if (mark === STYLE_MARKS.labelAngle) {
+                const parsed = Number(value);
+                if (Number.isFinite(parsed)) entry.labelAngle = parsed;
             }
             else if (mark === STYLE_MARKS.hidden) entry.visible = false;
             else if (mark === STYLE_MARKS.visible) entry.visible = true;

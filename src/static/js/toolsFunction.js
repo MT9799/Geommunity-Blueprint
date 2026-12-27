@@ -5,9 +5,25 @@ class ToolsFunction {
      * 无穷远点（gmt 的 EdgePoint）在画板里的代替距离（逻辑坐标单位）
      * 只在「无穷远点自己参与作图、又没走方向专用分支」时才会用到（见 edgePointUnit / lineCoordinateWithEdgePoint）：
      * Line[A,E]、CopyAngle、Segment[E,H] 都按精确方向算，不受这个距离影响；
-     * 取 1e5 是折中——够远（方向误差 ~0.3%），又不会因为坐标太大让画布出现一大片灰色物体
+     * 取 150000 与原版游戏一致（见原版 EdgePoint 定义：Line 取端点外侧 150000 单位处）
      */
-    static edgePointDistance = 1e6;
+    static edgePointDistance = 150000;
+
+    /**
+     * 线段 / 射线上的 Linepoint 参数夹紧 过程函数
+     * 原版游戏按「图元是否射线 / 线段」夹紧：Ray 的 t 下限 0.001，Segment 的 t 夹在 [0.001, 0.999]
+     * （连 t=0/1 都不是精确端点），Line 不限。定值角 / 复制角这类射线、ShiftSeg 这类线段同样适用。
+     * 角平分线 / 垂线 / 平行线 / 切线 / 极线等 drawType 为 line，参数是各自的单位长度口径，不夹
+     * @param {Object} element 基底直线
+     * @param {number} value 参数
+     * @returns {number}
+     */
+    static clampLinepointValue(element, value) {
+        const drawType = element && element.getDrawType ? element.getDrawType() : null;
+        if (drawType === 'lineSegment') return Math.max(0.001, Math.min(0.999, value));
+        if (drawType === 'ray') return Math.max(0.001, value);
+        return value;
+    }
 
     /**
      * 无穷远点的方向 工具函数
@@ -1507,8 +1523,9 @@ class ToolsFunction {
             }else{
                 // 直线 / 射线 / 线段 / 平行线 / 切线：coord = scalePoint(p1, p2, value)。
                 // 切线的两个定义点就是 [切点, 切点 + 半径 × 方向]（见 updateLineTangentCoordinate），
-                // 于是 value 天然就是「切圆半径的倍数」，起点（value = 0）落在切点上
-                coord = ToolsFunction.scalePoint(p1, p2, value);
+                // 于是 value 天然就是「切圆半径的倍数」，起点（value = 0）落在切点上。
+                // 线段 / 射线上的点按原版口径夹紧参数（见 clampLinepointValue）
+                coord = ToolsFunction.scalePoint(p1, p2, ToolsFunction.clampLinepointValue(element, value));
             }
         }else if (elementType === "circle") {
             coord = ToolsFunction.radianToCoordinate(p1, p2, value);
@@ -1584,6 +1601,13 @@ class ToolsFunction {
      */
     static updateLineCoordinate(define) {
         if (define.type === "none") return null;
+        if (define.type === "shiftSeg") {
+            // ShiftSeg[A,B,C]：C′ = C + A − B，线段 C–C′
+            const [a, b, c] = define.figure;
+            const ca = a.getCoordinate(), cb = b.getCoordinate(), cc = c.getCoordinate();
+            if (!ca || !cb || !cc) return null;
+            return [[cc[0], cc[1]], [cc[0] + ca[0] - cb[0], cc[1] + ca[1] - cb[1]]];
+        }
         if (define.type === "twoPoints") {
             const [point1, point2] = define.figure;
             // 定义点里有一个是无远点（EdgePoint）时按精确方向取坐标，避免把很大的坐标带进图形

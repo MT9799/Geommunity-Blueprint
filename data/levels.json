@@ -9911,7 +9911,7 @@
         "file": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.gmt",
         "title": "透镜找心",
         "subtitle": "已知相交两圆的公共部分，其余部分被剪去，请仅用一把无刻度直尺作出圆心。",
-        "targetSteps": "24E",
+        "targetSteps": "21E",
         "diagram": "levels/straightedge-only-pzls/028.convex-lens/convex-lens.png",
         "note": "",
         "tools": "straightedge",
@@ -9925,7 +9925,14 @@
             "圆弧"
         ],
         "solutions": [
-            
+            {
+                "star": "24E",
+                "file": "levels/straightedge-only-pzls/028.convex-lens/24E.png"
+            },
+            {
+                "star": "26E",
+                "file": "levels/straightedge-only-pzls/028.convex-lens/26E.png"
+            }
         ]
     },
     {
@@ -13892,6 +13899,36 @@
             {
                 "star": "2V",
                 "file": "levels/geomcontest/gcw2026-5/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-6-1",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-6-1/gcw2026-6-1.gmt",
+        "title": "26w.6.1 三弦和最大值",
+        "subtitle": "如图，已知3个等大圆C1、C2、C3两两外切，过C1和C2的切点有一直线，截三个圆的弦长分别为s1、s2、s3，当s1+s2+s3取得最大值时，作出该直线。",
+        "targetSteps": "5L / 5E",
+        "diagram": "levels/geomcontest/gcw2026-6-1/gcw2026-6-1.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "三圆相切",
+            "定图",
+            "弦长和",
+            "最值",
+            "高考数学全国一卷",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "5L 5E",
+                "file": "levels/geomcontest/gcw2026-6-1/5L5E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2026-6-1/2V.png"
             }
         ]
     },

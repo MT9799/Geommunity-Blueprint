@@ -2372,35 +2372,64 @@ function drawLabel(element) {
     if (!element.getShowName()) return;
     const coordinate = element.getCoordinate();
     if (!coordinate) return;
-    // 标签位置：点就在自身右上角；线取 index=0.5（两渲染点中点）再往正方向左侧挪一点；
-    // 圆取 index=-π+1 的圆上点再沿半径往圆外挪一点。后两者用居中对齐，避免文字压在图形上
+    // 标签位置 =「基准锚点」+「按 labelAngle 方向外移固定屏幕距离」：
+    //   点   —— 点本身坐标
+    //   线类 —— 两定义点（渲染两点）的中点坐标
+    //   圆类 —— 整圆取圆上参数 π/4 的位置；非整圆（半圆 / 弧）取弧中点坐标
+    // 角度：0° 正右方、顺时针为正（屏幕 y 轴向下），默认 -45° 即逆时针 45°（右上）。
+    // 半径固定屏幕像素、不随缩放变化；居中对齐避免文字压在图形上
     const isPoint = typeof coordinate[0] === 'number';
-    let x, y, offsetX = 0, offsetY = 0, centered = false;
+    let x, y;
     if (isPoint) {
         [x, y] = coordinate;
-        offsetX = -20;
-        offsetY = -15;
     } else if (element.getType() === 'circle') {
         const center = {x: coordinate[0][0], y: coordinate[0][1]};
         const radiusPoint = {x: coordinate[1][0], y: coordinate[1][1]};
-        const at = ToolsFunction.radianToCoordinate(center, radiusPoint, -Math.PI + 1);
-        const rx = at.x - center.x, ry = at.y - center.y;
-        const len = Math.hypot(rx, ry) || 1;
-        x = at.x + rx / len * (12 / transform.scale);
-        y = at.y + ry / len * (12 / transform.scale);
-        centered = true;
+        const base = element.getBase?.();
+        const isArc = base && ['semicircle', 'arc', 'arc3'].includes(base.type);
+        let at;
+        if (isArc && Array.isArray(base.figure)) {
+            // 与画弧（drawArc）同一套起止角口径，取弧中点
+            const start = (base.type === 'arc3'
+                ? base.figure[0]?.getCoordinate?.()
+                : base.figure[1]?.getCoordinate?.()) || coordinate[1];
+            const end = base.type === 'semicircle'
+                ? base.figure[0]?.getCoordinate?.()
+                : base.figure[2]?.getCoordinate?.();
+            if (start && end) {
+                const from = Math.atan2(start[1] - center.y, start[0] - center.x);
+                const endAngle = Math.atan2(end[1] - center.y, end[0] - center.x);
+                let delta = base.type === 'semicircle' ? Math.PI : ToolsFunction.clockwiseDelta(from, endAngle);
+                let counterClockwise = false;
+                if (base.type === 'arc3') {
+                    const through = base.figure[1]?.getCoordinate?.();
+                    if (through) {
+                        const throughAngle = Math.atan2(through[1] - center.y, through[0] - center.x);
+                        if (ToolsFunction.clockwiseDelta(from, throughAngle) > delta) {
+                            counterClockwise = true;
+                            delta = 0;
+                        }
+                    }
+                }
+                // 弧中点：逆时针弧走的是 (2π - clockwiseDelta(from,endAngle))，
+                // 顺时针弧走的是 delta
+                const cw = ToolsFunction.clockwiseDelta(from, endAngle);
+                const mid = counterClockwise ? from + (cw - 2 * Math.PI) / 2 : from + delta / 2;
+                at = ToolsFunction.radianToCoordinate(center, radiusPoint, mid);
+            }
+        }
+        if (!at) at = ToolsFunction.radianToCoordinate(center, radiusPoint, Math.PI / 4);
+        [x, y] = [at.x, at.y];
     } else {
-        const ax = coordinate[0][0], ay = coordinate[0][1];
-        const bx = coordinate[1][0], by = coordinate[1][1];
-        const dx = bx - ax, dy = by - ay;
-        const len = Math.hypot(dx, dy) || 1;
-        x = (ax + bx) / 2;
-        y = (ay + by) / 2;
-        // 屏幕 y 轴向下，(dy, -dx) 是正方向的视觉左手侧
-        x += dy / len * (14 / transform.scale);
-        y -= dx / len * (14 / transform.scale);
-        centered = true;
+        x = (coordinate[0][0] + coordinate[1][0]) / 2;
+        y = (coordinate[0][1] + coordinate[1][1]) / 2;
     }
+    const angleDeg = typeof element.getLabelAngle === 'function' ? element.getLabelAngle() : -45;
+    const rad = angleDeg * Math.PI / 180;
+    const radius = 25;
+    const offsetX = Math.cos(rad) * radius;
+    const offsetY = Math.sin(rad) * radius;
+    const centered = true;
     const color = element.getColor();
     const backgroundColor = autoBackgroundColor(color);
     // 标签按**屏幕坐标**画、字号固定 20px（先退回 CSS 像素坐标系）：

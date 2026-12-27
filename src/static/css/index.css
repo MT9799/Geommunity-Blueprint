@@ -596,7 +596,7 @@ textarea {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    min-width: 148px;
+    min-width: 132px;
     padding: 4px 2px 2px;
     /* 一级 ↔ 二级切换会重建 DOM，动画自然重放 */
     animation: selection-context-sub-in 0.12s ease-out;
@@ -832,6 +832,11 @@ textarea {
 .selection-context-menu[data-mode='mobile'].has-sub .selection-context-width-row .style-width-bar {
     width: 100%;
 }
+/* 手机版标签角滑条独占最后一行 */
+.selection-context-angle-row {
+    grid-column: 1 / -1;
+    width: 100%;
+}
 
 .popup-item:hover {
     background-color: #fef7e5;
@@ -900,11 +905,92 @@ textarea {
 /* 面积填充透明度的滑动条 */
 .style-popup .style-metric-slider,
 .style-inline-holder .style-metric-slider,
-.selection-context-menu .style-metric-slider {
+.style-label-angle-slider {
     flex: 1;
-    min-width: 90px;
+    min-width: 64px;
     margin: 0;
     accent-color: rgb(0, 128, 0);
+}
+/* 右键二级菜单里滑条收紧，减少宽度冗余（透明度 / 标签角 alike） */
+.selection-context-menu .style-metric-slider {
+    min-width: 56px;
+}
+.selection-context-menu .style-label-angle-slider {
+    min-width: 76px;
+}
+
+/* 标签角度滑动条右侧的度数数值（-180° ~ 180°）：固定宽度 + 等宽数字，既不溢出也不多出一截
+   （提高优先级，盖过 .style-inline-value 的 flex:1） */
+.style-inline-value.style-label-angle-value {
+    flex: 0 0 32px;
+    width: 44px;
+    padding: 4px 2px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(90, 90, 95);
+}
+.selection-context-menu .style-inline-value.style-label-angle-value {
+    flex-basis: 26px;
+    width: 38px;
+    padding: 2px 0;
+}
+
+/* 自定义标签角度滑条：支持 1° 精调（原生 range 在窄轨道上 360° 会按 2°/像素跳变），
+   长条槽带细黑边、圆点滑块，观感对齐原生面积透明度滑条 */
+.style-label-angle-slider {
+    flex: 1;
+    position: relative;
+    height: 26px;
+    min-width: 64px;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+    display: flex;
+    align-items: center;
+}
+.style-label-angle-slider .style-angle-track {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    border: 1px solid rgba(25, 25, 25, 0.55);
+    border-radius: 5px;
+    background: rgb(240, 240, 242);
+    box-sizing: border-box;
+}
+.style-label-angle-slider .style-angle-fill {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 4px;
+    background: rgb(0, 128, 0);
+}
+.style-label-angle-slider .style-angle-knob {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: rgb(0, 128, 0);
+    border: 1px solid rgba(25, 25, 25, 0.35);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.style-label-angle-slider .style-angle-zero {
+    position: absolute;
+    top: -3px;
+    width: 1px;
+    height: 12px;
+    background: rgba(25, 25, 25, 0.45);
+    margin-left: -0.5px;
+}
+
+/* 首页预设页里的标签角度行：标题 + 滑动条 + 数值 */
+.preset-field .style-label-angle-slider {
+    min-width: 80px;
 }
 
 .style-popup-color {
@@ -1151,6 +1237,12 @@ textarea {
     border-radius: 8px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
     overflow: auto;
+}
+
+/* 元素一览详情里往上展开，避免下拉超出面板底部 */
+.style-mark-menu.open-up {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 .style-mark-menu[hidden] {

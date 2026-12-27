@@ -38,6 +38,10 @@ class GeometryElement {
         this.valid = true;
         this.color = "#191919";
         this.showName = false;
+        // 标签位置角度（顺时针为正，0° 为正右方；默认 -45° 即逆时针 45°，对应 named 不带参数）
+        this.labelAngle = -45;
+        // 一旦调过标签角（哪怕调回 -45）就视为非默认：写进 styles 的 A°n 与 named 三段式
+        this.labelAngleTouched = false;
         this.width = 1;
         // 虚线：只有直线与圆用得上（点在样式面板里没有这个开关），各模式默认关闭
         this.dashed = false;
@@ -130,6 +134,20 @@ class GeometryElement {
     }
 
     /**
+     * 修改标签位置角度（顺时针为正，0° 正右方，默认 -45 即逆时针 45°）
+     * @param {number} angle
+     */
+    modifyLabelAngle(angle) {
+        this.labelAngle = Number.isFinite(Number(angle)) ? Number(angle) : -45;
+        this.labelAngleTouched = true;
+    }
+
+    /** 标签角是否被调过（调过即视为非默认，哪怕当前值又回到 -45） */
+    getLabelAngleTouched() {
+        return !!this.labelAngleTouched;
+    }
+
+    /**
      * 修改粗细（点的大小、线圆的粗细），默认 1
      * @param {number} width
      */
@@ -216,6 +234,14 @@ class GeometryElement {
      */
     getShowName() {
         return this.showName;
+    }
+
+    /**
+     * 访问标签位置角度（顺时针为正，默认 -45 即逆时针 45°）
+     * @returns {number}
+     */
+    getLabelAngle() {
+        return typeof this.labelAngle === 'number' ? this.labelAngle : -45;
     }
 
     /**
@@ -343,6 +369,11 @@ class Point extends GeometryElement {
         dict.width = this.width;
         dict.internal = this.internal;
         dict.layer = this.layer || 'result';
+        // 标签角度：调过就写进存档（哪怕调回 -45 也视为非默认），撤销 / 重做要能恢复 touched 状态
+        if (this.getLabelAngleTouched() || this.getLabelAngle() !== -45) {
+            dict.labelAngle = this.getLabelAngle();
+            dict.labelAngleTouched = true;
+        }
         dict.x = this.x;
         dict.y = this.y;
         dict.base = {type: this.base.type};
@@ -460,6 +491,11 @@ class Line extends GeometryElement {
         if (this.mark) dict.mark = this.mark;
         dict.internal = this.internal;
         dict.layer = this.layer || 'result';
+        // 标签角度：调过就写进存档（哪怕调回 -45 也视为非默认），撤销 / 重做要能恢复 touched 状态
+        if (this.getLabelAngleTouched() || this.getLabelAngle() !== -45) {
+            dict.labelAngle = this.getLabelAngle();
+            dict.labelAngleTouched = true;
+        }
         dict.coordinate = this.coordinate;
         dict.base = {type: this.base.type};
         if (this.base.type !== "none") {
@@ -569,6 +605,11 @@ class Circle extends GeometryElement {
         dict.dashed = this.dashed;
         dict.internal = this.internal;
         dict.layer = this.layer || 'result';
+        // 标签角度：调过就写进存档（哪怕调回 -45 也视为非默认），撤销 / 重做要能恢复 touched 状态
+        if (this.getLabelAngleTouched() || this.getLabelAngle() !== -45) {
+            dict.labelAngle = this.getLabelAngle();
+            dict.labelAngleTouched = true;
+        }
         dict.coordinate = this.coordinate;
         dict.base = {type: this.base.type};
         if (this.base.type !== "none") {
@@ -1560,11 +1601,11 @@ class GeometryElementManager {
                 });
             });
         };
-        // 档位只在「一样近」时用：自由点 → 图形上的点（线上 / 圆上 / 其它构造点）→ 交点；
+        // 档位只在「一样近」时用：图形上的点（线上 / 圆上 / 中点、圆心等构造点）→ 自由点 → 交点；
         // 同一档仍按作图顺序（后画的先）排，见下面的 order 比较
         const pointRank = element => {
             const type = element.getBase()?.type;
-            return type === 'none' ? 0 : type === 'intersection' ? 2 : 1;
+            return type === 'intersection' ? 2 : type === 'none' ? 1 : 0;
         };
         const lineRank = element => {
             const drawType = element.getDrawType();
@@ -1588,7 +1629,10 @@ class GeometryElementManager {
                 (element, reach) => nearCircle(x, y, element, reach));
         }
         if (types.includes("measurement")) {
-            collect(all.filter(element => element.getType() === "measurement"), () => 1, () => 5,
+            // 面积对象内部 distance=0（射线法命中），移动模式下会抢在点 / 线 / 圆前面被选中；
+            // 让它排到所有其它对象之后（含网格 2），移动时先选到真正要拖的图形
+            const measureGroup = () => (typeof tool !== 'undefined' && tool === 'move' ? 3 : 1);
+            collect(all.filter(element => element.getType() === "measurement"), measureGroup, () => 5,
                 (element, reach) => nearMeasurement(x, y, element, reach));
         }
         // 「一样近」按浮点噪声也认：交点上压着的点与那条线，距离算出来可能是 1e-13 与 0 ——
@@ -1796,6 +1840,7 @@ class GeometryElementManager {
         }
         pointObject.modifyWidth(style.width || defaultElementWidth('point'));
         if (style.showName) pointObject.modifyShowName(true);
+        if (typeof style.labelAngle === 'number') pointObject.labelAngle = style.labelAngle;
         return pointObject;
     }
     
@@ -1816,6 +1861,7 @@ class GeometryElementManager {
         }else if (lineStyle.colorChoice === "autoPlayMode") {
             lineObject.modifyColor("#808080");
         }
+        if (typeof lineStyle.labelAngle === 'number') lineObject.labelAngle = lineStyle.labelAngle;
         return lineObject;
     }
     
@@ -1836,6 +1882,7 @@ class GeometryElementManager {
         }else if (circleStyle.colorChoice === "autoPlayMode") {
             circleObject.modifyColor("#808080");
         }
+        if (typeof circleStyle.labelAngle === 'number') circleObject.labelAngle = circleStyle.labelAngle;
         return circleObject;
     }
 
@@ -1857,6 +1904,7 @@ class GeometryElementManager {
             }
             pointObject.modifyWidth(style.width || defaultElementWidth(type));
             if (style.showName) pointObject.modifyShowName(true);
+            if (typeof style.labelAngle === 'number') pointObject.labelAngle = style.labelAngle;
             this.addToolObject(tool, key, "append", pointObject);
         }else if (type === "line") {
             // 线段的名字是 S1、S2…，直线 / 射线是 s1、s2…：要看这一笔画的是哪一种
@@ -1874,6 +1922,7 @@ class GeometryElementManager {
             // 记号只属于线段（直线 / 射线没有中央记号）
             lineObject.modifyMark(drawType === 'lineSegment' ? (style.mark || 0) : 0);
             if (style.showName) lineObject.modifyShowName(true);
+            if (typeof style.labelAngle === 'number') lineObject.modifyLabelAngle(style.labelAngle);
             this.addToolObject(tool, key, "append", lineObject);
         }else if (type === "circle") {
             const id = this.getId("circle", tool);
@@ -1887,6 +1936,7 @@ class GeometryElementManager {
             circleObject.modifyWidth(style.width || defaultElementWidth(type));
             circleObject.modifyDashed(!!style.dashed);
             if (style.showName) circleObject.modifyShowName(true);
+            if (typeof style.labelAngle === 'number') circleObject.modifyLabelAngle(style.labelAngle);
             this.addToolObject(tool, key, "append", circleObject);
         }
     }
@@ -2112,10 +2162,15 @@ class GeometryElementManager {
                 const stepLengthSquared = stepX * stepX + stepY * stepY;
                 if (stepLengthSquared < 1e-20) return;
                 const proportion = ((p3.x - p1.x) * stepX + (p3.y - p1.y) * stepY) / stepLengthSquared;
-                const coord = ToolsFunction.scalePoint(p1, p2, proportion);
+                // 线段 / 射线上的线上点按原版口径夹紧参数，移动模式拖动时只能在范围内移动
+                // （见 clampLinepointValue；角平分线 / 垂线等仍用不夹紧比例，否则拖不动）
+                const clamped = ToolsFunction.clampLinepointValue(element, proportion);
+                const coord = ToolsFunction.scalePoint(p1, p2, clamped);
                 modifyX = coord.x;
                 modifyY = coord.y;
-                point.modifyBase("online", [element], ToolsFunction.onlineValueOf(element, p1, p2, p3));
+                // 射线 / 线段夹紧后比例就是 gmt 参数；其它线型（角平分线 / 垂线等）仍按各自口径反解
+                const stored = clamped !== proportion ? clamped : ToolsFunction.onlineValueOf(element, p1, p2, p3);
+                point.modifyBase("online", [element], stored);
             }else if (element.getType() === "circle") {
                 const [point1Coord, point2Coord] = element.getCoordinate();
                 const p1 = {x: point1Coord[0], y: point1Coord[1]};
@@ -2281,6 +2336,11 @@ class GeometryElementManager {
             element.modifyVisible(visible);
             element.modifyValid(valid);
             element.modifyShowName(showName);
+            if (typeof elementDict.labelAngle === 'number') {
+                element.labelAngle = elementDict.labelAngle;
+                // 存档里带 labelAngle（含调回 -45 的情况）就代表调过，恢复 touched 状态
+                element.labelAngleTouched = elementDict.labelAngleTouched !== false;
+            }
             element.modifyColor(color);
             // 存档 / gmt / 记录里没带粗细的（gmt 本来就不写）用当前模式的默认，不再是写死的 1
             element.modifyWidth(typeof width === 'number' ? width : defaultElementWidth(type));
