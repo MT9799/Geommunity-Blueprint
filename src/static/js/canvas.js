@@ -2424,7 +2424,7 @@ function drawLabel(element) {
         x = (coordinate[0][0] + coordinate[1][0]) / 2;
         y = (coordinate[0][1] + coordinate[1][1]) / 2;
     }
-    const angleDeg = typeof element.getLabelAngle === 'function' ? element.getLabelAngle() : -45;
+    const angleDeg = typeof element.getDisplayLabelAngle === 'function' ? element.getDisplayLabelAngle() : -45;
     const rad = angleDeg * Math.PI / 180;
     const radius = 25;
     const offsetX = Math.cos(rad) * radius;

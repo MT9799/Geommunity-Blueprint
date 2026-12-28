@@ -172,8 +172,18 @@
   if (mode === 'maker' || mode === 'solver') window.boardActiveResult = () => resultActive;
   const resultJudgeKey = index => (index <= 1 ? 'result' : `result${index}`);
   const resultShownKey = index => (index <= 1 ? 'resultShown' : `resultShown${index}`);
+  // 预生成 1..32 组的 key 表：resultGroupCount / resultSetOf 在每次刷新里被调用十几处，
+  // 查表免去热点里反复拼字符串；超出 32 组仍回退到上面的拼接函数，行为完全等价
+  const RESULT_JUDGE_KEYS = [null];
+  const RESULT_SHOWN_KEYS = [null];
+  for (let index = 1; index <= 32; index++) {
+    RESULT_JUDGE_KEYS.push(resultJudgeKey(index));
+    RESULT_SHOWN_KEYS.push(resultShownKey(index));
+  }
+  const judgeKeyOf = index => RESULT_JUDGE_KEYS[index] || resultJudgeKey(index);
+  const shownKeyOf = index => RESULT_SHOWN_KEYS[index] || resultShownKey(index);
   const resultSetOf = (index, kind) => {
-    const key = kind === 'shown' ? resultShownKey(index) : resultJudgeKey(index);
+    const key = kind === 'shown' ? shownKeyOf(index) : judgeKeyOf(index);
     if (!geometryElementLists[key]) geometryElementLists[key] = new Set();
     return geometryElementLists[key];
   };
@@ -184,7 +194,7 @@
    */
   const resultGroupCount = () => {
     let count = 1;
-    while (geometryElementLists[resultJudgeKey(count + 1)] || geometryElementLists[resultShownKey(count + 1)]) count++;
+    while (geometryElementLists[judgeKeyOf(count + 1)] || geometryElementLists[shownKeyOf(count + 1)]) count++;
     return count;
   };
   /**
@@ -1048,6 +1058,15 @@
       seedMarkedStyles();
       refreshMarks();
       drawContent();
+      // 恢复完成后去掉地址里的 restore=1：否则刷新页面会再次走「沿用 sessionStorage」分支，
+      // 把试玩带过来的图形一遍遍复活，连「清空画布」也清不掉（刷新又回来了）。
+      // 保留 from 等其它参数，返回按钮的上级跳转不受影响。
+      if (params.get('restore') === '1') {
+        const clean = new URLSearchParams(location.search);
+        clean.delete('restore');
+        const search = clean.toString();
+        try { history.replaceState(null, '', location.pathname + (search ? '?' + search : '')); } catch (error) {}
+      }
     }, { once: true });
   }
   if (restoreSolver && !sessionStorage.getItem('solverElements')) sessionStorage.removeItem('solverBaselineIds');
@@ -1080,10 +1099,11 @@
         fitViewToContent();
       }
       drawContent();
-      // 带入的图形按记录里的 undolist 铺历史：从游玩 / 试玩来的只能撤到玩家作图前，
-      // 自由画板带来 / 传空名单时仍是一步一步全都能撤
+      // 带入的图形铺历史：只有仍留在游玩 / 试玩模式时才按 undolist 限制撤回范围；
+      // 非游玩模式（制题器 / 求解器 / 自由画板）undolist 不作撤回范围，全都能撤到最开始
       if (typeof buildStorageHistoryFromList === 'function') {
-        buildStorageHistoryFromList(Array.isArray(data.undolist) ? data.undolist : null, 'result');
+        const playMode = mode === 'level' || mode === 'maker-play';
+        buildStorageHistoryFromList(playMode && Array.isArray(data.undolist) ? data.undolist : null, 'result');
       }else if (typeof resetStorageHistoryInSteps === 'function') {
         resetStorageHistoryInSteps();
       }
@@ -2541,7 +2561,9 @@
     if (!bounds) return false;
     const viewWidth = (typeof canvas !== 'undefined' && canvas ? canvas.clientWidth : 0) || 1280;
     const viewHeight = (typeof canvas !== 'undefined' && canvas ? canvas.clientHeight : 0) || 720;
-    const insets = gridFitInsets();
+    // 画幅适配忽略 mobile-information 的高度（与 resetTransform 同口径）：它是提示按钮时
+    // 临时弹出 / 3 秒后收起的浮动说明，不该参与画幅计算，否则它弹出时重算画幅会让画面跳一下
+    const insets = gridFitInsets(true);
     const usableWidth = Math.max(120, viewWidth - insets.left - insets.right);
     const usableHeight = Math.max(120, viewHeight - insets.top - insets.bottom);
     // 退化情形（只有一个点、或一条竖线）：给个最小尺寸，免得除出无穷大的比例
@@ -2760,8 +2782,6 @@
       // 测量对象不进 gmt（关卡文件只描述题面），它只存在记录的 metrics= 行里
       if (item.getType() === 'measurement') return;
       const base = item.getDict().base || {};
-      // Arc 的整圆只是兼容 GMT 的基础回退，不是用户图形，也不应导出成 med。
-      if (item.getInternal?.() && item.getType() === 'circle' && base.type === 'twoPoints') return;
       if (emitted.has(item.getId())) return;
       content.push(gmtLineOf(item));
       emitted.add(item.getId());
@@ -3250,6 +3270,30 @@
       grid: grid ? Object.assign({}, grid, {style: gridStyle}) : null,
     };
   };
+  /**
+   * 画布上是否已有内容（用于导入 / 载入前的覆盖确认）过程函数
+   * 只要存在可见的非内部图形，或任一标记名单非空，就算「有东西」
+   */
+  const canvasHasContent = () => {
+    if (typeof geometryManager !== 'undefined' && geometryManager) {
+      const hasVisible = geometryManager.getAllByOrder().some(item => !item.getInternal?.() && item.getVisible?.());
+      if (hasVisible) return true;
+    }
+    if (typeof geometryElementLists !== 'undefined') {
+      return Object.values(geometryElementLists).some(set => set && set.size > 0);
+    }
+    return false;
+  };
+  /** 画布有东西时先弹覆盖确认，确认后才执行导入 / 载入 过程函数 */
+  const withOverwriteConfirm = action => {
+    if (!canvasHasContent()) return action();
+    if (typeof window.boardConfirm === 'function') {
+      window.boardConfirm(t('board.overwriteTitle'), t('board.overwriteAsk'), action);
+      return true; // 先关调用方的代码弹窗，再弹覆盖确认
+    }
+    return action();
+  };
+
   const loadGmt = text => {
     // 直接导入 / 载入 gmt 是「换一整张图」，之前外部记录带来的制题器预绘制基线不再适用
     if (typeof window.recordPanelForgetMakerImport === 'function') window.recordPanelForgetMakerImport();
@@ -3306,6 +3350,85 @@
     clearSolverOutputs();
     return true;
   };
+  /**
+   * 游玩 / 试玩进关卡一刻，对「named 且不带第三段」的给定图形计算并固定标签自动避让角。
+   * 只考虑 initial / named 里的给定图形，其余预绘制图形与玩家绘制图形都不参与；
+   * 结果存进 labelAngleAuto（不进 styles / named 导出，随快照持久化，撤销 / 重做仍保持）。
+   * 制题器 / 求解器等模式不调用它，保持默认 -45°。
+   */
+  window.applyAutoLabelAngles = scaleOverride => {
+    if (typeof window.computeLabelAvoidAngle !== 'function') return;
+    if (typeof geometryManager === 'undefined' || !geometryElementLists) return;
+    const named = geometryElementLists.named || new Set();
+    if (!named.size) return;
+    const givenIds = new Set([
+        ...(geometryElementLists.initial || []),
+        ...named,
+    ]);
+    const figures = [];
+    geometryManager.getAllByOrder().forEach(item => {
+        if (!givenIds.has(item.getId()) || item.getInternal?.()) return;
+        const coord = item.getCoordinate?.();
+        if (!Array.isArray(coord) || !Array.isArray(coord[0]) || !Array.isArray(coord[1])) return;
+        if (item.getType() === 'line') figures.push({type: 'line', coord, drawType: item.getDrawType?.()});
+        else if (item.getType() === 'circle') figures.push({type: 'circle', coord});
+    });
+    // 参考圆半径与 drawLabel 的标签屏幕偏移一致：标签画在锚点外 25 CSS 像素处，
+    // 换算到逻辑坐标是 25 / scale —— 否则缩放后避让半径与标签真实落点脱节，标签仍会压线。
+    // 优先用传入的最终画幅 scale（fitInitialView 里 transform 可能还没设为最终值）。
+    const effScale = Number.isFinite(scaleOverride) && scaleOverride > 0
+        ? scaleOverride
+        : (typeof transform !== 'undefined' && transform.scale > 0 ? transform.scale : 1);
+    const sampleRadius = 25 / effScale;
+    named.forEach(id => {
+        const item = geometryManager.get(id);
+        if (!item || item.getLabelAngleTouched?.() || typeof item.labelAngleAuto === 'number') return;
+        const coord = item.getCoordinate?.();
+        if (!Array.isArray(coord)) return;
+        let anchor = null;
+        if (typeof coord[0] === 'number') anchor = [coord[0], coord[1]];
+        else if (item.getType() === 'line') anchor = [(coord[0][0] + coord[1][0]) / 2, (coord[0][1] + coord[1][1]) / 2];
+        else if (item.getType() === 'circle') {
+            // 与 canvas.js drawLabel 同一套锚点：整圆取 π/4 圆上点，弧取弧中点
+            const center = {x: coord[0][0], y: coord[0][1]};
+            const radiusPoint = {x: coord[1][0], y: coord[1][1]};
+            const base = item.getBase?.();
+            const isArc = base && ['semicircle', 'arc', 'arc3'].includes(base.type);
+            let at = null;
+            if (isArc && Array.isArray(base.figure)) {
+                const start = (base.type === 'arc3'
+                    ? base.figure[0]?.getCoordinate?.()
+                    : base.figure[1]?.getCoordinate?.()) || coord[1];
+                const end = base.type === 'semicircle'
+                    ? base.figure[0]?.getCoordinate?.()
+                    : base.figure[2]?.getCoordinate?.();
+                if (start && end) {
+                    const from = Math.atan2(start[1] - center.y, start[0] - center.x);
+                    const endAngle = Math.atan2(end[1] - center.y, end[0] - center.x);
+                    let delta = base.type === 'semicircle' ? Math.PI : ToolsFunction.clockwiseDelta(from, endAngle);
+                    let counterClockwise = false;
+                    if (base.type === 'arc3') {
+                        const through = base.figure[1]?.getCoordinate?.();
+                        if (through) {
+                            const throughAngle = Math.atan2(through[1] - center.y, through[0] - center.x);
+                            if (ToolsFunction.clockwiseDelta(from, throughAngle) > delta) {
+                                counterClockwise = true;
+                                delta = 0;
+                            }
+                        }
+                    }
+                    const cw = ToolsFunction.clockwiseDelta(from, endAngle);
+                    const mid = counterClockwise ? from + (cw - 2 * Math.PI) / 2 : from + delta / 2;
+                    at = ToolsFunction.radianToCoordinate(center, radiusPoint, mid);
+                }
+            }
+            if (!at) at = ToolsFunction.radianToCoordinate(center, radiusPoint, Math.PI / 4);
+            anchor = [at.x, at.y];
+        }
+        if (!anchor) return;
+        item.modifyLabelAngleAuto(window.computeLabelAvoidAngle(anchor, figures, -45, sampleRadius));
+    });
+  };
   const saveGmtFile = () => download('custom-level.gmt', gmtText(), 'text/plain');
   const submitGmtIssue = () => {
     const body = encodeURIComponent(t('board.gmtIssueBody') + '\n\n```\n' + gmtText() + '\n```\n');
@@ -3315,7 +3438,10 @@
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.gmt,.txt,text/plain';
-    input.addEventListener('change', () => { const file = input.files?.[0]; if (file) file.text().then(loadGmt); });
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (file) file.text().then(text => withOverwriteConfirm(() => loadGmt(text)));
+    });
     input.click();
   };
   // 历史记录面板（recordPanel.js，画板与关卡游玩共用）要用到的 gmt 桥：
@@ -6635,16 +6761,15 @@
    * @param {string} id
    */
   const dropNamedLabel = id => {
-    // 只处理「载入关卡时按 named 直接打开标签」的对象（在 name 名单里）。
-    // 用户自己在样式面板开过标签、后来才标 named 的，markedStyles 记的就是那个 true，
-    // 取消 named 后应当保留 —— 不能一并抹掉。
+    // 取消「带标签给定」时收起它带来的标签态，不能只看 name 名单：
+    // 用标记工具新标 named 时并不会往 name 名单写 id（name 名单只由 gmt 解析初始化），
+    // 这路标签靠 applyMarkStyle 记下的标记前 showName 恢复；一旦进过试玩，dataTransfer
+    // 把 named 显示态的 showName=true 存进 elements，返回后 seedMarkedStyles 把它记成
+    // 「对象自身样式」的 true，若这里因 name 名单没有 id 而提前返回，releaseMarkStyle
+    // 就会把 true 挂回去 —— 表现为「进过一次试玩后取消 named 标签不消失」。
+    // 所以只要退出 named，就无条件收起这份显示态标签与名单。
     const lists = typeof geometryElementLists !== 'undefined' ? geometryElementLists : null;
-    const fromNamedList = lists && lists.name && lists.name.has(id);
-    if (!fromNamedList) return;
-    // name 名单是「显示标签的对象」名单，试玩 / 重新载入时正是按它把标签重新打开
-    // （playPage 的反序列化是 name.has(id) || named.has(id)）。只把 showName 关掉的话，
-    // 制题器里看着已经没标签了，一点「试玩」标签又冒出来 —— 所以名单里那份也要删掉
-    lists.name.delete(id);
+    if (lists && lists.name) lists.name.delete(id);
     const sealed = markedStyles.get(id);
     if (sealed) sealed.showName = false;
     const item = geometryManager.get(id);
@@ -7532,10 +7657,10 @@
       {
         label: t('board.menuImport'), templateId: 'importGmt', actionKey: 'import-gmt',
         action: () => optionDialog(t('board.importGmt'), [
-          { label: t('board.menuImportGmtCode'), templateId: 'gmtPaste', actionKey: 'gmt-paste', action: () => codeDialog(t('board.menuImportGmtCode'), '', loadGmt) },
+          { label: t('board.menuImportGmtCode'), templateId: 'gmtPaste', actionKey: 'gmt-paste', action: () => codeDialog(t('board.menuImportGmtCode'), '', text => withOverwriteConfirm(() => loadGmt(text))) },
           { label: t('board.menuImportGmtFile'), templateId: 'gmtRead', actionKey: 'gmt-read', action: readGmtFile },
           { label: t('board.menuImportGgbFile'), templateId: 'importGgb', actionKey: 'ggb-read',
-            action: () => window.ggbImport?.pickGgbFile(loadGmt) },
+            action: () => window.ggbImport?.pickGgbFile(text => withOverwriteConfirm(() => loadGmt(text))) },
         ]),
       },
       {
@@ -7551,7 +7676,35 @@
   // 所以单独给一个「导出记录」入口，别和制题器的 gmt 导出混在一起
   if (mode === 'maker-play') {
     const helpIndex = menuItems.findIndex(item => item.actionKey === 'help');
-    menuItems.splice(helpIndex < 0 ? menuItems.length : helpIndex, 0, {
+    menuItems.splice(helpIndex < 0 ? menuItems.length : helpIndex, 0,
+    {
+      label: t('board.menuImportRecord'),
+      templateId: 'importGmt',
+      actionKey: 'import-record',
+      // 只有从空白制题器进入试玩时才允许导入记录覆盖
+      available: () => typeof window.makerPlayEmptyEntry === 'function' && window.makerPlayEmptyEntry(),
+      disabledHint: t('board.testPlayImportNeedEmpty'),
+      action: () => optionDialog(t('board.menuImportRecord'), [
+        {
+          label: t('board.menuImportGmtCode'), templateId: 'gmtPaste', actionKey: 'gmt-paste',
+          action: () => codeDialog(t('board.menuImportGmtCode'), '', text => window.testPlayLoadGmt?.(text) || false),
+        },
+        {
+          label: t('board.menuImportGmtFile'), templateId: 'gmtRead', actionKey: 'gmt-read',
+          action: () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.gmt,.txt,text/plain';
+            input.addEventListener('change', () => {
+              const file = input.files?.[0];
+              if (file) file.text().then(text => window.testPlayLoadGmt?.(text));
+            });
+            input.click();
+          },
+        },
+      ]),
+    },
+    {
       label: t('board.menuExportRecord'),
       templateId: 'exportGmt',
       actionKey: 'export-record',

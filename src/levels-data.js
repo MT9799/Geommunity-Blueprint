@@ -15,13 +15,22 @@
  * 读取关卡数据 过程函数
  * @returns {Promise<{packs: Array, levels: Array}>} packs 每一项带 levels 数组
  */
-async function loadLevelsData() {
-    const [packList, levelList] = await Promise.all([
-        fetch('../data/levelpacks.json').then(response => response.json()),
-        fetch('../data/levels.json').then(response => response.json()),
-    ]);
-    const packs = packList.map(pack => Object.assign({}, pack, { levels: levelList.filter(level => level.pack === pack.id) }));
-    return { packs: packs, levels: levelList };
+let _levelsDataPromise = null;
+function loadLevelsData() {
+    if (!_levelsDataPromise) {
+        _levelsDataPromise = Promise.all([
+            fetch('../data/levelpacks.json').then(response => response.json()),
+            fetch('../data/levels.json').then(response => response.json()),
+        ]).then(([packList, levelList]) => {
+            const packs = packList.map(pack => Object.assign({}, pack, { levels: levelList.filter(level => level.pack === pack.id) }));
+            return { packs: packs, levels: levelList };
+        }).catch(error => {
+            // 失败时不锁死缓存，允许下次重试
+            _levelsDataPromise = null;
+            throw error;
+        });
+    }
+    return _levelsDataPromise;
 }
 
 // 关卡列表每页显示多少关（避免一次加载几百张图片）

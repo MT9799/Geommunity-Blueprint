@@ -213,6 +213,11 @@ const I18N_DICT = {
         'board.menuExport': '导出',
         'board.menuExportRecord': '导出记录',
         'board.menuImport': '导入',
+        'board.menuImportRecord': '导入记录',
+        'board.overwriteAsk': '画布上已有内容，继续将覆盖当前图形，且未保存的内容会丢失。确定继续吗？',
+        'board.overwriteTitle': '覆盖确认',
+        'board.testPlayImportNeedEmpty': '只有从空白制题器进入试玩时才能导入记录',
+        'board.testPlayImportNeedValid': '导入的 gmt 需要包含非空的 initial / named、result、explore 设定行',
         // 网格作图（模式 3）：生成按钮、弹层与画布上的「格线」
         'board.gridButton': '生成网格',
         'board.gridTitle': '生成网格',
@@ -801,6 +806,11 @@ const I18N_DICT = {
         'board.menuExport': 'Export',
         'board.menuExportRecord': 'Export record',
         'board.menuImport': 'Import',
+        'board.menuImportRecord': 'Import record',
+        'board.overwriteAsk': 'The canvas already has content. Continuing will overwrite the current figures and unsaved work will be lost. Continue?',
+        'board.overwriteTitle': 'Confirm overwrite',
+        'board.testPlayImportNeedEmpty': 'Records can only be imported in test play entered from an empty maker',
+        'board.testPlayImportNeedValid': 'The imported gmt must contain non-empty initial / named, result and explore lines',
         // Grid construction (mode 3): the generate button, its dialog and the on-canvas label
         'board.gridButton': 'Grid',
         'board.gridTitle': 'Generate grid',

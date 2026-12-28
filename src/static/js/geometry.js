@@ -42,6 +42,9 @@ class GeometryElement {
         this.labelAngle = -45;
         // 一旦调过标签角（哪怕调回 -45）就视为非默认：写进 styles 的 A°n 与 named 三段式
         this.labelAngleTouched = false;
+        // 游玩 / 试玩进关卡一刻对 named 缺省角度算出的自动避让角（不进 styles / named 导出，
+        // 随快照持久化以保证撤销 / 重做后仍固定；仅影响画布显示）
+        this.labelAngleAuto = null;
         this.width = 1;
         // 虚线：只有直线与圆用得上（点在样式面板里没有这个开关），各模式默认关闭
         this.dashed = false;
@@ -145,6 +148,16 @@ class GeometryElement {
     /** 标签角是否被调过（调过即视为非默认，哪怕当前值又回到 -45） */
     getLabelAngleTouched() {
         return !!this.labelAngleTouched;
+    }
+
+    /** 画布实际显示的标签角：自动避让角优先，否则用显式角度（默认 -45） */
+    getDisplayLabelAngle() {
+        return typeof this.labelAngleAuto === 'number' ? this.labelAngleAuto : this.getLabelAngle();
+    }
+
+    /** 设定进关卡时算出的自动避让角（不置 touched，不写 named） */
+    modifyLabelAngleAuto(angle) {
+        this.labelAngleAuto = Number.isFinite(Number(angle)) ? Number(angle) : null;
     }
 
     /**
@@ -374,6 +387,7 @@ class Point extends GeometryElement {
             dict.labelAngle = this.getLabelAngle();
             dict.labelAngleTouched = true;
         }
+        if (typeof this.labelAngleAuto === 'number') dict.labelAngleAuto = this.labelAngleAuto;
         dict.x = this.x;
         dict.y = this.y;
         dict.base = {type: this.base.type};
@@ -496,6 +510,7 @@ class Line extends GeometryElement {
             dict.labelAngle = this.getLabelAngle();
             dict.labelAngleTouched = true;
         }
+        if (typeof this.labelAngleAuto === 'number') dict.labelAngleAuto = this.labelAngleAuto;
         dict.coordinate = this.coordinate;
         dict.base = {type: this.base.type};
         if (this.base.type !== "none") {
@@ -610,6 +625,7 @@ class Circle extends GeometryElement {
             dict.labelAngle = this.getLabelAngle();
             dict.labelAngleTouched = true;
         }
+        if (typeof this.labelAngleAuto === 'number') dict.labelAngleAuto = this.labelAngleAuto;
         dict.coordinate = this.coordinate;
         dict.base = {type: this.base.type};
         if (this.base.type !== "none") {
@@ -942,19 +958,19 @@ class GeometryElementManager {
         const choice = new Array();
         
         // 画在最上面的一层：所求判定 / 所求显示 / 探索显示的图形。
-        // 关卡作出解后，这些金色图形要压在玩家自己画的图形之上，否则会被盖住看不清
-        const isOnResultLayer = id => {
-            for (let index = 1; index <= 20; index++) {
-                // 每一组解的「所求判定」都要压在玩家自己画的图形之上：
-                // 只认第 1 组（result）的话，第 2 组起判定的金色图形会掉进普通层，被灰色玩家图形盖住
-                const judgedKey = index === 1 ? 'result' : `result${index}`;
-                if (geometryElementLists[judgedKey]?.has(id)) return true;
-                const shownKey = index === 1 ? 'resultShown' : `resultShown${index}`;
-                if (geometryElementLists[shownKey]?.has(id)) return true;
+        // 关卡作出解后，这些金色图形要压在玩家自己画的图形之上，否则会被盖住看不清。
+        // 原实现对每个对象循环 1..20 拼 key 再查表（每帧 × 对象数）；这里在开头把所有
+        // 存在的 result* / resultShown* / explore 名单一次性汇总成一个 Set，每个对象 O(1) 命中。
+        // 识别口径与原实现严格一致：key 为 result / result2..result20、resultShown / resultShown2..resultShown20、explore
+        const resultLayerIds = new Set();
+        for (const key in geometryElementLists) {
+            if (key === 'explore' || key === 'result' || key === 'resultShown'
+                || /^result\d+$/.test(key) || /^resultShown\d+$/.test(key)) {
+                const set = geometryElementLists[key];
+                if (set && typeof set.forEach === 'function') set.forEach(id => resultLayerIds.add(id));
             }
-            if (geometryElementLists.explore?.has(id)) return true;
-            return false;
-        };
+        }
+        const isOnResultLayer = id => resultLayerIds.has(id);
         // 实有对象
         let list = Object.values(this.repository);
         list.forEach((element) => {
@@ -1922,7 +1938,7 @@ class GeometryElementManager {
             // 记号只属于线段（直线 / 射线没有中央记号）
             lineObject.modifyMark(drawType === 'lineSegment' ? (style.mark || 0) : 0);
             if (style.showName) lineObject.modifyShowName(true);
-            if (typeof style.labelAngle === 'number') lineObject.modifyLabelAngle(style.labelAngle);
+            if (typeof style.labelAngle === 'number') lineObject.labelAngle = style.labelAngle;
             this.addToolObject(tool, key, "append", lineObject);
         }else if (type === "circle") {
             const id = this.getId("circle", tool);
@@ -1936,7 +1952,7 @@ class GeometryElementManager {
             circleObject.modifyWidth(style.width || defaultElementWidth(type));
             circleObject.modifyDashed(!!style.dashed);
             if (style.showName) circleObject.modifyShowName(true);
-            if (typeof style.labelAngle === 'number') circleObject.modifyLabelAngle(style.labelAngle);
+            if (typeof style.labelAngle === 'number') circleObject.labelAngle = style.labelAngle;
             this.addToolObject(tool, key, "append", circleObject);
         }
     }
@@ -2341,6 +2357,7 @@ class GeometryElementManager {
                 // 存档里带 labelAngle（含调回 -45 的情况）就代表调过，恢复 touched 状态
                 element.labelAngleTouched = elementDict.labelAngleTouched !== false;
             }
+            if (typeof elementDict.labelAngleAuto === 'number') element.labelAngleAuto = elementDict.labelAngleAuto;
             element.modifyColor(color);
             // 存档 / gmt / 记录里没带粗细的（gmt 本来就不写）用当前模式的默认，不再是写死的 1
             element.modifyWidth(typeof width === 'number' ? width : defaultElementWidth(type));

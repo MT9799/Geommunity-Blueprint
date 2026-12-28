@@ -840,8 +840,6 @@ function resetGivenPointPositions(targetManager = geometryManager, targetStorage
  * 关卡载入时适配出来的初始视图（逻辑中心 + 比例） 过程函数（见上面 loadLevelView 里赋值处）
  */
 let levelInitialView = null;
-let fitSettlePending = false;
-let lastFitTransform = null;
 
 /**
  * 变换量还原 过程函数
@@ -1942,8 +1940,96 @@ function refreshPageTitle(levelTitle, sceneName) {
 /**
  * 数据加载
  */
+/**
+ * 试玩（空制题器进入）导入记录 / 关卡 gmt 过程函数
+ * 仅接受带非空 initial/named、result、explore 设定行的成品关卡 gmt 或关卡通过记录 gmt；
+ * 载入后与游玩模式进关卡一致：预绘制图形作为历史基线，撤回 / 清空画布都不能撤掉或清掉它们。
+ * @param {string} text
+ * @returns {boolean} 是否成功载入
+ */
+window.testPlayLoadGmt = text => {
+    if (typeof parseGmt !== 'function') return false;
+    // 先剥掉记录文本的附加信息段（undolist / styles / info 等），只把纯 gmt 交给 parseGmt，
+    // 否则附加段的键会被当成作图指令误建成点对象
+    let gmtText = String(text || '');
+    if (typeof window.recordStore?.parseImportText === 'function') {
+        const blocks = window.recordStore.parseImportText(gmtText);
+        if (blocks.length && blocks[0].gmt) gmtText = blocks[0].gmt;
+    }
+    let parsed;
+    try { parsed = parseGmt(gmtText); } catch (error) { parsed = null; }
+    if (!parsed || !parsed.elements || !parsed.elements.length) {
+        if (typeof boardToast === 'function') boardToast(t('board.gmtImportFailed'));
+        return false;
+    }
+    const lists = parsed.lists || {};
+    const givenCount = (lists.initial ? lists.initial.length : 0) + (lists.named ? lists.named.length : 0);
+    const valid = givenCount > 0 && (lists.result ? lists.result.length : 0) > 0
+        && (lists.explore ? lists.explore.length : 0) > 0;
+    if (!valid) {
+        if (typeof boardToast === 'function') boardToast(t('board.testPlayImportNeedValid'));
+        return false;
+    }
+    const doLoad = () => {
+        // 在探索视图里导入：先退回普通视图，再整套换掉图形
+        if (typeof exploreFlag !== 'undefined' && exploreFlag && typeof exploreMode === 'function') exploreMode();
+        window.__levelGmtText = gmtText;
+        window.gmtResultGroups = parsed.resultGroups || [];
+        sessionStorage.setItem('elements', JSON.stringify(parsed.elements));
+        sessionStorage.setItem('geometryElementLists', JSON.stringify(lists));
+        sessionStorage.setItem('thumbnail', JSON.stringify({
+            title_input: t('level.testPlayTitle'),
+            body_input: '',
+            bottom_input: '',
+            pictureData: null,
+        }));
+        Object.entries(lists).forEach(([key, value]) => { geometryElementLists[key] = new Set(value); });
+        loadGeometryElementsStorage();
+        if (typeof showInitialOnly === 'function') showInitialOnly();
+        if (parsed.grid && typeof window.boardGmt?.setGridFromGmt === 'function') {
+            window.boardGmt.setGridFromGmt(parsed.grid);
+        }
+        if (typeof fitInitialView === 'function') fitInitialView();
+        if (typeof resetStorageHistory === 'function') resetStorageHistory();
+        if (typeof window.recordPanelMarkBaseline === 'function') window.recordPanelMarkBaseline();
+        if (typeof resetLevelProgress === 'function') resetLevelProgress();
+        if (typeof resetThumbnailTicks === 'function') resetThumbnailTicks();
+        if (typeof refreshLevelStatus === 'function') refreshLevelStatus();
+        if (typeof refreshMovePointColors === 'function') refreshMovePointColors();
+        drawContent();
+        if (typeof boardToast === 'function') boardToast(t('board.recordImported'));
+    };
+    // 第 4 项：画布已有内容时先弹覆盖确认
+    const hasContent = typeof geometryManager !== 'undefined' && geometryManager
+        && geometryManager.getAllByOrder().some(item => !item.getInternal?.() && item.getVisible?.());
+    if (hasContent && typeof boardConfirm === 'function') {
+        boardConfirm(t('board.overwriteTitle'), t('board.overwriteAsk'), doLoad);
+    } else {
+        doLoad();
+    }
+    return true;
+};
+
+// 是否「从空白制题器进入试玩」：决定试玩菜单「导入记录」是否可用。
+// 空制题器点试玩时 sessionStorage.elements 是空数组、标记名单全空；
+// 只要带进来了任何图形或标记，就不允许再导入记录覆盖。
+let makerPlayEmptyEntry = false;
+window.makerPlayEmptyEntry = () => makerPlayEmptyEntry;
+
 function playStartDataLoad() {
     if (new URLSearchParams(location.search).has('pack')) return;
+    // 试玩入口：记录带入的画布是否为空，供试玩菜单「导入记录」判可用
+    const isMakerPlay = new URLSearchParams(location.search).get('mode') === 'maker-play';
+    if (isMakerPlay) {
+        let empty = true;
+        try {
+            const elements = JSON.parse(sessionStorage.getItem('elements') || 'null');
+            const lists = JSON.parse(sessionStorage.getItem('geometryElementLists') || 'null');
+            if (Array.isArray(elements) && elements.length > 0) empty = false;
+            if (lists && Object.values(lists).some(value => Array.isArray(value) && value.length > 0)) empty = false;
+        } catch (error) { empty = false; }
+        makerPlayEmptyEntry = empty;
+    }
     // 缩略图
     const thumbnailJSON = sessionStorage.getItem('thumbnail');
     if (thumbnailJSON) {
@@ -2046,31 +2132,20 @@ function fitInitialView() {
     }
     const view = typeof window.boardGmt?.fitView === 'function'
         ? window.boardGmt.fitView(extraItems, {onlyIds: viewIds}) : null;
-    if (!view) return;
+    // 进关卡一刻、最终画幅已定：对 named 不带第三段的给定图形算一次标签自动避让角并固定（原版口径）。
+    // 只考虑给定图形，玩家绘制图形不参与；已带固定角的（含从备份恢复）不重算。
+    // 即使画幅适配拿不到包围盒（如 initial 为空、named 只有一条无限直线，fitView 返回 false），
+    // 标签避让照旧要算：否则会退回默认 -45° 压在给定直线上（见 applyAutoLabelAngles 的 scale 兜底）。
+    if (typeof window.applyAutoLabelAngles === 'function') window.applyAutoLabelAngles(view ? view.scale : undefined);
+    if (!view) {
+        drawContent();
+        return;
+    }
     // 记下关卡载入时的视图：这就是「初始视图」，还原画布变化量要回到它，
     // 而不是通用的 initialScale（那是 0.5，小图形会被适配放大，还原时会看着缩小一圈）。
     // 记的是逻辑中心 + 比例，还原时按当时的画布尺寸与浮层位置重算（见 resetTransform）
     levelInitialView = {centerX: view.centerX, centerY: view.centerY, scale: view.scale};
     drawContent();
-    // gridFitInsets() 已改用不受 transform 影响的布局坐标（offset 链），滑入动画不再污染 insets；
-    // 但首次布局 / 字体图片加载仍可能让浮层尺寸稍后变化，故在布局稳定后再完整适配一次。
-    // 只有视图仍停在刚适配好的位置（玩家尚未平移 / 缩放）才覆盖，绝不抢玩家操作。
-    lastFitTransform = {x: transform.x, y: transform.y, scale: transform.scale};
-    if (!fitSettlePending) {
-        fitSettlePending = true;
-        const settle = () => {
-            if (!lastFitTransform || transform.x !== lastFitTransform.x
-                || transform.y !== lastFitTransform.y || transform.scale !== lastFitTransform.scale) return;
-            fitInitialView();
-        };
-        requestAnimationFrame(() => requestAnimationFrame(settle));
-        window.addEventListener('load', settle, {once: true});
-        // 等正在进行的页面切换 / 浮层过渡动画结束后再校正一次（不靠固定毫秒猜时长）
-        if (typeof document.getAnimations === 'function') {
-            const anims = document.getAnimations().filter(a => a.playState === 'running');
-            if (anims.length) Promise.all(anims.map(a => a.finished.catch(() => {}))).then(settle);
-        }
-    }
 }
 
 /**
@@ -2248,7 +2323,6 @@ function loadGeometryElementsStorage() {
         exploreBaseIds = new Set(elements.map(item => item.id).filter(id => !exploreOwnIds.has(id)));
         // 归属层：关卡自带 → both，其余按各自画布（见 syncElementLayers）
         syncElementLayers();
-
         drawContent();
 
         // 从制题器 / 求解器返回：按还原后的画布重新算一次步数与判定（勾、通关界面随之复位）
@@ -2299,6 +2373,12 @@ function loadGeometryElementsStorage() {
         element.modifyName(name);
         element.modifyValid(valid);
         element.modifyColor(color);
+        // 标签角：带第三段的 named 角度 / touched，以及进关卡算出的自动避让角，都要随快照恢复
+        if (typeof elementDict.labelAngle === 'number') {
+            element.labelAngle = elementDict.labelAngle;
+            element.labelAngleTouched = elementDict.labelAngleTouched !== false;
+        }
+        if (typeof elementDict.labelAngleAuto === 'number') element.labelAngleAuto = elementDict.labelAngleAuto;
         return element;
     }
 }

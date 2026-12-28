@@ -1994,3 +1994,131 @@ class ToolsFunction {
         return true;
     }
 }
+
+/**
+ * 原版游戏 named 缺省标签角度的自动避让算法过程函数
+ * 对应 4.43 版 libcoregeom.so 的逆向伪代码：以标签锚点为圆心、半径 23 的参考圆上，
+ * 收集直线 / 圆带来的「阻挡角区间」，取最大空闲弧的中心，作为标签偏移角。
+ * 角度口径与 canvas.js drawLabel 一致：顺时针为正、屏幕 y 向下、0° 正右方，单位为度。
+ * @param {{x:number,y:number}} anchor 标签锚点（named 图形自身的坐标）
+ * @param {Array} figures 参与避让的给定图形（每项 {type:'line'|'circle', coord:[[x,y],[x,y]], drawType?, baseType?}）
+ * @param {number} currentDeg 当前角度（缺省 -45，用于并列空闲弧的平局裁决）
+ * @param {number} sampleRadius 参考圆半径（逻辑单位；应取标签真实屏幕偏移 / transform.scale，
+ *        缺省 23 为原版伪代码口径）
+ * @returns {number} 自动避让后的角度（度）
+ */
+window.computeLabelAvoidAngle = function computeLabelAvoidAngle(anchor, figures, currentDeg = -45, sampleRadius = 23.0) {
+    const TWO_PI = 2 * Math.PI;
+    const PI = Math.PI;
+    const SAMPLE_RADIUS = Number.isFinite(sampleRadius) && sampleRadius > 0 ? sampleRadius : 23.0;
+    const TIE_EPS = 1e-4;
+    const isZero = x => Math.abs(x) < 1e-9;
+    const wrap = a => {
+        a = ((a + PI) % TWO_PI + TWO_PI) % TWO_PI - PI;
+        return a;
+    };
+    const arc = (a, b) => {
+        a = wrap(a); b = wrap(b);
+        return {start: a, length: (b - a + TWO_PI) % TWO_PI};
+    };
+    const arcCenter = r => wrap(r.start + r.length / 2);
+    const circularDistance = (a, b) => {
+        const d = Math.abs(wrap(a - b));
+        return Math.min(d, TWO_PI - d);
+    };
+    const P = {x: anchor[0], y: anchor[1]};
+    const C0 = {center: P, radiusPoint: {x: P.x + SAMPLE_RADIUS, y: P.y}};
+    const angularPos = q => wrap(Math.atan2(q.y - P.y, q.x - P.x));
+    // 直线按「标签锚点 P 的投影位置」改写为 Line / Ray（原版 normalize_straight_for_label）：
+    // 0=Line, 1=Ray, 2=Segment；Segment 投影在端点附近改写为 Ray
+    const normalizeStraight = (A, B, typ) => {
+        const dx = B.x - A.x, dy = B.y - A.y;
+        const len2 = dx * dx + dy * dy;
+        if (len2 < 1e-20) return null;
+        if (typ === 0) return {kind: 'line', A, B};
+        let t = ((P.x - A.x) * dx + (P.y - A.y) * dy) / len2;
+        if (typ === 1) {
+            t = Math.max(t, 0);
+            return isZero(t) ? {kind: 'ray', A, B} : {kind: 'line', A, B};
+        }
+        // segment (typ === 2)
+        t = Math.max(0, Math.min(1, t));
+        if (isZero(t)) return {kind: 'ray', A, B};
+        if (isZero(t - 1)) return {kind: 'ray', A: B, B: A};
+        return {kind: 'line', A, B};
+    };
+    // 直线（Line / Ray）与参考圆 C0 的交点角位置
+    const straightCircleAngles = s => {
+        const res = ToolsFunction.lineCircleIntersection(s.A, s.B, C0.center, C0.radiusPoint);
+        if (!res || !res.value) return [];
+        return res.value.filter(q => {
+            if (s.kind === 'line' || !q || !Number.isFinite(q.x)) return s.kind === 'line';
+            // Ray：只保留投影 >= 0 的交点
+            const dx = s.B.x - s.A.x, dy = s.B.y - s.A.y;
+            return (q.x - s.A.x) * dx + (q.y - s.A.y) * dy >= -1e-9;
+        }).map(angularPos);
+    };
+
+    const blocked = [];
+    (figures || []).forEach(f => {
+        if (!f || !Array.isArray(f.coord) || f.coord.length < 2) return;
+        const c0 = f.coord[0], c1 = f.coord[1];
+        if (!Array.isArray(c0) || !Array.isArray(c1) || !Number.isFinite(c0[0]) || !Number.isFinite(c1[0])) return;
+        if (f.type === 'line') {
+            const typ = f.drawType === 'lineSegment' ? 2 : f.drawType === 'ray' ? 1 : 0;
+            const s = normalizeStraight({x: c0[0], y: c0[1]}, {x: c1[0], y: c1[1]}, typ);
+            if (!s) return;
+            straightCircleAngles(s).forEach(phi => blocked.push({start: phi, length: 0}));
+        } else if (f.type === 'circle') {
+            const C = {x: c0[0], y: c0[1]};
+            const d = Math.hypot(C.x - P.x, C.y - P.y);
+            if (d < 1e-9) return;
+            // Ray(P, C) 与 C0 的交点角 phi
+            const phi = angularPos({x: P.x + SAMPLE_RADIUS * (C.x - P.x) / d, y: P.y + SAMPLE_RADIUS * (C.y - P.y) / d});
+            const a = wrap(phi - PI / 2);
+            const b = wrap(phi + PI / 2);
+            const inter = ToolsFunction.circleCircleIntersection(C, {x: c1[0], y: c1[1]}, C0.center, C0.radiusPoint);
+            const hits = inter && inter.value ? inter.value.filter(q => q && Number.isFinite(q.x)) : [];
+            if (hits.length === 2) {
+                const s0 = angularPos(hits[0]), s1 = angularPos(hits[1]);
+                // 原版用未做环形归一化的差值比较 near / far
+                const near = (s0 - a) <= (s1 - a) ? s0 : s1;
+                const far = (s0 - a) <= (s1 - a) ? s1 : s0;
+                blocked.push(arc(a, near));
+                blocked.push(arc(far, b));
+            } else {
+                blocked.push(arc(a, b));
+            }
+        }
+    });
+    if (!blocked.length) return currentDeg;
+
+    // 在圆周上合并 blocked 区间、取补集得到空闲弧
+    const intervals = [];
+    blocked.forEach(r => {
+        const s = ((r.start % TWO_PI) + TWO_PI) % TWO_PI;
+        const e = s + r.length;
+        if (e <= TWO_PI) intervals.push([s, e]);
+        else { intervals.push([s, TWO_PI]); intervals.push([0, e - TWO_PI]); }
+    });
+    intervals.sort((u, v) => u[0] - v[0]);
+    const merged = [];
+    intervals.forEach(([s, e]) => {
+        if (!merged.length || s > merged[merged.length - 1][1] + 1e-9) merged.push([s, e]);
+        else merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+    });
+    // 环形补集
+    const free = [];
+    for (let i = 0; i < merged.length; i++) {
+        const end = merged[i][1];
+        const nextStart = i + 1 < merged.length ? merged[i + 1][0] : merged[0][0] + TWO_PI;
+        const len = nextStart - end;
+        if (len > 1e-9) free.push({start: end, length: len, center: wrap(end + len / 2)});
+    }
+    if (!free.length) return currentDeg;
+    const maxLen = Math.max(...free.map(g => g.length));
+    const gaps = free.filter(g => maxLen - g.length <= TIE_EPS);
+    const currentRad = currentDeg * PI / 180;
+    const best = gaps.reduce((a, b) => circularDistance(a.center, currentRad) <= circularDistance(b.center, currentRad) ? a : b);
+    return best.center * 180 / PI;
+};

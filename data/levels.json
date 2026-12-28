@@ -10685,7 +10685,7 @@
         "file": "levels/straightedge-only-pzls/994.diameter-angle3/diameter-angle3.gmt",
         "title": "径弦3度找心",
         "subtitle": "给定无心圆直径AB及弦AC，∠CAB=3°，构造圆心。",
-        "targetSteps": "43E",
+        "targetSteps": "15E",
         "diagram": "levels/straightedge-only-pzls/994.diameter-angle3/diameter-angle3.png",
         "note": "作出来给你200",
         "tools": "straightedge",
@@ -13929,6 +13929,63 @@
             {
                 "star": "2V",
                 "file": "levels/geomcontest/gcw2026-6-1/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-6-2",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-6-2/gcw2026-6-2.gmt",
+        "title": "26w.6.2 割同心圆等长",
+        "subtitle": "如图，给定三个大小不等的同心圆，圆心为O，最大的圆外有一点A。过A作直线与三个圆分别相交，记直线与每个圆的两个交点中，距离A较近的依次为B、C、D。试作出该直线，使得AB=CD。",
+        "targetSteps": "11L / 13E",
+        "diagram": "levels/geomcontest/gcw2026-6-2/gcw2026-6-2.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "同心圆",
+            "明经73",
+            "长度相等",
+            "位似",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "11L 13E",
+                "file": "levels/geomcontest/gcw2026-6-2/11L13E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2026-6-2/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-6-3",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-6-3/gcw2026-6-3.gmt",
+        "title": "26w.6.3 共线三圆等弦",
+        "subtitle": "如图，给定三个两两外离且圆心共线的圆，作一条直线，使其截三个圆的弦长相等。",
+        "targetSteps": "15L / 21E",
+        "diagram": "levels/geomcontest/gcw2026-6-3/gcw2026-6-3.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "共连心线",
+            "弦长相等",
+            "根轴",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "15L 21E",
+                "file": "levels/geomcontest/gcw2026-6-3/15L21E.png"
+            },
+            {
+                "star": "2V",
+                "file": "levels/geomcontest/gcw2026-6-3/2V.png"
             }
         ]
     },

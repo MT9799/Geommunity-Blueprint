@@ -128,6 +128,8 @@ Levels and the board's "Import / export gmt" all use the same parser.
 
 `#geom=` is a board extension and may appear anywhere in the gmt; programs that do not support it read the base object as a full circle. `#internal=id` marks an object as an internal construction object; ids starting with `med` are treated as internal automatically. Internal objects still take part in dependencies and export, but are not shown on the canvas, in the element list, in styles or in user selection.
 
+> **Important**: `#internal` and the `med` prefix exist **only for compatibility** — semicircles, plus internal helper objects needed when exporting gmt for tools the original game does not support that will be added later (copied circle, two-line angle bisector, two-circle tangents, etc.). When importing someone else's level / record, keep any `med*` or `#internal` objects as-is; do not rename or delete them, or figures depending on them will break. **Never use `med` prefixes or `#internal` marks when writing your own gmt** — they are internal dependency placeholders and do not participate in display or interaction.
+
 > `ShiftSeg` can be imported and exported back, but no construction tool is provided for it. `Linepoint` parameters on segments / rays are clamped to the original game's range (Segment `[0.001,0.999]`, Ray `≥0.001`).
 
 > Do not use an `EdgePoint` to define figures other than lines / segments / rays (such as `A` in `Line[A,B]` or `CopyAngle[A,B,C,D,E]`), or precision problems may occur.

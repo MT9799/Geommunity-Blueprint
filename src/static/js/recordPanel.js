@@ -20,6 +20,9 @@
     const mode = params.get('pack') ? 'level' : (params.get('mode') || 'normal');
     const levelId = params.get('id');
     const isPlay = mode === 'level' || mode === 'maker-play';
+    // stepview（答案的「逐步绘制」）本质上也是游玩类模式：载入记录要按 undolist 逐个撤回，
+    // 给定 / 预绘制图形不能被撤掉，绝不能和制题器 / 求解器 / 自由画板那样放开撤回范围
+    const isPlayLike = isPlay || mode === 'stepview';
 
     // 没有现成模板的那两个图标（加号与多选）；其余一律用页面里已有的 svg-* 模板
     const FALLBACK_ICON = {
@@ -132,7 +135,7 @@
      */
     function levelObjectIds() {
         if (baseline) return baseline;
-        if (!isPlay) return null;
+        if (!isPlayLike) return null;
         try {
             const raw = sessionStorage.getItem('elements');
             if (!raw) return null;
@@ -199,6 +202,7 @@
      */
     function rememberSolverBaseline(listed) {
         if (mode !== 'solver') return;
+        if (!Array.isArray(listed)) { try { sessionStorage.removeItem('solverBaselineIds'); } catch (error) {} return; }
         const listedSet = new Set(listed);
         const baseline = geometryManager.getAllByOrder()
             .filter((item, index) => !listedSet.has(index + 1))
@@ -224,30 +228,17 @@
     /**
      * 画布：可撤回的图形 过程函数
      * 记的是 **gmt 里对象行的序号**（1 起数，只数对象行，与 geometryManager.getAllByOrder() 一一对应）：
-     * 游玩 / 试玩只列玩家自己画的；制题器只有外部导入记录才有名单，其余固定空名单；
-     * 求解器按带入时的基线列玩家图形（直接开的求解器没有基线，列全部）；普通画板列全部
+     * 只有游玩 / 试玩列玩家自己画的；制题器 / 求解器 / 自由画板 / 逐步绘制等非游玩模式一律不生成
+     * undolist（空名单），确保无 undolist 的 gmt 载入后也能一路撤到最开始。
+     * 记录里自带的 undolist 在这些非游玩模式仅用于交点身份确定，不作为撤回范围（见 loadRecord）。
      * @returns {number[]}
      */
     function undolistOf() {
-        if (typeof geometryManager === 'undefined') return [];
+        if (typeof geometryManager === 'undefined' || !isPlayLike) return [];
         const all = geometryManager.getAllByOrder();
-        if (mode === 'maker') {
-            if (!makerImportBaseline) return [];
-            return all.reduce((list, item, index) => {
-                if (!makerImportBaseline.has(item.getId())) list.push(index + 1);
-                return list;
-            }, []);
-        }
-        if (mode === 'solver') {
-            const baseline = solverBaselineIdsOf();
-            return all.reduce((list, item, index) => {
-                if (!baseline || !baseline.has(item.getId())) list.push(index + 1);
-                return list;
-            }, []);
-        }
-        let known = isPlay ? levelObjectIds() : null;
+        let known = levelObjectIds();
         // 还没记下关卡对象时退回标记表兜底：至少别把关卡的给定图形算成玩家画的
-        if (isPlay && !known) known = givenIds();
+        if (!known) known = givenIds();
         const list = [];
         all.forEach((item, index) => {
             if (known && known.has(item.getId())) return;
@@ -675,23 +666,24 @@
         const importedMaker = mode === 'maker' && dict.saved === 'import'
             && Array.isArray(recordUndolist) && recordUndolist.length > 0;
         if (Array.isArray(undolist)) {
-            // 新格式：名单就是「可撤回的图形」那一串对象行序号。
-            // 游玩 / 试玩、求解器、「逐步绘制」以及制题器的外部导入记录按名单铺撤销历史
-            // （只能逐一撤名单里的图形，预绘制的给定图形撤不掉）；制题器其它入口与普通画板忽略名单
-            const listed = (isPlay || mode === 'stepview' || mode === 'solver' || importedMaker) ? undolist : null;
+            // 新格式：名单是一串「后来绘制的图形」对象行序号。
+            // 游玩类模式（level / maker-play / stepview）用它限制撤回范围
+            // （只能逐一撤玩家画的，预绘制给定图形撤不掉）；
+            // 其余非游玩模式（制题器 / 求解器 / 自由画板）名单**只用于交点身份确定**，
+            // 不作为撤回范围 —— listed 传 null，撤回可一路撤到最开始。
+            const listed = isPlayLike ? undolist : null;
             // 名单里的对象行序号就是后来绘制的图形。
             // 用它区分预绘制对象，把交点落在隐藏预绘制定义点上的身份补回来，
             // 再铺撤销历史，后续跨页 / 撤销恢复就不会按错误的候选编号落到另一个交点。
-            if ((isPlay || mode === 'stepview' || mode === 'solver' || importedMaker)
+            if ((isPlayLike || mode === 'solver' || importedMaker)
                 && typeof window.markHiddenDefiningIntersections === 'function') {
                 const all = geometryManager.getAllByOrder();
                 const playerIds = undolist.map(index => all[index - 1]).filter(Boolean).map(item => item.getId());
                 window.markHiddenDefiningIntersections(playerIds);
             }
-            // 求解器里保存 / 再载入这条记录时继续按同一份玩家名单走
-            rememberSolverBaseline(undolist);
-            // 制题器外部导入：记住预绘制基线，后续保存沿用这份名单；其它载入一律清空
-            rememberMakerImportedBaseline(importedMaker ? undolist : null);
+            // 求解器 / 制题器外部导入：非游玩模式撤回已全放开，不再记撤回基线（但交点身份已在上面补好）
+            rememberSolverBaseline(null);
+            rememberMakerImportedBaseline(null);
             // 只铺正式画布的历史：载入记录不改探索画布，探索那边的撤销历史要原样留着
             if (typeof global.buildStorageHistoryFromList === 'function') global.buildStorageHistoryFromList(listed, 'result');
             if (isPlay && typeof global.rebuildMovesHistoryForRecord === 'function') {
@@ -1106,7 +1098,14 @@
                 refresh();
                 return;
             }
-            loadRecord(dict);
+            // 画布已有内容时先弹覆盖确认，免得忘记保存直接覆盖
+            const hasContent = typeof geometryManager !== 'undefined' && geometryManager
+                && geometryManager.getAllByOrder().some(item => !item.getInternal?.() && item.getVisible?.());
+            if (hasContent && typeof global.boardConfirm === 'function') {
+                global.boardConfirm(t('board.overwriteTitle'), t('board.overwriteAsk'), () => loadRecord(dict));
+            } else {
+                loadRecord(dict);
+            }
         }else if (action === 'add-record') {
             saveCurrent('manual');
         }else if (action === 'select-all') {
