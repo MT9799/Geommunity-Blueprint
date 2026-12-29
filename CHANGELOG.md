@@ -2,28 +2,29 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)，条目按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 组织。
 
-## [1.2.23] - 2026-12-29
+## [1.2.23] - 2026-12-30
 
 ### 新增
 
-- 部分关卡包新增关卡。
+- 群赛、跨年赛等关卡包新增 / 补齐关卡。
 - 新增**标签自动避让**：游玩 / 试玩进关卡一刻对 `named` 不带第三段的给定图形计算并固定标签避让角（在参考圆上收集直线 / 射线的交点与圆带来的阻挡角区间，取最大空闲弧中心）。只考虑 `initial` / `named` 里的给定图形，其余预绘制图形与玩家图形不参与；参考圆半径按标签真实屏幕偏移 / 缩放换算，与 `drawLabel` 口径一致；结果存 `labelAngleAuto`，不进 `styles` / `named` 导出、随快照持久化，撤销 / 重做仍保持；制题器 / 求解器等模式不实时计算，保持默认 -45°。
 - 试玩菜单新增「**导入记录**」：只含「导入 gmt 代码」「导入 gmt 文件」，仅空制题器进入试玩时亮起，否则置灰；导入的 gmt 必须含非空 `initial`/`named`、`result`、`explore` 三者，否则拒绝。导入后与游玩模式载入关卡一致。
 - **覆盖确认**：各模式下画布已有内容时，载入记录或导入 gmt 都先弹确认，避免忘记保存直接覆盖。
+- 非游玩模式的测量工具新增**半透明光标预览**：长度工具点一个点后、角度 / 面积工具点两个点后（面积可继续加点直到闭合），其余位置跟随光标实时画出半透明的虚线 / 角弧 / 多边形填充与数值预览，与最终测量对象共用同一套几何与绘制口径，并沿用预设的颜色 / 位数 / 字号 / 角弧半径 / 填充透明度；两直线角度则在点第一条线后、光标靠近第二条线时预览夹角。
 
 ### 变更
 
 - 修改了部分关卡信息。
-- 调整导入 / 载入 gmt 后的撤回规则：`undolist` 非空时，非游玩模式（制题器 / 求解器 / 自由画板）仅将其用于交点身份确定，不作为撤回范围，可一路撤到最开始；自由画板与求解器不再生成 undolist（与制题器一致），无 undolist 的 gmt 载入后也能撤到最开始。`stepview`（逐步绘制）仍属游玩类模式，按 undolist 限制撤回范围，给定 / 预绘制图形不会被撤掉。
-- 消除关卡页重复下载 / 解析关卡数据：`loadLevelsData()` 改为复用同一个 Promise，同页 `level-loader` 与 `loadSolutionsData` 不再各 fetch 一遍 `levelpacks.json` / `levels.json`（各由 2 次降为 1 次）。
-- 热点等价优化：`getAllByType` 的结果层判断改为开头一次性汇总 `result*` / `resultShown*` / `explore` 名单成 Set（每对象 O(1) 命中，替代逐对象 20 次循环拼 key 查表）；`resultGroupCount` / `resultSetOf` 改用预生成的 1..32 组 key 表查表，免去热点里反复拼字符串。行为与旧实现严格一致。
+- 调整导入 / 载入 gmt 后的撤回规则：`undolist` 非空时，非游玩模式（制题器 / 求解器 / 自由画板）仅将其用于交点身份确定，不作为撤回范围，可一路撤到最开始；自由画板与求解器不再生成 undolist（与制题器一致），无 undolist 的 gmt 载入后也能撤到最开始。`stepview`（逐步绘制）仍按 undolist 限制撤回范围，给定 / 预绘制图形不会被撤掉。
+- 优化部分程序热点：消除关卡页重复下载 / 解析关卡数据，`loadLevelsData()` 改为复用同一个 Promise，同页 `level-loader` 与 `loadSolutionsData` 不再各 fetch 一遍 `levelpacks.json` / `levels.json`；`getAllByType` 的结果层判断改为开头一次性汇总 `result*` / `resultShown*` / `explore` 名单成 Set，`resultGroupCount` / `resultSetOf` 改用预生成的 1..32 组 key 表查表，免去热点里反复拼字符串。
+- 撤回 / 重做去掉一次冗余的元素一览重建：`afterHistoryMove` 原先无条件调 `loadGeometryElements()`，而 `loadStorageSnapshot` 里已经重建过一次；现改为仅当老格式记录按样式表补过样式时才重建，新格式直接省掉。
 
 ### 修复
 
 - 修复外源 gmt 文件中可能存在的 `med*` / `#internal` 图形在保存为记录后载入记录时消失、导致依赖交点与后续图形丢失的问题：导出 gmt 时不再跳过 `internal` 且 `twoPoints` 的圆（此前为半圆兼容误加的规则，会吞掉真正的内部辅助圆），同时在 README 补充警告：`med` 与 `#internal` 仅用于半圆及部分原版不支持工具的兼容性处理，平时绝对不要使用。
 - 修复进过一次试玩后，制题器里 `named` 图形取消「带标签给定」时标签不消失的问题：试玩往返会把 named 显示态的 `showName=true` 固化成对象自身样式，而 `dropNamedLabel` 原先只看 `name` 名单，导致提前返回、标签被挂回；现在退出 named 时无条件收起这份显示态标签与名单。
-- 修复（本轮新增的）标签自动避让里直线类型判断写错（`normalizeStraight` 收到数字 0/1/2 却与字符串 `'line'`/`'ray'` 比较），导致无限直线被当成线段、只挡一侧、标签压在线上的问题；同时把避让计算移到最终画幅确定之后（`fitInitialView`）、参考圆半径按最终 scale 换算。现在 `named` 的 A/B/s1/c1 等标签会避开给定直线与圆，落在空位。
-- 修复制题器里新建线 / 圆时 `createGeometryElementInputTool` 用 `modifyLabelAngle` 误置 `labelAngleTouched`，导致即使没调过角度、标成 `named` 也会被强行加上 `.-45` 的问题。
+- 修复（本轮新增的）标签自动避让里直线类型判断写错，导致无限直线被当成线段只挡一侧的问题；同时把避让计算移到最终画幅确定之后（`fitInitialView`）、参考圆半径按最终 scale 换算。
+- 修复制题器里新建线 / 圆时即使没调过角度、标成 `named` 也会被强行加上 `.-45` 的问题。
 - 修复从试玩返回制题器后地址残留 `restore=1`，刷新时反复从 sessionStorage 复活图形、连「清空画布」都清不掉的问题：恢复完成后去掉地址里的 `restore` 参数，刷新即全新打开制题器。
 - 修复关卡加载时画幅偶发跳一下的问题：去掉 `fitInitialView` 里「布局稳定后再重算一次画幅」的 settle 机制，同时 `fitViewToBounds` 改用 `gridFitInsets(true)` 忽略 `mobile-information` 临时提示的高度，与 `resetTransform` 同口径。
 

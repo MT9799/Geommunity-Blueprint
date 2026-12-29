@@ -835,11 +835,12 @@ function hasPendingToolDraw() {
  */
 function afterHistoryMove() {
     // 在 drawContent 之前调用：补回来的颜色这一次绘制就生效
-    if (typeof window.recordPanelAfterRestore === 'function') window.recordPanelAfterRestore();
+    // 只有老格式记录按样式表补过色（会改名字 / 颜色 / 显隐）时才重建元素一览；
+    // 新格式（含逐步绘制）在 loadStorageSnapshot 里已经重建过一次，这里不必重复
+    const stylesReapplied = typeof window.recordPanelAfterRestore === 'function'
+        && window.recordPanelAfterRestore();
     window.recordPanelRefresh?.();
-    // 元素一览也要跟着撤回 / 重做重建：不重建的话面板里还是撤回前的图形
-    // （网格那一行、格线数目、隐藏档都停在旧状态，看起来就像面板卡住了）
-    if (typeof loadGeometryElements === 'function') loadGeometryElements();
+    if (stylesReapplied && typeof loadGeometryElements === 'function') loadGeometryElements();
 }
 
 /**

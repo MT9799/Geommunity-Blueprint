@@ -1,0 +1,58 @@
+# sfp2027-03
+# 已知三角形 ABC 及其内切圆（无圆心），仅用无刻度直尺作出图示的 Sejfried 结构。
+# D、E、F 依次为 BC、CA、AB 上的切点。
+A=[133,-182]
+B=[-220.5,182]
+C=[220.5,182]
+S1=Segment[B,C]
+S2=Segment[C,A]
+S3=Segment[A,B]
+h1=ABisect[B,A,C]
+h2=ABisect[A,B,C]
+I=Intersect[h1,h2,0]
+d1=Perp[I,S1]
+d2=Perp[I,S2]
+d3=Perp[I,S3]
+D=Intersect[d1,S1,0]
+E=Intersect[d2,S2,0]
+F=Intersect[d3,S3,0]
+c1=Circle[I,D]
+
+# 四条辅助直线共用，MN 在圆上截得两组作法的起点。
+s1=Line[A,D]
+X=Intersect[s1,c1,-,D]
+s2=Line[E,F]
+M=Intersect[s1,s2,0]
+s3=Line[E,X]
+N=Intersect[s3,S3,0]
+s4=Line[M,N]
+P=Intersect[s4,c1,1]
+P2=Intersect[s4,c1,-,P]
+
+# 图示方向。A、P、Q 依次共线，B、Q、R 和 C、R、P 同理。
+a1=Line[A,P]
+Q=Intersect[a1,c1,-,P]
+b1=Line[B,Q]
+R=Intersect[b1,c1,-,Q]
+cP=Line[C,P]
+S4=Segment[A,Q]
+S5=Segment[B,R]
+S6=Segment[C,P]
+
+# 反向时各顶点对应的远端点为 P2、Q2、R2。
+a2=Line[A,P2]
+Q2=Intersect[a2,c1,-,P2]
+b2=Line[B,Q2]
+R2=Intersect[b2,c1,-,Q2]
+cP2=Line[C,P2]
+S7=Segment[A,P2]
+S8=Segment[B,Q2]
+S9=Segment[C,R2]
+
+initial=A,B,C,D,E,F,S1,S2,S3,c1
+named=
+movepoints=
+hidden=
+result=a1,b1,cP:S4,S5,S6,P,Q,R
+result=a2,b2,cP2:S7,S8,S9,P2,Q2,R2
+explore=S4,S5,S6,P,Q,R

@@ -1,0 +1,32 @@
+# sfp2027-07 (zzzzzz)
+# 楼脚为 O，楼上 A、B 两点满足 O、A、B 依次共线。斜坡为直线 OC。
+# 从 A 抛出的小球最远落在 C。改从 B 以同样大小的初速度抛出，求沿 OC 方向的最远落点 D。
+O=[-62.4,151.8]
+B=[-64.2,-210.1]
+s0=Segment[O,B]
+A=Linepoint[s0,0.40536]
+C=[121.1,188.5]
+r1=Ray[O,B]
+s1=Line[O,C]
+
+# BP 平行于角 BAC 的内角平分线。P 在过 C 的竖线上，CP=AB+AC。
+s2=ABisect[B,A,C]
+s3=Parallel[B,s2]
+s4=Parallel[C,r1]
+P=Intersect[s3,s4,0]
+s5=Perp[O,r1]
+X=Intersect[s3,s5,0]
+
+# C 在圆内。沿 X 到 C 的方向取第二个交点 Z，对应于斜坡上与 C 同向的落点。
+s6=Line[X,C]
+c1=Compass[C,P,B]
+Z=Intersect[s6,c1,1]
+s7=Line[B,Z]
+D=Intersect[s7,s1,0]
+
+initial=O,A,B,C,r1,s1
+named=O,A,B,C
+movepoints=
+hidden=
+result=D
+explore=D

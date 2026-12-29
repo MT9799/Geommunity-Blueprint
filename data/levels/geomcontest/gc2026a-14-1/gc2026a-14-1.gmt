@@ -1,0 +1,47 @@
+# gc2026a-14-1 (MT)
+# 给定角 O 两边所在的直线、角外一点 P 和角内一点 T。
+# 过 P 作两条直线，分别交角的两边于 A、B 和 D、C，使 A、B、C、D、T 五点共圆。
+O=[-154,131.5]
+U=[156,-124.80862]
+V=[156,131.5]
+P=[-17.2,-131.45]
+T=[153.92,-13.88]
+s1=Line[O,U]
+s2=Line[O,V]
+
+# 过 P 的截线与角的两边所成的调和共轭点都在 OR 上。
+s3=Parallel[P,s1]
+X=Intersect[s3,s2,0]
+s4=Line[P,X]
+R=Linepoint[s4,2]
+s5=Line[O,R]
+s6=Perp[P,s5]
+
+# 圆心 K 在 s6 上，也在点 O 关于 T 的对称点对圆 (P,PT) 的极线上。
+s7=Line[O,T]
+W=Linepoint[s7,2]
+c1=Circle[P,T]
+s8=PolarLine[W,c1]
+K=Intersect[s6,s8,0]
+c2=Circle[K,T]
+
+# 由角内点 T 确定两条射线，分别配对两侧较近和较远的交点。
+s9=Parallel[T,s2]
+H=Intersect[s9,s1,0]
+s10=Parallel[T,s1]
+J=Intersect[s10,s2,0]
+r1=Ray[O,H]
+r2=Ray[O,J]
+A=Intersect[r1,c2,0]
+D=Intersect[r1,c2,-,A]
+B=Intersect[r2,c2,0]
+C=Intersect[r2,c2,-,B]
+s11=Line[A,B]
+s12=Line[D,C]
+
+initial=O,T,s1,s2
+named=P
+movepoints=U,V
+hidden=
+result=s11,s12:s11,s12,A,B,C,D
+explore=s11,s12,A,B,C,D

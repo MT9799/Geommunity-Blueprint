@@ -1,0 +1,41 @@
+# gc2026a-15 (MT)
+# 给定凸五边形 ABCDE 各边所在的直线及对角线 AC、AD。
+# 在 AC、AD 上分别取 F、G，使 FG 平行于 CD，且五边形 ABFGE 的面积为原五边形的一半。
+A=[-52.5,-128.6]
+B=[-147.6,-26.4]
+C=[-53.7,135.25]
+D=[147.2,109.3]
+E=[111.05,-105.65]
+s1=Line[A,B]
+s2=Line[B,C]
+s3=Line[C,D]
+s4=Line[D,E]
+s5=Line[E,A]
+S1=Segment[A,C]
+S2=Segment[A,D]
+
+# 两条平行线交于 T。令 TA 交 CD 于 O，则 TO/AO 等于原五边形与三角形 ACD 的面积比。
+s6=Parallel[B,S1]
+s7=Parallel[E,S2]
+T=Intersect[s6,s7,0]
+s8=Line[T,A]
+O=Intersect[s8,s3,0]
+
+# 取射线 TO 上的 W，使 TW² = TO² + AO²。所求直线通过 AW 的中点。
+s9=Perp[O,s8]
+c1=Circle[O,A]
+Z=Intersect[s9,c1,0]
+c2=Circle[T,Z]
+W=Intersect[s8,c2,1]
+K=Midpoint[A,W]
+s10=Parallel[K,s3]
+F=Intersect[s10,S1,0]
+G=Intersect[s10,S2,0]
+S3=Segment[F,G]
+
+initial=A,B,C,D,E,s1,s2,s3,s4,s5,S1,S2
+named=
+movepoints=
+hidden=
+result=s10:F,S3,G
+explore=F,S3,G

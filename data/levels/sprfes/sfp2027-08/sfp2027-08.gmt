@@ -1,0 +1,29 @@
+# sfp2027-08
+# 给定两无心圆及外公切线 AC、内公切线 BD，仅用无刻度直尺作两圆的圆心。
+# P 为两公切线的交点。A、B 为第一圆切点，C、D 为第二圆切点。
+P=[-222.95,-91.65]
+A=[-289,-76.1]
+D=[-6.65,173.5]
+s1=Line[A,P]
+s2=Line[P,D]
+
+# 同一点引出的两条切线等长。A、C 分居 P 两侧，B、D 在 P 同侧。
+k1=Circle[P,A]
+k2=Circle[P,D]
+B=Intersect[s2,k1,1]
+C=Intersect[s1,k2,1]
+u1=Perp[A,s1]
+u2=Perp[B,s2]
+v1=Perp[C,s1]
+v2=Perp[D,s2]
+O1=Intersect[u1,u2,0]
+O2=Intersect[v1,v2,0]
+c1=Circle[O1,A]
+c2=Circle[O2,C]
+
+initial=c1,c2,s1,s2,A,B,C,D
+named=
+movepoints=P
+hidden=
+result=O1,O2
+explore=O1,O2

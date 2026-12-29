@@ -1215,10 +1215,13 @@
      * （现象：载入记录后按一次撤回，画布上的图形全变黑）。所以撤销 / 重做之后由页面调它补回来
      */
     global.recordPanelAfterRestore = () => {
-        if (!loadedStyles) return;
+        if (!loadedStyles) return false;
         applyStyles(loadedStyles);
         // 样式表里存的是图形自己的颜色，标记的显示色（给定黑 / 所求金）得按标记重新上一次 ——
         // 否则撤回后给定图形会停在红 / 灰上
         window.refreshElementListColors?.();
+        // 返回「是否按样式表补过色」：老记录补色会改名字 / 颜色 / 显隐，元素一览要跟着重建一次；
+        // 新格式（含逐步绘制）没补过色，loadStorageSnapshot 里已重建过，不必重复（见 index.js 的 afterHistoryMove）
+        return true;
     };
 })(window);

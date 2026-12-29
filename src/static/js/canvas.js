@@ -818,6 +818,95 @@ function previewCursor() {
 }
 
 /**
+ * 测量工具的半透明光标预览状态 过程函数（仅非游玩模式的画板页）
+ * 用一个临时 Measurement 走与真正落定后完全相同的几何 / 数值计算，保证预览的数值、
+ * 角弧、填充与最终图形一致；选中点跟随光标补齐：
+ *   · 长度：已选 1 个点 → 光标补第二点；
+ *   · 角度：已选 2 个点 → 光标补顶点外的第三点（三点角）；两直线角则已选 1 条线 → 光标附近第二条线；
+ *   · 面积：已选 ≥2 个点 → 光标补下一个顶点，闭合前一直跟着画多边形。
+ * @returns {{shape: 'metric', metric: Measurement, cursor: number[]|null}|null}
+ */
+function metricCursorPreviewState() {
+    if (typeof tools === 'undefined' || !tools.metric || !Array.isArray(tools.metric.selected)) return null;
+    const kind = subTool || 'metricLength';
+    if (kind !== 'metricLength' && kind !== 'metricAngle' && kind !== 'metricArea') return null;
+    const selected = tools.metric.selected;
+    const pointOf = item => {
+        if (item?.getType?.() !== 'point') return null;
+        const coord = item.getCoordinate?.();
+        return Array.isArray(coord) && typeof coord[0] === 'number' ? [coord[0], coord[1]] : null;
+    };
+    const cursor = previewCursor();
+    // 面积预览跨过「刚点完（previewWaiting）」与「光标吸到已选点（sameAsSelected）」两层门控：
+    // 只要拼出的多边形面积不为 0 就照常显示（含刚点新点、点空白、靠近首点准备闭合）。
+    // 长度 / 角度仍与其他工具一样，等指针移开、且不压在已选点上才画预览。
+    const isArea = kind === 'metricArea';
+    if (!isArea && previewWaiting()) return null;
+    const sameAsSelected = selected.some(item => {
+        const coord = pointOf(item);
+        return coord && Math.abs(coord[0] - cursor[0]) < 1e-6 && Math.abs(coord[1] - cursor[1]) < 1e-6;
+    });
+    if (!isArea && sameAsSelected) return null;
+    const cursorPoint = {
+        getType: () => 'point',
+        getCoordinate: () => [cursor[0], cursor[1]],
+        getValid: () => true,
+    };
+    let metricType = null, figures = null, showCursorDot = true;
+    if (kind === 'metricLength') {
+        // 选了线时点一下就成，不需要预览；只处理「先点一个点」的情况
+        if (selected.length === 1 && pointOf(selected[0])) {
+            metricType = 'l';
+            figures = [selected[0], cursorPoint];
+        }
+    } else if (kind === 'metricAngle') {
+        if (selected.length === 2 && pointOf(selected[0]) && pointOf(selected[1])) {
+            metricType = 'd';
+            figures = [selected[0], selected[1], cursorPoint];
+        } else if (selected.length === 1 && selected[0].getType?.() === 'line') {
+            // 两直线角：已点第一条线，光标靠近另一条线时预览两条线的夹角
+            const rawCursor = [
+                (pointerPosition.x - transform.x) / transform.scale,
+                (pointerPosition.y - transform.y) / transform.scale,
+            ];
+            const [secondId] = geometryManager.near(rawCursor, ['line'], 1, [selected[0].getId()]);
+            const second = secondId ? geometryManager.get(secondId) : null;
+            if (second) {
+                metricType = 'd';
+                figures = [selected[0], second];
+                showCursorDot = false;
+            }
+        }
+    } else if (kind === 'metricArea') {
+        if (selected.length >= 2 && selected.every(item => pointOf(item))) {
+            metricType = 'a';
+            figures = selected.concat([cursorPoint]);
+        }
+    }
+    if (!metricType || !figures) return null;
+    const metric = new Measurement('__metric_preview__', metricType, figures);
+    // 与 MetricTool.create 同一套预设：颜色 / 线径 / 字号 / 位数 / 角弧半径 / 填充透明度 / 标签
+    const presetKey = typeof geombpStylePresets !== 'undefined'
+        ? geombpStylePresets.metricPresetKey(metricType)
+        : (metricType === 'd' ? 'metricAngle' : metricType === 'a' ? 'metricArea' : 'metricLength');
+    const preset = typeof geometryStyle !== 'undefined' && geometryStyle[presetKey];
+    if (preset) {
+        if (preset.color) metric.modifyColor(preset.color);
+        if (preset.width) metric.modifyWidth(preset.width);
+        if (typeof preset.showName === 'boolean') metric.modifyShowName(preset.showName);
+        if (typeof preset.fontSize === 'number') metric.modifyFontSize(preset.fontSize);
+        if (typeof preset.decimals === 'number') metric.modifyDecimals(preset.decimals);
+        if (typeof preset.fillOpacity === 'number') metric.modifyFillOpacity(preset.fillOpacity);
+        if (typeof preset.angleRadiusLevel === 'number') metric.modifyAngleRadiusLevel(preset.angleRadiusLevel);
+    }
+    const previewShape = metric.getMetricGeometry();
+    if (!previewShape) return null;
+    // 面积退化为 0（所有点共线 / 重合）时不画；否则即便 waiting / 吸到已选点也照常显示
+    if (isArea && !(previewShape.value > 1e-9)) return null;
+    return {shape: 'metric', metric, cursor: showCursorDot ? cursor : null};
+}
+
+/**
  * 预览状态 过程函数
  * 已经点过「需要的点数 - 1」个点时（还差最后一次点击），用鼠标位置补齐最后一点
  * @returns {{shape: string, coords: number[][]}|null}
@@ -839,6 +928,12 @@ function toolPreviewState() {
     if (typeof isDragging === 'undefined' || isDragging) return null;
     // 双指缩放进行中：先不画预览（否则会跟着缩放反复跳）
     if (previewSuppressed) return null;
+    // 非游玩模式的测量工具（tool === 'metric' 只在画板页存在）：
+    // 长度点了一个点、角度 / 面积点了两个点后，其余位置跟随光标画半透明数值预览
+    // （关系判断是选两个对象弹窗，不画草稿）。
+    // 放在 previewWaiting 之前：面积预览在「刚点完」时只要面积不为 0 也照常显示，
+    // 长度 / 角度仍由 metricCursorPreviewState 内部守 previewWaiting。
+    if (tool === 'metric') return metricCursorPreviewState();
     // 刚点完一下、指针还没真的移动：先不画预览
     if (previewWaiting()) return null;
     // 没吸附过的原始光标位置：用来判断「光标靠近了哪个圆 / 哪条线」
@@ -1153,6 +1248,10 @@ function drawPreviewPoint(coord) {
 function drawToolPreview() {
     const state = toolPreviewState();
     if (!state) return;
+    if (state.shape === 'metric') {
+        drawMetricPreview(state);
+        return;
+    }
     const [first, second, third] = state.coords;
     ct.save();
     ct.globalAlpha = 0.35;
@@ -1675,6 +1774,76 @@ function strokeMetricDash(x1, y1, x2, y2, allowSkip = true) {
     ct.stroke();
 }
 
+/**
+ * 画一个测量对象的图形部分（虚线 / 角弧 / 填充）过程函数
+ * 真实测量与工具光标预览共用同一套画法，只通过 strokeAlpha / widthScale / fillAlpha 区分观感
+ * @param {Object} item 测量对象（或临时预览 Measurement）
+ * @param {number} strokeAlpha 线 / 弧的不透明度
+ * @param {number} [widthScale] 线宽倍数（选中时加粗）
+ * @param {number} [fillAlpha] 面积填充不透明度（预览时更淡）
+ */
+function drawMeasurementShape(item, strokeAlpha, widthScale = 1, fillAlpha = null) {
+    const shape = item.getMetricGeometry?.();
+    if (!shape) return;
+    const color = item.getColor();
+    ct.strokeStyle = color;
+    ct.fillStyle = color;
+    ct.lineWidth = (LINE_WIDTH_BASE * (item.getWidth() || 1)) / transform.scale * widthScale;
+    // 角弧 / 直角符号用实线，长度与面积的连接线才用虚线
+    ct.setLineDash(shape.kind === 'angle' ? [] : [4 / transform.scale, 4 / transform.scale]);
+    // 细线半透明：与高级工具标注的观感一致，压在图形之下不抢视线；选中时提高不透明度
+    ct.globalAlpha = strokeAlpha;
+    if (shape.kind === 'length') {
+        strokeMetricDash(shape.points[0][0], shape.points[0][1], shape.points[1][0], shape.points[1][1]);
+    } else if (shape.kind === 'angle') {
+        const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
+        const size = metricAngleRadius(level, shape.value) / transform.scale;
+        // 90° 直接画直角符号（沿用角弧半径作为符号大小），其余角度仍画弧
+        if (Math.abs(shape.value - 90) < 1e-6) {
+            const from = notationUnit({x: 0, y: 0}, shape.from);
+            const to = notationUnit({x: 0, y: 0}, shape.to);
+            if (from && to) notationRightAngle(shape.center.x, shape.center.y, from, to, size);
+        } else {
+            notationAngleArc(shape.center.x, shape.center.y, shape.from, shape.to, size);
+        }
+        // 虚线口径：三点角度连到两边上的点；两线角度只画交点在有效范围外的那段延长线
+        // 只有交点本身落在两条线的有效范围内时，才允许因为覆盖而省略虚线
+        const intersectionValid = metricAngleIntersectionValid(item, shape);
+        const figures = item.getFigures?.() || [];
+        const twoLines = figures.length === 2
+            && figures.every(figure => figure?.getType?.() === 'line');
+        ct.setLineDash([4 / transform.scale, 4 / transform.scale]);
+        if (twoLines) {
+            figures.forEach((line, index) => {
+                const direction = index === 0 ? shape.from : shape.to;
+                const dash = metricLineOutOfRangeDash(line, shape.center, direction, 50 / transform.scale);
+                if (dash) {
+                    strokeMetricDash(dash.start[0], dash.start[1], dash.end[0], dash.end[1], intersectionValid);
+                }
+            });
+        } else {
+            strokeMetricDash(shape.center.x + shape.from.x, shape.center.y + shape.from.y,
+                shape.center.x, shape.center.y, intersectionValid);
+            strokeMetricDash(shape.center.x, shape.center.y,
+                shape.center.x + shape.to.x, shape.center.y + shape.to.y, intersectionValid);
+        }
+    } else if (shape.kind === 'area') {
+        const points = shape.points;
+        // 填充仍是完整多边形；描边逐段判断，已被线覆盖的边不重复画
+        ct.beginPath();
+        ct.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ct.lineTo(points[i][0], points[i][1]);
+        ct.closePath();
+        ct.globalAlpha = fillAlpha === null ? (item.getFillOpacity?.() ?? 0.1) : fillAlpha;
+        ct.fill();
+        ct.globalAlpha = strokeAlpha;
+        for (let i = 0; i < points.length; i++) {
+            const p = points[i], q = points[(i + 1) % points.length];
+            strokeMetricDash(p[0], p[1], q[0], q[1]);
+        }
+    }
+}
+
 /** 测量对象的图形部分（虚线 / 角弧 / 填充），画在最底层 过程函数 */
 function drawMeasurementLayer() {
     const items = visibleMeasurements();
@@ -1683,70 +1852,41 @@ function drawMeasurementLayer() {
     ct.lineCap = 'round';
     ct.lineJoin = 'round';
     items.forEach(item => {
-        const shape = item.getMetricGeometry?.();
-        if (!shape) return;
-        const color = item.getColor();
-        ct.strokeStyle = color;
-        ct.fillStyle = color;
         const selected = isMeasurementSelected(item.getId());
-        const strokeAlpha = selected ? 1 : 0.65;
-        ct.lineWidth = (LINE_WIDTH_BASE * (item.getWidth() || 1)) / transform.scale * (selected ? 2 : 1);
-        // 角弧 / 直角符号用实线，长度与面积的连接线才用虚线
-        ct.setLineDash(shape.kind === 'angle' ? [] : [4 / transform.scale, 4 / transform.scale]);
         // 细线半透明：与高级工具标注的观感一致，压在图形之下不抢视线；选中时提高不透明度
-        ct.globalAlpha = strokeAlpha;
-        if (shape.kind === 'length') {
-            strokeMetricDash(shape.points[0][0], shape.points[0][1], shape.points[1][0], shape.points[1][1]);
-        } else if (shape.kind === 'angle') {
-            const level = Math.max(1, Math.min(5, item.getAngleRadiusLevel?.() || 2));
-            const size = metricAngleRadius(level, shape.value) / transform.scale;
-            // 90° 直接画直角符号（沿用角弧半径作为符号大小），其余角度仍画弧
-            if (Math.abs(shape.value - 90) < 1e-6) {
-                const from = notationUnit({x: 0, y: 0}, shape.from);
-                const to = notationUnit({x: 0, y: 0}, shape.to);
-                if (from && to) notationRightAngle(shape.center.x, shape.center.y, from, to, size);
-            } else {
-                notationAngleArc(shape.center.x, shape.center.y, shape.from, shape.to, size);
-            }
-            // 虚线口径：三点角度连到两边上的点；两线角度只画交点在有效范围外的那段延长线
-            // 只有交点本身落在两条线的有效范围内时，才允许因为覆盖而省略虚线
-            const intersectionValid = metricAngleIntersectionValid(item, shape);
-            const figures = item.getFigures?.() || [];
-            const twoLines = figures.length === 2
-                && figures.every(figure => figure?.getType?.() === 'line');
-            ct.setLineDash([4 / transform.scale, 4 / transform.scale]);
-            if (twoLines) {
-                figures.forEach((line, index) => {
-                    const direction = index === 0 ? shape.from : shape.to;
-                    const dash = metricLineOutOfRangeDash(line, shape.center, direction, 50 / transform.scale);
-                    if (dash) {
-                        strokeMetricDash(dash.start[0], dash.start[1], dash.end[0], dash.end[1], intersectionValid);
-                    }
-                });
-            } else {
-                strokeMetricDash(shape.center.x + shape.from.x, shape.center.y + shape.from.y,
-                    shape.center.x, shape.center.y, intersectionValid);
-                strokeMetricDash(shape.center.x, shape.center.y,
-                    shape.center.x + shape.to.x, shape.center.y + shape.to.y, intersectionValid);
-            }
-        } else if (shape.kind === 'area') {
-            const points = shape.points;
-            // 填充仍是完整多边形；描边逐段判断，已被线覆盖的边不重复画
-            ct.beginPath();
-            ct.moveTo(points[0][0], points[0][1]);
-            for (let i = 1; i < points.length; i++) ct.lineTo(points[i][0], points[i][1]);
-            ct.closePath();
-            ct.globalAlpha = item.getFillOpacity?.() ?? 0.1;
-            ct.fill();
-            ct.globalAlpha = strokeAlpha;
-            for (let i = 0; i < points.length; i++) {
-                const p = points[i], q = points[(i + 1) % points.length];
-                strokeMetricDash(p[0], p[1], q[0], q[1]);
-            }
-        }
+        drawMeasurementShape(item, selected ? 1 : 0.65, selected ? 2 : 1);
     });
     ct.setLineDash([]);
     ct.globalAlpha = 1;
+    ct.restore();
+}
+
+/**
+ * 测量工具的光标预览 过程函数：半透明图形 + 半透明数值，跟随光标
+ * @param {{shape: 'metric', metric: Measurement, cursor: number[]|null}} state
+ */
+function drawMetricPreview(state) {
+    const metric = state.metric;
+    if (!metric) return;
+    ct.save();
+    ct.lineCap = 'round';
+    ct.lineJoin = 'round';
+    // 预览比真实测量更淡，明确是「还没落定」的草稿
+    drawMeasurementShape(metric, 0.35, 1, (metric.getFillOpacity?.() ?? 0.1) * 0.5);
+    ct.setLineDash([]);
+    if (state.cursor) drawPreviewPoint(state.cursor);
+    ct.restore();
+    // 数值也画成半透明，和图形预览一个观感
+    const layout = measurementLabelLayout(metric);
+    if (!layout) return;
+    ct.save();
+    ct.setTransform(canvasRatio, 0, 0, canvasRatio, 0, 0);
+    ct.globalAlpha = 0.5;
+    ct.font = layout.font;
+    ct.textAlign = layout.align;
+    ct.textBaseline = 'middle';
+    ct.fillStyle = metric.getColor();
+    ct.fillText(layout.text, layout.px, layout.py);
     ct.restore();
 }
 

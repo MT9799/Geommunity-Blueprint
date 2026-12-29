@@ -1,0 +1,71 @@
+# gcw2026-7
+# 已知三角形 ABC 各边所在直线、点 P 及直线 l。记 M = AC ∩ l，N = BC ∩ l。
+# 作以 P 为逆相似中心且与 ABC 透视的三角形 DEF。
+# 记 Q = DF ∩ l，R = EF ∩ l，要求 NQ = MR。
+A=[-77,-157]
+B=[-181.6,116.5]
+C=[212.3,165.1]
+P=[-56.96,20.8]
+L0=[-175.975,147.63]
+L1=[143.075,5.25]
+s1=Line[A,B]
+s2=Line[B,C]
+s3=Line[A,C]
+l=Line[L0,L1]
+M=Intersect[l,s3,0]
+N=Intersect[l,s2,0]
+
+# W 为 PC 与圆 PAB 的另一个交点，J 为 W 关于 AB 的对称点。PF 平行于 CJ。
+s4=Line[P,C]
+c1=Circle3[P,A,B]
+W=Intersect[s4,c1,-,P]
+s5=Perp[W,s1]
+H=Intersect[s5,s1,0]
+s6=Line[W,H]
+J=Linepoint[s6,2]
+s7=Line[C,J]
+pf=Parallel[P,s7]
+rD=CopyAngle[A,P,C,J,C]
+pd=Parallel[P,rD]
+rX=CopyAngle[A,C,P,J,C]
+rY=CopyAngle[B,C,P,J,C]
+Z=Linepoint[rX,1]
+rZ=CopyAngle[B,A,C,Z,C]
+
+# 过 N、M 分别作平行于 DF、EF 的直线，得两组解共用的辅助三角形 TNM。
+x=Parallel[N,rX]
+y=Parallel[M,rY]
+T=Intersect[x,y,0]
+
+# 第一组，QR 与 MN 有相同中点，F 在中线 TI 上。
+I=Midpoint[M,N]
+s8=Line[T,I]
+F=Intersect[pf,s8,0]
+df=Parallel[F,rX]
+ef=Parallel[F,rY]
+D=Intersect[df,pd,0]
+de=Parallel[D,rZ]
+E=Intersect[ef,de,0]
+S1=Segment[D,E]
+S2=Segment[E,F]
+S3=Segment[F,D]
+
+# 第二组，向量 QR 等于向量 NM。将辅助三角形沿 l 平移。
+s9=Parallel[T,l]
+F2=Intersect[pf,s9,0]
+df2=Parallel[F2,rX]
+ef2=Parallel[F2,rY]
+D2=Intersect[df2,pd,0]
+de2=Parallel[D2,rZ]
+E2=Intersect[ef2,de2,0]
+S4=Segment[D2,E2]
+S5=Segment[E2,F2]
+S6=Segment[F2,D2]
+
+initial=A,B,C,P,s1,s2,s3,l
+named=
+movepoints=L0,L1
+hidden=
+result=de,ef,df:S1,S2,S3,D,E,F
+result=de2,ef2,df2:S4,S5,S6,D2,E2,F2
+explore=S1,S2,S3,D,E,F

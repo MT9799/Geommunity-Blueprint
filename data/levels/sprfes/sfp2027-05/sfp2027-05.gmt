@@ -1,0 +1,44 @@
+# sfp2027-05
+# 已知圆 B 严格内含于圆 A。作圆 B 在 P 处的切线，与圆 A 交于 Q、R，
+# 使 PQ / PR 取得最大值，Q 为距 P 较远的端点。
+A=[-45.7,0]
+B=[45.7,-0.6]
+A0=[-45.7,237.8]
+B0=[45.7,114.2]
+c1=Circle[A,A0]
+c2=Circle[B,B0]
+
+# 过小圆轴向直径的两端作垂线，连接大圆上位于轴线两侧的两个弦端点。
+# 取与轴线的内交点 U，避免使用两圆接近同心时很远的外交点。
+s1=Line[A,B]
+X=Intersect[s1,c2,0]
+Y=Intersect[s1,c2,-,X]
+s2=Perp[X,s1]
+s3=Perp[Y,s1]
+L=Intersect[s2,c1,0]
+M=Intersect[s3,c1,1]
+s4=Line[L,M]
+U=Intersect[s4,s1,0]
+s5=Perp[U,s1]
+P=Intersect[s5,c2,0]
+P2=Intersect[s5,c2,-,P]
+
+# 两个切点关于 AB 对称。
+s6=Line[B,P]
+t1=Perp[P,s6]
+Q=Intersect[t1,c1,0]
+R=Intersect[t1,c1,-,Q]
+S1=Segment[Q,R]
+s7=Line[B,P2]
+t2=Perp[P2,s7]
+Q2=Intersect[t2,c1,1]
+R2=Intersect[t2,c1,-,Q2]
+S2=Segment[Q2,R2]
+
+initial=c1,c2
+named=A,B
+movepoints=A0,B0
+hidden=
+result=t1:S1,P,Q,R
+result=t2:S2,P2,Q2,R2
+explore=S1,P,Q,R

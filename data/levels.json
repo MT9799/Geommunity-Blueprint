@@ -6097,6 +6097,30 @@
         ]
     },
     {
+        "id": "regular-17gon",
+        "pack": "c-s-pzls-other",
+        "file": "levels/c-s-pzls-other/999.regular-17gon/17gon.gmt",
+        "title": "尺规正十七边形",
+        "subtitle": "构造圆内接正十七边形，其中一个顶点已经给定。",
+        "targetSteps": "29L / 29E",
+        "diagram": "levels/c-s-pzls-other/999.regular-17gon/17gon.png",
+        "note": "大佬可以一起研究吗",
+        "keywords": [
+            "C-s-Pzls-Other",
+            "圆",
+            "内接",
+            "正十七边形",
+            "正多边形"
+        ],
+        "solutions": [
+            {
+                "star": "29E",
+                "file": "levels/c-s-pzls-other/999.regular-17gon/29E.png",
+                "gmt": "levels/c-s-pzls-other/999.regular-17gon/29E.gmt"
+            }
+        ]
+    },
+    {
         "id": "inc-circumc-re-trapezoid",
         "pack": "euc-addit",
         "file": "levels/euc-addit/001.inc-circumc-re-trapezoid/inc-circumc-re-trapezoid.gmt",
@@ -9210,6 +9234,195 @@
             {
                 "star": "18E",
                 "file": "levels/sprfes/sf2026-05/05-18E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-01",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-01/sfp2027-01.gmt",
+        "title": "27p.1 曲边三角形双分线",
+        "subtitle": "在每个小正方形的边长为1的网格中，A、B为格点，C在过B的水平格线上，三角形ABC的外接圆与过B的竖直格线另交于D。作线段PQ，使其同时平分折线ACB与劣弧BDA所围图形的周长和面积。",
+        "targetSteps": "5E",
+        "diagram": "levels/sprfes/sfp2027-01/sfp2027-01.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "SprFes",
+            "网格",
+            "单尺",
+            "三角形弓形组合图形",
+            "平分周长",
+            "平分面积",
+            "外接圆",
+            "劣弧"
+        ],
+        "solutions": [
+            {
+                "star": "5E",
+                "file": "levels/sprfes/sfp2027-01/5E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-02",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-02/sfp2027-02.gmt",
+        "title": "27p.2 线段比最大值",
+        "subtitle": "在每个小正方形的边长为1的网格中，A、B、C三点在格线上，AB=AC，过A、B、C三点的圆上有一点P。求作直线BC上的一点Q，使AQ/PQ取得最大值。",
+        "targetSteps": "6E",
+        "diagram": "levels/sprfes/sfp2027-02/sfp2027-02.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "SprFes",
+            "网格",
+            "单尺",
+            "线段比",
+            "最值",
+            "外接圆",
+            "等腰"
+        ],
+        "solutions": [
+            {
+                "star": "6E",
+                "file": "levels/sprfes/sfp2027-02/6E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-03",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-03/sfp2027-03.gmt",
+        "title": "27p.3 Sejfried结构",
+        "subtitle": "已知三角形ABC及其内切圆（无圆心），仅用无刻度直尺作出图示的Sejfried结构。D、E、F依次为BC、CA、AB上的切点。",
+        "targetSteps": "7E",
+        "diagram": "levels/sprfes/sfp2027-03/sfp2027-03.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "SprFes",
+            "单尺",
+            "内切圆",
+            "内接三角形",
+            "卡斯蒂朗问题",
+            "Sejfried",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "7E",
+                "file": "levels/sprfes/sfp2027-03/7E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-05",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-05/sfp2027-05.gmt",
+        "title": "27p.5 内含圆切线比",
+        "subtitle": "已知圆B严格内含于圆A。作圆B在P处的切线，与圆A交于Q、R，使PQ/PR取得最大值，Q为距P较远的端点。",
+        "targetSteps": "7L / 10E",
+        "diagram": "levels/sprfes/sfp2027-05/sfp2027-05.png",
+        "note": "",
+        "keywords": [
+            "SprFes",
+            "内含圆",
+            "切线",
+            "线段比",
+            "弦长",
+            "反演",
+            "最值",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/sprfes/sfp2027-05/7L.png"
+            },
+            {
+                "star": "10E",
+                "file": "levels/sprfes/sfp2027-05/10E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-06",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-06/sfp2027-06.gmt",
+        "title": "27p.6 等边五边形",
+        "subtitle": "在三角形ABC中作等边五边形AQRST，Q在AB上，R、S依次在BC上，T在AC上。",
+        "targetSteps": "9L / 11E",
+        "diagram": "levels/sprfes/sfp2027-06/sfp2027-06.png",
+        "note": "",
+        "keywords": [
+            "SprFes",
+            "等边五边形",
+            "三角形",
+            "位似"
+        ],
+        "solutions": [
+            {
+                "star": "9L",
+                "file": "levels/sprfes/sfp2027-06/9L.png"
+            },
+            {
+                "star": "11E",
+                "file": "levels/sprfes/sfp2027-06/11E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-07",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-07/sfp2027-07.gmt",
+        "title": "27p.7 斜坡最远落点",
+        "subtitle": "楼脚为O，楼上A、B两点满足O、A、B依次共线，斜坡为直线OC。从A抛出的小球最远落在C。改从B以同样大小的初速度抛出，求沿OC方向的最远落点D。",
+        "targetSteps": "7L / 8E",
+        "diagram": "levels/sprfes/sfp2027-07/sfp2027-07.png",
+        "note": "",
+        "keywords": [
+            "SprFes",
+            "物理",
+            "抛体",
+            "斜坡",
+            "最值",
+            "角平分线",
+            "位似"
+        ],
+        "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/sprfes/sfp2027-07/7L.png"
+            },
+            {
+                "star": "8E",
+                "file": "levels/sprfes/sfp2027-07/8E.png"
+            }
+        ]
+    },
+    {
+        "id": "sfp2027-08",
+        "pack": "sprfes",
+        "file": "levels/sprfes/sfp2027-08/sfp2027-08.gmt",
+        "title": "27p.8 内外公切线找心",
+        "subtitle": "给定两无心圆及外公切线AC、内公切线BD，仅用无刻度直尺作两圆的圆心。P为两公切线的交点。A、B为第一圆切点，C、D为第二圆切点。",
+        "targetSteps": "13E",
+        "diagram": "levels/sprfes/sfp2027-08/sfp2027-08.png",
+        "note": "",
+        "tools": "straightedge",
+        "keywords": [
+            "SprFes",
+            "单尺",
+            "两圆",
+            "公切线",
+            "圆心",
+            "切点"
+        ],
+        "solutions": [
+            {
+                "star": "13E",
+                "file": "levels/sprfes/sfp2027-08/13E.png"
             }
         ]
     },
@@ -13847,7 +14060,7 @@
         "pack": "geomcontest",
         "file": "levels/geomcontest/gcw2026-4/gcw2026-4.gmt",
         "title": "26w.4 三线三等腰点共线",
-        "subtitle": "如图，给定共点O的三条直线及平面内一点P. 过P有一直线，分别交三给定直线于点A、B、C，在直线OA、OB、OC上还分别有异于点A、B、C的点D、E、F，满足PD=PA，PE=PB，PF=PC。试作出该直线，使得D、E、F三点共线。",
+        "subtitle": "如图，给定共点O的三条直线及平面内一点P。过P有一直线，分别交三给定直线于点A、B、C，在直线OA、OB、OC上还分别有异于点A、B、C的点D、E、F，满足PD=PA，PE=PB，PF=PC。试作出该直线，使得D、E、F三点共线。",
         "targetSteps": "5L / 5E",
         "diagram": "levels/geomcontest/gcw2026-4/gcw2026-4.png",
         "note": "",
@@ -13986,6 +14199,37 @@
             {
                 "star": "2V",
                 "file": "levels/geomcontest/gcw2026-6-3/2V.png"
+            }
+        ]
+    },
+    {
+        "id": "gcw2026-7",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gcw2026-7/gcw2026-7.gmt",
+        "title": "26w.7 逆相似透视三角形",
+        "subtitle": "已知三角形ABC各边所在直线、点P及直线l，记M=AC∩l，N=BC∩l。作以P为逆相似中心且与ABC透视的三角形DEF，记Q=DF∩l，R=EF∩l，满足NQ=MR。",
+        "targetSteps": "21L / 31E",
+        "diagram": "levels/geomcontest/gcw2026-7/gcw2026-7.png",
+        "note": "",
+        "keywords": [
+            "群赛热身",
+            "群赛2026热身",
+            "音游谱面",
+            "判定线表演",
+            "逆相似",
+            "透视",
+            "三角形",
+            "线段等长",
+            "多解"
+        ],
+        "solutions": [
+            {
+                "star": "21L",
+                "file": "levels/geomcontest/gcw2026-7/21L.png"
+            },
+            {
+                "star": "31E",
+                "file": "levels/geomcontest/gcw2026-7/31E.png"
             }
         ]
     },
@@ -14322,6 +14566,115 @@
             {
                 "star": "8E",
                 "file": "levels/geomcontest/gc2026-11-2/gc2026-11-2-8E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2026a-12",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2026a-12/gc2026a-12.gmt",
+        "title": "26a.12 网格内定比最短线段",
+        "subtitle": "在每个小正方形边长为1的网格中，A、C为格点，B在水平网格线上，E在边BC上。已知三角形ABC及其外接圆。仅用无刻度直尺在网格内作P、Q，使P在线段AB上，Q在线段CE上，AP=2EQ，且PQ最短。",
+        "targetSteps": "15E",
+        "diagram": "levels/geomcontest/gc2026a-12/gc2026a-12.png",
+        "note": "",
+        "tools": "grid",
+        "keywords": [
+            "群赛",
+            "群赛2026附加",
+            "网格",
+            "单尺",
+            "最值",
+            "外接圆",
+            "定比",
+            "加权逆等线"
+        ],
+        "solutions": [
+            {
+                "star": "15E",
+                "file": "levels/geomcontest/gc2026a-12/15E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2026a-13",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2026a-13/gc2026a-13.gmt",
+        "title": "26a.13 单中垂连直线",
+        "subtitle": "已知平面内两点A、B，仅用中垂线工具作直线AB。每作一条中垂线计1步，取点不计步。",
+        "targetSteps": "8L",
+        "diagram": "levels/geomcontest/gc2026a-13/gc2026a-13.png",
+        "note": "",
+        "tools": "T",
+        "keywords": [
+            "群赛",
+            "群赛2026附加",
+            "单中垂",
+            "直线",
+            "限制"
+        ],
+        "solutions": [
+            {
+                "star": "8L",
+                "file": "levels/geomcontest/gc2026a-13/8L.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2026a-14-1",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2026a-14-1/gc2026a-14-1.gmt",
+        "title": "26a.14.1 角内五点共圆",
+        "subtitle": "给定角O两边所在的直线、角外一点P和角内一点T。过P作两条直线，分别交角的两边于A、B和D、C，使A、B、C、D、T五点共圆。",
+        "targetSteps": "9L / 13E",
+        "diagram": "levels/geomcontest/gc2026a-14-1/gc2026a-14-1.png",
+        "note": "",
+        "keywords": [
+            "群赛",
+            "群赛2026附加",
+            "五点共圆",
+            "极线",
+            "调和共轭",
+            "多解",
+            "SpotClipt",
+            "clipt"
+        ],
+        "solutions": [
+            {
+                "star": "9L",
+                "file": "levels/geomcontest/gc2026a-14-1/9L.png"
+            },
+            {
+                "star": "13E",
+                "file": "levels/geomcontest/gc2026a-14-1/13E.png"
+            }
+        ]
+    },
+    {
+        "id": "gc2026a-15",
+        "pack": "geomcontest",
+        "file": "levels/geomcontest/gc2026a-15/gc2026a-15.gmt",
+        "title": "26a.15 五边形面积平分",
+        "subtitle": "给定凸五边形ABCDE各边所在的直线及对角线AC、AD。在AC、AD上分别取F、G，使FG平行于CD，且五边形ABFGE的面积为原五边形的一半。",
+        "targetSteps": "7L / 16E",
+        "diagram": "levels/geomcontest/gc2026a-15/gc2026a-15.png",
+        "note": "",
+        "keywords": [
+            "群赛",
+            "群赛2026附加",
+            "五边形",
+            "平分面积",
+            "平行",
+            "clipt"
+        ],
+        "solutions": [
+            {
+                "star": "7L",
+                "file": "levels/geomcontest/gc2026a-15/7L.png"
+            },
+            {
+                "star": "16E",
+                "file": "levels/geomcontest/gc2026a-15/16E.png"
             }
         ]
     },
@@ -15201,7 +15554,7 @@
         "pack": "geom-contest-refresh",
         "file": "levels/geom-contest-refresh/gcr35/gcr35.gmt",
         "title": "ReT (3)",
-        "subtitle": "给定三角形的一顶点A、内心I、 重心G，还原三角形。",
+        "subtitle": "给定三角形的一顶点A、内心I、重心G，还原三角形。",
         "targetSteps": "12L / 16E",
         "diagram": "levels/geom-contest-refresh/gcr35/gcr35.png",
         "note": "",

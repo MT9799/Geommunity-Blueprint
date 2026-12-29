@@ -1,0 +1,13 @@
+# gc2026a-13
+# 已知平面内两点 A、B，仅用中垂线工具作直线 AB。
+# 每作一条中垂线计 1 步，取点不计步。
+A=[-119,21]
+B=[119,-21]
+s1=Line[A,B]
+
+initial=A,B
+named=
+movepoints=
+hidden=
+result=s1
+explore=s1

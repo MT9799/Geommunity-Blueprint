@@ -1,0 +1,64 @@
+# sfp2027-06
+# 在三角形 ABC 中作等边五边形 AQRST，Q 在 AB 上，R、S 依次在 BC 上，T 在 AC 上。
+A=[87.9,-136.8]
+B=[-296.9,136.8]
+C=[296.9,135.5]
+S1=Segment[B,C]
+S2=Segment[A,B]
+S3=Segment[A,C]
+
+# 以 A 为位似中心，先把五边形放大到边长为 AC，得到 AUVWC。
+# D 是 C 沿 CB 方向平移 AC 后的点，故 UV=DV=AC。
+s1=Ray[A,B]
+s2=Ray[C,B]
+c1=Circle[A,C]
+c2=Circle[C,A]
+U=Intersect[s1,c1,0]
+D=Intersect[s2,c2,0]
+c3=Circle[U,A]
+c4=Circle[D,C]
+Z=Intersect[c3,c4,0]
+
+# 两个候选关于 UD 的中点 M 对称。沿从 A 指向 BC 的法向取较远的一层。
+M=Midpoint[U,D]
+h=Perp[M,S1]
+h1=Parallel[A,S1]
+h2=Parallel[Z,S1]
+J=Intersect[h,h1,0]
+Y=Intersect[h,h2,0]
+s3=Line[J,M]
+c5=Compass[M,Y,M]
+K=Intersect[s3,c5,1]
+s4=Parallel[K,S1]
+s5=PBisect[U,D]
+V=Intersect[s4,s5,0]
+c6=Circle[V,D]
+W=Intersect[c6,c2,-,D]
+
+# 缩回到 BC 上，按 RS 的长度在 AB、AC 上截取 Q、T。
+s6=Segment[A,V]
+s7=Segment[A,W]
+R0=Intersect[s6,S1,0]
+S0=Intersect[s7,S1,0]
+c7=Compass[R0,S0,A]
+Q=Intersect[S2,c7,0]
+c8=Circle[A,Q]
+T=Intersect[S3,c8,0]
+
+# 让两个判定对象和整组展示都依赖于四个顶点确实位于对应边上。
+l1=Line[Q,R0]
+l2=Line[S0,T]
+R=Intersect[l1,S1,0]
+S=Intersect[l2,S1,0]
+S4=Segment[A,Q]
+S5=Segment[Q,R]
+S6=Segment[R,S]
+S7=Segment[S,T]
+S8=Segment[T,A]
+
+initial=B,C,S1,S2,S3
+named=A
+movepoints=
+hidden=
+result=l1,l2:S4,S5,S6,S7,S8,A,Q,R,S,T
+explore=S4,S5,S6,S7,S8,Q,R,S,T
