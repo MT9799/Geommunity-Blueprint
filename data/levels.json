@@ -5589,7 +5589,7 @@
         "file": "levels/c-s-pzls-other/060.inverse-sim-center/inverse-sim-center.gmt",
         "title": "逆相似中心",
         "subtitle": "给定A、B、C、D四点，求作一点E，使得△ABE和△CDE相似，且∠AEB=∠CED，且两三角形可以通过位似、旋转及一次对称变换重合。",
-        "targetSteps": "5L / 12E",
+        "targetSteps": "7L / 12E",
         "diagram": "levels/c-s-pzls-other/060.inverse-sim-center/inverse-sim-center.png",
         "note": "",
         "keywords": [
@@ -5603,11 +5603,11 @@
         ],
         "solutions": [
             {
-                "star": "5L (used 3circle)",
+                "star": "7L",
                 "file": "levels/c-s-pzls-other/060.inverse-sim-center/inverse-sim-center-5l.png"
             },
             {
-                "star": "8L 12E",
+                "star": "12E",
                 "file": "levels/c-s-pzls-other/060.inverse-sim-center/inverse-sim-center-8l12e.png"
             },
             {
@@ -5774,7 +5774,7 @@
         "file": "levels/c-s-pzls-other/066.a-conj-pts-onl/a-conj-pts-onl.gmt",
         "title": "线上的等角共轭点对",
         "subtitle": "给定三角形和一与三角形相交的直线，在直线上找一对给定三角形的等角共轭点。",
-        "targetSteps": "14L / 30E",
+        "targetSteps": "13L / 25E",
         "diagram": "levels/c-s-pzls-other/066.a-conj-pts-onl/a-conj-pts-onl.png",
         "note": "",
         "keywords": [
@@ -5786,6 +5786,10 @@
             "三点圆"
         ],
         "solutions": [
+            {
+                "star": "13L 25E",
+                "file": "levels/c-s-pzls-other/066.a-conj-pts-onl/13L25E.png"
+            },
             {
                 "star": "30E",
                 "file": "levels/c-s-pzls-other/066.a-conj-pts-onl/30E.png"
@@ -7745,7 +7749,7 @@
         "file": "levels/from-baidu-tieba/037.quadrangle-equal-ratio-secant/quadrangle-equal-ratio-secant.gmt",
         "title": "四边形等边比线",
         "subtitle": "构造过四边形内一点的两条直线，分别分割四边形对边为相同的比例。",
-        "targetSteps": "8L / 24E",
+        "targetSteps": "13L / 25E",
         "diagram": "levels/from-baidu-tieba/037.quadrangle-equal-ratio-secant/quadrangle-equal-ratio-secant.png",
         "note": "",
         "keywords": [
@@ -7757,7 +7761,7 @@
         ],
         "solutions": [
             {
-                "star": "8L 24E",
+                "star": "13L 25E",
                 "file": "levels/from-baidu-tieba/037.quadrangle-equal-ratio-secant/quadrangle-equal-ratio-secant-8l24e.png"
             }
         ]
@@ -13377,8 +13381,12 @@
                 "file": "levels/geomcontest/gcw2025-4/11E.png"
             },
             {
-                "star": "8L",
+                "star": "8L (translate)",
                 "file": "levels/geomcontest/gcw2025-4/8L.png"
+            },
+            {
+                "star": "14E (translate)",
+                "file": "levels/geomcontest/gcw2025-4/14E.png"
             },
             {
                 "star": "24E",
@@ -14695,8 +14703,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/geom-contest-refresh/gcr1/6l.png",
-                "star": "6L"
+                "star": "6L",
+                "file": "levels/geom-contest-refresh/gcr1/6l.png"
             }
         ]
     },
@@ -14718,8 +14726,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/geom-contest-refresh/gcr2/5l.png",
-                "star": "5L"
+                "star": "5L",
+                "file": "levels/geom-contest-refresh/gcr2/5l.png"
             }
         ]
     },
@@ -14743,8 +14751,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/geom-contest-refresh/gcr3/9e.png",
-                "star": "9E"
+                "star": "9E",
+                "file": "levels/geom-contest-refresh/gcr3/9e.png"
             }
         ]
     },
@@ -14766,12 +14774,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/geom-contest-refresh/gcr4/10l12e-outside.png",
-                "star": "10L 12E Outside"
+                "star": "10L 12E Outside",
+                "file": "levels/geom-contest-refresh/gcr4/10l12e-outside.png"
             },
             {
-                "file": "levels/geom-contest-refresh/gcr4/6l10e-inside.png",
-                "star": "6L 10E Inside"
+                "star": "6L 10E Inside",
+                "file": "levels/geom-contest-refresh/gcr4/6l10e-inside.png"
             }
         ]
     },
@@ -14792,8 +14800,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/geom-contest-refresh/gcr5/3e.png",
-                "star": "3E"
+                "star": "3E",
+                "file": "levels/geom-contest-refresh/gcr5/3e.png"
             }
         ]
     },
@@ -15707,8 +15715,8 @@
                 "file": "levels/geom-contest-refresh/gcr40/19E.png"
             },
             {
-                "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
                 "star": "15L 36E",
+                "file": "levels/geom-contest-refresh/gcr40/15l36e.png",
                 "gmt": "levels/geom-contest-refresh/gcr40/15l36e.gmt"
             }
         ]
@@ -15729,8 +15737,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/xeuclidea-puzzle/xep25/5L11E.jpg",
-                "star": "5L 11E"
+                "star": "5L 11E",
+                "file": "levels/xeuclidea-puzzle/xep25/5L11E.jpg"
             }
         ]
     },
@@ -15872,8 +15880,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt1/wt1-5e.png",
-                "star": "5E"
+                "star": "5E",
+                "file": "levels/weekly-tangent/wt1/wt1-5e.png"
             }
         ]
     },
@@ -15895,8 +15903,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt2/wt2-6e.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/weekly-tangent/wt2/wt2-6e.png"
             }
         ]
     },
@@ -15918,8 +15926,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt3/wt3-6e.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/weekly-tangent/wt3/wt3-6e.png"
             }
         ]
     },
@@ -15941,12 +15949,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt4/7l.png",
-                "star": "7L"
+                "star": "7L",
+                "file": "levels/weekly-tangent/wt4/7l.png"
             },
             {
-                "file": "levels/weekly-tangent/wt4/wt4-10e.png",
-                "star": "10E"
+                "star": "10E",
+                "file": "levels/weekly-tangent/wt4/wt4-10e.png"
             }
         ]
     },
@@ -15978,12 +15986,12 @@
                 "file": "levels/weekly-tangent/wt5/18E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt5/16L.png",
-                "star": "16L"
+                "star": "16L",
+                "file": "levels/weekly-tangent/wt5/16L.png"
             },
             {
-                "file": "levels/weekly-tangent/wt5/22E.png",
-                "star": "22E"
+                "star": "22E",
+                "file": "levels/weekly-tangent/wt5/22E.png"
             }
         ]
     },
@@ -16003,8 +16011,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt6/wt6-15l25e.png",
-                "star": "15L 25E"
+                "star": "15L 25E",
+                "file": "levels/weekly-tangent/wt6/wt6-15l25e.png"
             }
         ]
     },
@@ -16028,8 +16036,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt7/wt7-6e.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/weekly-tangent/wt7/wt7-6e.png"
             }
         ]
     },
@@ -16059,8 +16067,8 @@
                 "file": "levels/weekly-tangent/wt8/17E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt8/wt8-13l29e.png",
-                "star": "13L 29E"
+                "star": "13L 29E",
+                "file": "levels/weekly-tangent/wt8/wt8-13l29e.png"
             }
         ]
     },
@@ -16083,12 +16091,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt9/wt9-4l.png",
-                "star": "4L"
+                "star": "4L",
+                "file": "levels/weekly-tangent/wt9/wt9-4l.png"
             },
             {
-                "file": "levels/weekly-tangent/wt9/wt9-9e.png",
-                "star": "9E"
+                "star": "9E",
+                "file": "levels/weekly-tangent/wt9/wt9-9e.png"
             }
         ]
     },
@@ -16112,8 +16120,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt10/wt10-10e.png",
-                "star": "10E"
+                "star": "10E",
+                "file": "levels/weekly-tangent/wt10/wt10-10e.png"
             }
         ]
     },
@@ -16137,16 +16145,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/c-s-pzls-other/010.apollonius-ppc/8L.png",
-                "star": "8L"
+                "star": "8L",
+                "file": "levels/c-s-pzls-other/010.apollonius-ppc/8L.png"
             },
             {
-                "file": "levels/c-s-pzls-other/010.apollonius-ppc/12E.png",
-                "star": "12E"
+                "star": "12E",
+                "file": "levels/c-s-pzls-other/010.apollonius-ppc/12E.png"
             },
             {
-                "file": "levels/c-s-pzls-other/010.apollonius-ppc/2V.png",
-                "star": "2V"
+                "star": "2V",
+                "file": "levels/c-s-pzls-other/010.apollonius-ppc/2V.png"
             }
         ]
     },
@@ -16169,12 +16177,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt12/8L.png",
-                "star": "8L"
+                "star": "8L",
+                "file": "levels/weekly-tangent/wt12/8L.png"
             },
             {
-                "file": "levels/weekly-tangent/wt12/15E.jpg",
-                "star": "15E"
+                "star": "15E",
+                "file": "levels/weekly-tangent/wt12/15E.jpg"
             }
         ]
     },
@@ -16203,12 +16211,12 @@
                 "file": "levels/weekly-tangent/wt13/20E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt13/wt13-23e.png",
-                "star": "23E"
+                "star": "23E",
+                "file": "levels/weekly-tangent/wt13/wt13-23e.png"
             },
             {
-                "file": "levels/weekly-tangent/wt13/wt13-23e-2.png",
-                "star": "23E view2"
+                "star": "23E view2",
+                "file": "levels/weekly-tangent/wt13/wt13-23e-2.png"
             }
         ]
     },
@@ -16233,8 +16241,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt14/wt14-16l18e.png",
-                "star": "16L 18E"
+                "star": "16L 18E",
+                "file": "levels/weekly-tangent/wt14/wt14-16l18e.png"
             }
         ]
     },
@@ -16259,8 +16267,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt15/wt15-8l10e.png",
-                "star": "8L 10E"
+                "star": "8L 10E",
+                "file": "levels/weekly-tangent/wt15/wt15-8l10e.png"
             }
         ]
     },
@@ -16291,8 +16299,8 @@
                 "file": "levels/weekly-tangent/wt16/15E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt16/wt16-14l24e.png",
-                "star": "14L 24E"
+                "star": "14L 24E",
+                "file": "levels/weekly-tangent/wt16/wt16-14l24e.png"
             }
         ]
     },
@@ -16318,8 +16326,8 @@
                 "file": "levels/weekly-tangent/wt17/8L.png"
             },
             {
-                "file": "levels/weekly-tangent/wt17/wt17-9e.png",
-                "star": "9E"
+                "star": "9E",
+                "file": "levels/weekly-tangent/wt17/wt17-9e.png"
             }
         ]
     },
@@ -16343,8 +16351,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt18/wt18-6e.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/weekly-tangent/wt18/wt18-6e.png"
             }
         ]
     },
@@ -16368,12 +16376,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt19/wt19-7l.png",
-                "star": "7L"
+                "star": "7L",
+                "file": "levels/weekly-tangent/wt19/wt19-7l.png"
             },
             {
-                "file": "levels/weekly-tangent/wt19/wt19-8e.png",
-                "star": "8E"
+                "star": "8E",
+                "file": "levels/weekly-tangent/wt19/wt19-8e.png"
             }
         ]
     },
@@ -16399,8 +16407,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt20/wt20-18e.png",
-                "star": "18E"
+                "star": "18E",
+                "file": "levels/weekly-tangent/wt20/wt20-18e.png"
             }
         ]
     },
@@ -16425,8 +16433,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt21/wt21-4l10e.png",
-                "star": "4L 10E"
+                "star": "4L 10E",
+                "file": "levels/weekly-tangent/wt21/wt21-4l10e.png"
             }
         ]
     },
@@ -16453,8 +16461,8 @@
                 "file": "levels/weekly-tangent/wt22/6L.png"
             },
             {
-                "file": "levels/weekly-tangent/wt22/wt22-14e.png",
-                "star": "14E"
+                "star": "14E",
+                "file": "levels/weekly-tangent/wt22/wt22-14e.png"
             }
         ]
     },
@@ -16478,8 +16486,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt23/wt23-6e.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/weekly-tangent/wt23/wt23-6e.png"
             }
         ]
     },
@@ -16511,8 +16519,8 @@
                 "file": "levels/weekly-tangent/wt24/14E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt24/wt24-9l20e.png",
-                "star": "9L 20E"
+                "star": "9L 20E",
+                "file": "levels/weekly-tangent/wt24/wt24-9l20e.png"
             }
         ]
     },
@@ -16534,8 +16542,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt25/wt25-16l38e.png",
-                "star": "16L 38E"
+                "star": "16L 38E",
+                "file": "levels/weekly-tangent/wt25/wt25-16l38e.png"
             }
         ]
     },
@@ -16557,8 +16565,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt26/wt26-9e.png",
-                "star": "9E"
+                "star": "9E",
+                "file": "levels/weekly-tangent/wt26/wt26-9e.png"
             }
         ]
     },
@@ -16582,8 +16590,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt27/wt27-4e.png",
-                "star": "4E"
+                "star": "4E",
+                "file": "levels/weekly-tangent/wt27/wt27-4e.png"
             }
         ]
     },
@@ -16604,12 +16612,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt28/wt28-8l12e.png",
-                "star": "8L"
+                "star": "8L",
+                "file": "levels/weekly-tangent/wt28/wt28-8l12e.png"
             },
             {
-                "file": "levels/weekly-tangent/wt28/wt28-10e.png",
-                "star": "10E"
+                "star": "10E",
+                "file": "levels/weekly-tangent/wt28/wt28-10e.png"
             }
         ]
     },
@@ -16640,8 +16648,8 @@
                 "file": "levels/weekly-tangent/wt29/10E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt29/wt29-14e.png",
-                "star": "14E"
+                "star": "14E",
+                "file": "levels/weekly-tangent/wt29/wt29-14e.png"
             }
         ]
     },
@@ -16671,12 +16679,12 @@
                 "file": "levels/weekly-tangent/wt30/16E.png"
             },
             {
-                "file": "levels/weekly-tangent/wt30/wt30-16l.png",
-                "star": "16L"
+                "star": "16L",
+                "file": "levels/weekly-tangent/wt30/wt30-16l.png"
             },
             {
-                "file": "levels/weekly-tangent/wt30/wt30-22e.png",
-                "star": "22E"
+                "star": "22E",
+                "file": "levels/weekly-tangent/wt30/wt30-22e.png"
             }
         ]
     },
@@ -16700,16 +16708,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt31/21l.png",
-                "star": "21L"
+                "star": "21L",
+                "file": "levels/weekly-tangent/wt31/21l.png"
             },
             {
-                "file": "levels/weekly-tangent/wt31/27e.png",
-                "star": "27E"
+                "star": "27E",
+                "file": "levels/weekly-tangent/wt31/27e.png"
             },
             {
-                "file": "levels/weekly-tangent/wt31/wt31-30l54e.png",
-                "star": "30L 54E"
+                "star": "30L 54E",
+                "file": "levels/weekly-tangent/wt31/wt31-30l54e.png"
             }
         ]
     },
@@ -16732,8 +16740,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt32/wt32-6l10e.png",
-                "star": "6L 10E"
+                "star": "6L 10E",
+                "file": "levels/weekly-tangent/wt32/wt32-6l10e.png"
             }
         ]
     },
@@ -16757,8 +16765,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt33/68l146e.png",
-                "star": "68L 146E"
+                "star": "68L 146E",
+                "file": "levels/weekly-tangent/wt33/68l146e.png"
             }
         ]
     },
@@ -16778,8 +16786,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt34/45l92e.png",
-                "star": "45L 92E"
+                "star": "45L 92E",
+                "file": "levels/weekly-tangent/wt34/45l92e.png"
             }
         ]
     },
@@ -16802,8 +16810,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt35/69l124e.png",
-                "star": "69L 124E"
+                "star": "69L 124E",
+                "file": "levels/weekly-tangent/wt35/69l124e.png"
             }
         ]
     },
@@ -16826,8 +16834,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt36/wt36-8l14e.png",
-                "star": "8L 14E"
+                "star": "8L 14E",
+                "file": "levels/weekly-tangent/wt36/wt36-8l14e.png"
             }
         ]
     },
@@ -16852,8 +16860,8 @@
                 "file": "levels/weekly-tangent/wt37/6L.png"
             },
             {
-                "file": "levels/weekly-tangent/wt37/wt37-8l10e.png",
-                "star": "8L 10E"
+                "star": "8L 10E",
+                "file": "levels/weekly-tangent/wt37/wt37-8l10e.png"
             }
         ]
     },
@@ -16879,12 +16887,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt38/wt38-6l10e.png",
-                "star": "6L"
+                "star": "6L",
+                "file": "levels/weekly-tangent/wt38/wt38-6l10e.png"
             },
             {
-                "file": "levels/weekly-tangent/wt38/8e.png",
-                "star": "8E"
+                "star": "8E",
+                "file": "levels/weekly-tangent/wt38/8e.png"
             }
         ]
     },
@@ -16908,8 +16916,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/weekly-tangent/wt39/wt39-7e.png",
-                "star": "7E"
+                "star": "7E",
+                "file": "levels/weekly-tangent/wt39/wt39-7e.png"
             }
         ]
     },
@@ -16935,8 +16943,8 @@
                 "file": "levels/yulegeom/yg2025-01/4L.png"
             },
             {
-                "file": "levels/yulegeom/yg2025-01/6E.png",
-                "star": "6E"
+                "star": "6E",
+                "file": "levels/yulegeom/yg2025-01/6E.png"
             }
         ]
     },
@@ -16964,8 +16972,8 @@
                 "file": "levels/yulegeom/yg2025-02/8L.png"
             },
             {
-                "file": "levels/yulegeom/yg2025-02/10E.png",
-                "star": "10E"
+                "star": "10E",
+                "file": "levels/yulegeom/yg2025-02/10E.png"
             }
         ]
     },
@@ -16997,8 +17005,8 @@
                 "file": "levels/yulegeom/yg2025-03/9E.png"
             },
             {
-                "file": "levels/yulegeom/yg2025-03/10E.png",
-                "star": "10E"
+                "star": "10E",
+                "file": "levels/yulegeom/yg2025-03/10E.png"
             }
         ]
     },
@@ -17008,7 +17016,7 @@
         "file": "levels/yulegeom/yg2025-04/yg2025-04.gmt",
         "title": "25.4 内接三角形线束共点",
         "subtitle": "给定三角形ABC三边所在直线及外接圆，给定直线AD，与边BC交于点D，与外接圆交于点P。作三角形DEF，使得E在AC上，F在AB上，PE与外接圆交于Q，PF与外接圆交于R，满足QEDFR五点共圆。",
-        "targetSteps": "8L / 16E",
+        "targetSteps": "10L / 16E",
         "diagram": "levels/yulegeom/yg2025-04/yg2025-04.png",
         "note": "",
         "keywords": [
@@ -17022,8 +17030,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/yulegeom/yg2025-04/8L.png",
-                "star": "8L"
+                "star": "10L",
+                "file": "levels/yulegeom/yg2025-04/8L.png"
             },
             {
                 "star": "16E",
@@ -17034,8 +17042,8 @@
                 "file": "levels/yulegeom/yg2025-04/10L.png"
             },
             {
-                "file": "levels/yulegeom/yg2025-04/18E.png",
-                "star": "18E"
+                "star": "18E",
+                "file": "levels/yulegeom/yg2025-04/18E.png"
             }
         ]
     },
@@ -17068,8 +17076,8 @@
                 "file": "levels/yulegeom/yg2025-05/17E.png"
             },
             {
-                "file": "levels/yulegeom/yg2025-05/20E.png",
-                "star": "20E"
+                "star": "20E",
+                "file": "levels/yulegeom/yg2025-05/20E.png"
             }
         ]
     },
@@ -17094,16 +17102,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/spotclipt/spotclipt1/6L9E.png",
-                "star": "6L 9E"
+                "star": "6L 9E",
+                "file": "levels/spotclipt/spotclipt1/6L9E.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt1/8L.png",
-                "star": "8L"
+                "star": "8L",
+                "file": "levels/spotclipt/spotclipt1/8L.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt1/14E.png",
-                "star": "14E"
+                "star": "14E",
+                "file": "levels/spotclipt/spotclipt1/14E.png"
             }
         ]
     },
@@ -17123,16 +17131,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/spotclipt/spotclipt2/8L.png",
-                "star": "8L"
+                "star": "8L",
+                "file": "levels/spotclipt/spotclipt2/8L.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt2/11E.png",
-                "star": "11E"
+                "star": "11E",
+                "file": "levels/spotclipt/spotclipt2/11E.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt2/18L42E.png",
-                "star": "18L"
+                "star": "18L",
+                "file": "levels/spotclipt/spotclipt2/18L42E.png"
             }
         ]
     },
@@ -17152,16 +17160,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/spotclipt/spotclipt3/9L.png",
-                "star": "9L"
+                "star": "9L",
+                "file": "levels/spotclipt/spotclipt3/9L.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt3/16E.png",
-                "star": "16E"
+                "star": "16E",
+                "file": "levels/spotclipt/spotclipt3/16E.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt3/19L34E.png",
-                "star": "19L"
+                "star": "19L",
+                "file": "levels/spotclipt/spotclipt3/19L34E.png"
             }
         ]
     },
@@ -17182,16 +17190,16 @@
         ],
         "solutions": [
             {
-                "file": "levels/spotclipt/spotclipt4/11L.png",
-                "star": "11L"
+                "star": "11L",
+                "file": "levels/spotclipt/spotclipt4/11L.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt4/14E.png",
-                "star": "14E"
+                "star": "14E",
+                "file": "levels/spotclipt/spotclipt4/14E.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt4/19L19E.png",
-                "star": "19E"
+                "star": "19E",
+                "file": "levels/spotclipt/spotclipt4/19L19E.png"
             }
         ]
     },
@@ -17212,8 +17220,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/spotclipt/spotclipt5/3L6E.png",
-                "star": "3L 6E"
+                "star": "3L 6E",
+                "file": "levels/spotclipt/spotclipt5/3L6E.png"
             }
         ]
     },
@@ -17238,8 +17246,8 @@
                 "file": "levels/spotclipt/spotclipt6/11L13E.png"
             },
             {
-                "file": "levels/spotclipt/spotclipt6/18L32E.png",
-                "star": "18L 32E"
+                "star": "18L 32E",
+                "file": "levels/spotclipt/spotclipt6/18L32E.png"
             }
         ]
     },
@@ -17264,8 +17272,8 @@
         ],
         "solutions": [
             {
-                "file": "levels/grids/tj25/5E.jpg",
-                "star": "5E"
+                "star": "5E",
+                "file": "levels/grids/tj25/5E.jpg"
             }
         ]
     },
@@ -17292,12 +17300,12 @@
         ],
         "solutions": [
             {
-                "file": "levels/grids/tj26/3E.png",
-                "star": "3E"
+                "star": "3E",
+                "file": "levels/grids/tj26/3E.png"
             },
             {
-                "file": "levels/grids/tj26/5E.png",
-                "star": "5E"
+                "star": "5E",
+                "file": "levels/grids/tj26/5E.png"
             }
         ]
     }

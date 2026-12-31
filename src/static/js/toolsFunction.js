@@ -4,8 +4,7 @@ class ToolsFunction {
     /**
      * 无穷远点（gmt 的 EdgePoint）在画板里的代替距离（逻辑坐标单位）
      * 只在「无穷远点自己参与作图、又没走方向专用分支」时才会用到（见 edgePointUnit / lineCoordinateWithEdgePoint）：
-     * Line[A,E]、CopyAngle、Segment[E,H] 都按精确方向算，不受这个距离影响；
-     * 取 150000 与原版游戏一致（见原版 EdgePoint 定义：Line 取端点外侧 150000 单位处）
+     * Line[A,E]、CopyAngle、Segment[E,H] 都按精确方向算，不受这个距离影响
      */
     static edgePointDistance = 150000;
 
@@ -26,16 +25,41 @@ class ToolsFunction {
     }
 
     /**
+     * EdgePoint[s,x] 落在基底有限端点上的下标 工具函数
+     * 原版游戏的 EdgePoint[s,x] 对齐 Linepoint 的起止方向：
+     *   · 直线：x=0/1 是负/正方向的无穷远点；
+     *   · 射线：x=0 退化为射线的起点（第一定义点），x=1 仍是正方向无穷远点；
+     *   · 线段：x=0/1 分别是线段的两个端点。
+     * 落在有限端点时它就是一个普通点，不再提供「方向」语义
+     * @param {Object} base 无穷远点的基底字典
+     * @returns {number | null} 端点下标 0 / 1；null 表示仍是无穷远点
+     */
+    static edgePointEndpointIndex(base) {
+        if (!base || base.type !== 'edgePoint') return null;
+        const line = (base.bases || [])[0];
+        const drawType = line && typeof line.getDrawType === 'function' ? line.getDrawType() : null;
+        const value = Number(base.value);
+        if (drawType === 'ray' && Math.abs(value) < 1e-9) return 0;
+        if (drawType === 'lineSegment') {
+            if (Math.abs(value) < 1e-9) return 0;
+            if (Math.abs(value - 1) < 1e-9) return 1;
+        }
+        return null;
+    }
+
+    /**
      * 无穷远点的方向 工具函数
-     * gmt 的 EdgePoint[s,x] 只提供一个方向（沿 s 的正/负方向），
+     * gmt 的 EdgePoint[s,x] 仍是无穷远点时只提供一个方向（沿 s 的正/负方向），
      * 用它作图时（Line[A,E] / CopyAngle / Segment[E,H]…）直接取这个单位方向，
-     * 就不会因为「代替点」放得远近而影响精度，也不会把很大的坐标带进图形里
-     * @param {Object} point 几何对象（不是无穷远点时返回 null）
+     * 就不会因为「代替点」放得远近而影响精度，也不会把很大的坐标带进图形里；
+     * 射线 x=0 / 线段 x=0,1 已退化为有限端点，返回 null 让它们按普通点参与作图
+     * @param {Object} point 几何对象（不是无穷远点、或已退化为端点时返回 null）
      * @returns {{x: number, y: number} | null} 单位方向
      */
     static edgePointUnit(point) {
         const base = point && typeof point.getBase === 'function' ? point.getBase() : null;
         if (!base || base.type !== 'edgePoint') return null;
+        if (ToolsFunction.edgePointEndpointIndex(base) !== null) return null;
         const line = (base.bases || [])[0];
         const coordList = line && typeof line.getCoordinate === 'function' ? line.getCoordinate() : null;
         if (!coordList) return null;
@@ -221,7 +245,8 @@ class ToolsFunction {
      * @returns {string} ID
      */
     static nextIdOf(kind, taken) {
-        const used = taken instanceof Set ? taken : new Set(Array.isArray(taken) ? taken : []);
+        // 允许传 O(1) 的 has 视图（见 geometry.js 的 getId），不必每次复制整张仓库的 ID 表
+        const used = typeof taken?.has === 'function' ? taken : new Set(Array.isArray(taken) ? taken : []);
         const letters = ToolsFunction.generateLowercaseLetters();
         if (kind === 'point') {
             for (let round = 0; round < 2000; round++) {
@@ -1567,12 +1592,19 @@ class ToolsFunction {
             if (!coordList) return {type: 'invalid', coordinate: null};
             return {type: 'update', coordinate: coordList[0]};
         }else if (define.type === "edgePoint") {
-            // 无穷远点（gmt 的 EdgePoint[s,x]：x=0 负方向、x=1 正方向）
-            // 本工程没有「无穷远点」这种对象，用一个很远处的位置代替：方向准确（Line[A,E] 就是过 A 的平行线），
+            // 无穷远点（gmt 的 EdgePoint[s,x]）：射线 x=0 / 线段 x=0,1 按原版游戏返回基底对应端点；
+            // 其余情形（直线 x=0/1、射线 x=1）仍是无穷远点，本工程没有这种对象，
+            // 用一个很远处的位置代替：方向准确（Line[A,E] 就是过 A 的平行线），
             // 距离取得足够远，既不会出现在视野里、也不会影响 Line[A,E]、CopyAngle 这类按方向作图的指令
             const [line] = define.bases;
             const coordList = line.getCoordinate();
             if (!coordList) return {type: 'invalid', coordinate: null};
+            const endpointIndex = ToolsFunction.edgePointEndpointIndex(define);
+            if (endpointIndex !== null) {
+                const endpoint = coordList[endpointIndex];
+                if (!Array.isArray(endpoint)) return {type: 'invalid', coordinate: null};
+                return {type: 'update', coordinate: [endpoint[0], endpoint[1]]};
+            }
             const [start, end] = coordList;
             const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
             if (length < 1e-12) return {type: 'invalid', coordinate: null};
@@ -1996,15 +2028,13 @@ class ToolsFunction {
 }
 
 /**
- * 原版游戏 named 缺省标签角度的自动避让算法过程函数
- * 对应 4.43 版 libcoregeom.so 的逆向伪代码：以标签锚点为圆心、半径 23 的参考圆上，
- * 收集直线 / 圆带来的「阻挡角区间」，取最大空闲弧的中心，作为标签偏移角。
+ * named 缺省标签角度的自动避让算法过程函数
+ * 以标签锚点为圆心、半径 23 的参考圆上，收集直线 / 圆带来的「阻挡角区间」，取最大空闲弧的中心，作为标签偏移角。
  * 角度口径与 canvas.js drawLabel 一致：顺时针为正、屏幕 y 向下、0° 正右方，单位为度。
  * @param {{x:number,y:number}} anchor 标签锚点（named 图形自身的坐标）
  * @param {Array} figures 参与避让的给定图形（每项 {type:'line'|'circle', coord:[[x,y],[x,y]], drawType?, baseType?}）
  * @param {number} currentDeg 当前角度（缺省 -45，用于并列空闲弧的平局裁决）
- * @param {number} sampleRadius 参考圆半径（逻辑单位；应取标签真实屏幕偏移 / transform.scale，
- *        缺省 23 为原版伪代码口径）
+ * @param {number} sampleRadius 参考圆半径（逻辑单位；应取标签真实屏幕偏移 / transform.scale，缺省 23）
  * @returns {number} 自动避让后的角度（度）
  */
 window.computeLabelAvoidAngle = function computeLabelAvoidAngle(anchor, figures, currentDeg = -45, sampleRadius = 23.0) {

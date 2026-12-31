@@ -418,7 +418,11 @@
         if (!undolist) return null;
         const slim = {};
         const construct = parseJSON(undolist.construct);
-        if (construct && Array.isArray(construct.repository)) {
+        // StorageManager 的 v3 增量历史本身已按每档差异存储（整份 O(N)），
+        // 直接原样带走即可；expandUndolist 对字符串会原样返回，deserialization 能读 v3
+        if (construct && construct.v === 3 && Array.isArray(construct.repository)) {
+            if (typeof undolist.construct === 'string') slim.construct = undolist.construct;
+        } else if (construct && Array.isArray(construct.repository)) {
             const snapshots = construct.repository.map(snapshot => (snapshot && Array.isArray(snapshot.elements)) ? snapshot : {elements: []});
             // 各格签名一致的对象提到外面，只有个别格不同的才逐格写
             const signatures = new Map();

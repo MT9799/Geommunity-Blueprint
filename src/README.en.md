@@ -118,7 +118,7 @@ Levels and the board's "Import / export gmt" all use the same parser.
 | `PBisect[A,B]` | perpendicular bisector | |
 | `ABisect[A,B,C]` | angle bisector | B is the vertex |
 | `CenterPoint[c]` | circle centre | cannot be used for a segment's midpoint |
-| `EdgePoint[s,x]` | point at infinity | the imaginary point on line s in the negative / positive direction (`x=0/1`); the point itself is never drawn |
+| `EdgePoint[s,x]` | point at infinity / endpoint | line s in the negative / positive direction (`x=0/1`): for a line it is the imaginary point at infinity; for a ray `x=0` returns the ray's start endpoint while `x=1` is still at infinity; for a segment `x=0/1` return its two endpoints (matching the original game). Degenerate endpoints behave as ordinary points; the point at infinity itself is never drawn |
 | `PolarPoint[s,c]` | pole | the pole of line s with respect to circle c (the inverse of the polar line) |
 | `Tangent[A,c,x]` | tangent | one tangent to circle c through A; `x` counts counter-clockwise from the centre towards A |
 | `PolarLine[A,c]` | polar line | the polar line of point A with respect to circle c |

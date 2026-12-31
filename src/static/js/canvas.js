@@ -654,6 +654,44 @@ function drawRelationRadarOverlay() {
     ct.restore();
 }
 
+// 静态底图缓存：几万个对象的全量重绘要几百 ms，而鼠标移动时图形本身并没变，
+// 只是草稿预览 / 光标在动。每次 drawContent 画完静态层就顺手把像素存一份，
+// 鼠标移动时若状态签名未变就直接贴底图、只重画动态层，避免每帧重绘全图。
+const staticLayerCanvas = document.createElement('canvas');
+const staticLayerCt = staticLayerCanvas.getContext('2d');
+let staticLayerKey = '';
+
+const staticLayerSignature = () => {
+    const lists = typeof geometryElementLists === 'object' && geometryElementLists ? geometryElementLists : null;
+    let listsKey = '';
+    if (lists) {
+        for (const key of Object.keys(lists).sort()) {
+            const set = lists[key];
+            // 标记栏一般很小，直接带内容比只带 size 更能防止「数量不变但成员换了」时漏刷新
+            listsKey += key + ':' + (set ? [...set].join(',') : '') + ';';
+        }
+    }
+    return [canvas.width, canvas.height, canvasRatio,
+        transform.x, transform.y, transform.scale,
+        typeof tool === 'string' ? tool : '',
+        typeof subTool === 'string' ? subTool : '',
+        typeof geometryManager !== 'undefined' && geometryManager
+            ? geometryManager.getAllByOrder().length : 0,
+        typeof storageManager !== 'undefined' && storageManager ? storageManager.pointer : -1,
+        listsKey,
+    ].join('|');
+};
+
+/** 画动态层（草稿预览 / 光标 / 测量数字）：静态底图之上只重画这几样 */
+function drawDynamicLayers() {
+    // 绘制绘制中的半透明预览
+    drawToolPreview();
+    // 绘制光标
+    drawPointer();
+    // 测量对象的数字部分压在最顶层
+    drawMeasurementLabels();
+}
+
 function drawContent() {
     // 重置变换，按物理像素清屏
     ct.setTransform(1, 0, 0, 1, 0, 0);
@@ -689,14 +727,17 @@ function drawContent() {
     // 绘制关系雷达标出来的隐含关系（紫色覆盖层，压在解法之上）
     drawRelationRadarOverlay();
 
-    // 绘制绘制中的半透明预览
-    drawToolPreview();
+    // 静态层画完：存一份像素底图供鼠标移动的预览帧复用（此时还没画预览 / 光标）
+    if (staticLayerCanvas.width !== canvas.width || staticLayerCanvas.height !== canvas.height) {
+        staticLayerCanvas.width = canvas.width;
+        staticLayerCanvas.height = canvas.height;
+    }
+    staticLayerCt.setTransform(1, 0, 0, 1, 0, 0);
+    staticLayerCt.clearRect(0, 0, canvas.width, canvas.height);
+    staticLayerCt.drawImage(canvas, 0, 0);
+    staticLayerKey = staticLayerSignature();
 
-    // 绘制光标
-    drawPointer();
-
-    // 测量对象的数字部分压在最顶层
-    drawMeasurementLabels();
+    drawDynamicLayers();
 
     // 恢复状态
     ct.restore();
@@ -705,6 +746,35 @@ function drawContent() {
     // 面板自己做了节流（面板在 board-tools.js 里），这里只负责喊一声
     window.relationRadarAfterDraw?.();
 }
+
+/**
+ * 鼠标移动时的快速重绘 过程函数
+ * 静态图形未变时直接贴缓存底图、只重画草稿预览 / 光标 / 测量数字；
+ * 任何几何 / 样式 / 变换 / 工具 / 标记变化都会让 drawContent 刷新底图与签名，
+ * 签名不符时这里退回全量 drawContent，保证显示绝不错位
+ */
+window.drawPreviewFrame = () => {
+    // 按住拖动时几何可能实时变化（如移动工具拖点、拖画布），不走缓存以免底图滞后
+    if (typeof isPressing !== 'undefined' && isPressing) {
+        drawContent();
+        return;
+    }
+    const key = staticLayerSignature();
+    if (!staticLayerKey || key !== staticLayerKey || !staticLayerCanvas.width) {
+        drawContent();
+        return;
+    }
+    ct.setTransform(1, 0, 0, 1, 0, 0);
+    ct.clearRect(0, 0, canvas.width, canvas.height);
+    ct.drawImage(staticLayerCanvas, 0, 0);
+    ct.save();
+    ct.scale(canvasRatio, canvasRatio);
+    ct.translate(transform.x, transform.y);
+    ct.scale(transform.scale, transform.scale);
+    drawDynamicLayers();
+    ct.restore();
+    window.relationRadarAfterDraw?.();
+};
 
 /**
  * 绘制背景颜色 过程函数

@@ -944,6 +944,9 @@ class PointBaseDialogToolTemplate {
             // 目标图形已经接线完成，这里必须立刻重绘：数字框是异步的，
             // 点完两个点时那次 drawContent 早就跑完了，不补一次要等下次操作才看得到图形
             if (typeof drawContent === 'function') drawContent();
+            // 异步确认时 operateEventFunction 里的那次刷新早就过去了，这里补刷浮动栏：
+            // 工具缓存已由 loadTool 清空，取点小项要跟着置灰（与 onCancel 对齐）
+            if (typeof refreshToolFloating === 'function') refreshToolFloating();
             // 触发存储事件
             const event = new CustomEvent("storage", {
                 detail: {

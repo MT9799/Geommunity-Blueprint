@@ -682,10 +682,130 @@
    * @param {{preserveSolver?: boolean}} [options] preserveSolver：只是把画布复位到同一批对象
    *        （求解器切换解法），求解 / 探测结果仍指着这批对象，不能清
    */
+  /**
+   * 增量应用完整快照到当前画布：仅当当前对象集合与目标只差「纯新增」或「纯删除」时生效。
+   * 导入 / 载入几万对象后逐步撤回、重做，每一档都只是多一个或少一个图形；
+   * 若每次都走 loadStorage 全量销毁重建，几万个对象一次撤回就是 8s + 几十 MB 分配，
+   * 连撤会不断堆积内存。纯增删时只增删那一两个对象即可，O(变化量) 而非 O(全图)。
+   * 只要出现「有增又有减」（对象替换 / 改样式坐标）就交回全量 loadStorage，保证语义一致。
+   * @returns {boolean} true 表示已增量应用成功，无需再 loadStorage
+   */
+  const tryIncrementalElements = elements => {
+    const repo = geometryManager.repository;
+    const curIds = new Set(Object.keys(repo));
+    const targetById = new Map();
+    for (let i = 0; i < elements.length; i++) targetById.set(elements[i].id, elements[i]);
+    const addList = [];
+    const removeList = [];
+    curIds.forEach(id => { if (!targetById.has(id)) removeList.push(id); });
+    for (let i = 0; i < elements.length; i++) {
+      if (!curIds.has(elements[i].id)) addList.push(elements[i]);
+    }
+    if (addList.length === 0 && removeList.length === 0) {
+      // 对象集合完全不变：样式 / 显隐 / 名称 / 标签角改动（以及只改标记栏）的撤回很常见，
+      // 逐个就地更新这些浅字段即可，绝不必把几万个对象销毁重建一遍（实测省 ~9s）
+      const now = geometryManager.getAllByOrder();
+      if (now.length !== elements.length) return false;
+      const styleField = {superstructureId: 1, color: 1, width: 1, showName: 1, dashed: 1,
+        visible: 1, name: 1, mark: 1, labelAngle: 1, labelAngleTouched: 1, labelAngleAuto: 1,
+        metricType: 1, fontSize: 1, decimals: 1, fillOpacity: 1, angleRadiusLevel: 1};
+      for (let i = 0; i < now.length; i++) {
+        const item = now[i];
+        const dict = elements[i];
+        if (dict.id !== item.getId()) return false;
+        const cur = item.getDict();
+        for (const key in cur) {
+          if (styleField[key]) continue;
+          const cv = cur[key];
+          const dv = dict[key];
+          if (cv && typeof cv === 'object') {
+            if (JSON.stringify(cv) !== JSON.stringify(dv)) return false;
+          } else if (cv !== dv) return false;
+        }
+        // 颜色 / 粗细 / 标签 / 虚线由 loadStorageSnapshot 随后的 restoreStyle 逐项还原；
+        // 其余浅字段就地写回（用原型方法绕开标记对象的只记样式改写）
+        if (typeof GeometryElement.prototype.modifyName === 'function'
+            && cur.name !== dict.name) {
+          GeometryElement.prototype.modifyName.call(item, dict.name);
+        }
+        if (cur.visible !== dict.visible) item.visible = dict.visible;
+        if (typeof dict.labelAngle === 'number') {
+          item.labelAngle = dict.labelAngle;
+          item.labelAngleTouched = dict.labelAngleTouched !== false;
+        } else if (cur.labelAngle !== undefined) {
+          delete item.labelAngle;
+          delete item.labelAngleTouched;
+        }
+        if (typeof dict.labelAngleAuto === 'number') item.labelAngleAuto = dict.labelAngleAuto;
+        else if (cur.labelAngleAuto !== undefined) delete item.labelAngleAuto;
+        if (cur.mark !== dict.mark && typeof GeometryElement.prototype.modifyMark === 'function') {
+          GeometryElement.prototype.modifyMark.call(item, dict.mark || 0);
+        }
+        // 测量对象的参数样式（位数 / 字号 / 透明度 / 角弧档位）
+        if (item.getType?.() === 'measurement') {
+          if (cur.metricType !== dict.metricType) item.modifyMetricType?.(dict.metricType);
+          if (cur.fontSize !== dict.fontSize) item.modifyFontSize?.(dict.fontSize);
+          if (cur.decimals !== dict.decimals) item.modifyDecimals?.(dict.decimals);
+          if (cur.fillOpacity !== dict.fillOpacity) item.modifyFillOpacity?.(dict.fillOpacity);
+          if (cur.angleRadiusLevel !== dict.angleRadiusLevel) item.modifyAngleRadiusLevel?.(dict.angleRadiusLevel);
+          item.updateCoordinate?.();
+        }
+      }
+      if (typeof geometryManager.deleteAllCache === 'function') geometryManager.deleteAllCache();
+      return true;
+    }
+    if (!((addList.length > 0 && removeList.length === 0)
+        || (removeList.length > 0 && addList.length === 0))) return false;
+    if (removeList.length) {
+      // deleteObject 有网格删除守卫，这里是被快照要求移除，临时放行
+      const allow = window.gridAllowDelete;
+      window.gridAllowDelete = true;
+      for (let i = 0; i < removeList.length; i++) geometryManager.deleteObject(removeList[i]);
+      window.gridAllowDelete = allow;
+    } else {
+      geometryManager.appendStorage(addList);
+      // appendStorage 把新对象追加到末尾，但快照里它们可能插在中间
+      //（如撤销「删除中间对象」时把那个对象放回原位）。按快照顺序重排 repository 的键，
+      // 只搬引用、不重建对象，比回退全量 loadStorage 便宜得多
+      const reordered = {};
+      for (let i = 0; i < elements.length; i++) {
+        const id = elements[i].id;
+        if (geometryManager.repository[id]) reordered[id] = geometryManager.repository[id];
+      }
+      geometryManager.repository = reordered;
+    }
+    // 兜底校验：deleteObject 会级联删上层、appendStorage 会清基底残缺对象，
+    // 只要最终对象集合与快照不符就回退全量重建，绝不带着错的画布继续
+    const now = geometryManager.getAllByOrder();
+    if (now.length !== elements.length) return false;
+    // 公共对象除样式字段（restoreStyle 会按快照还原）与 superstructureId 外必须逐字段一致；
+    // 且绘制顺序必须与快照一致（deleteObject 级联或 appendStorage 重排会造成顺序差），
+    // 有坐标 / 基底 / 显隐 / 标记角度 / 顺序等变化就回退全量，避免增量漏改
+    const skip = {superstructureId: 1, color: 1, width: 1, showName: 1, dashed: 1};
+    for (let i = 0; i < now.length; i++) {
+      const item = now[i];
+      const dict = elements[i];
+      // 顺序也必须逐位一致：targetById 按 id 取值必然同名，只有 elements[i] 才真能校验顺序
+      if (dict.id !== item.getId()) return false;
+      const cur = item.getDict();
+      for (const key in cur) {
+        if (skip[key]) continue;
+        const cv = cur[key];
+        const dv = dict[key];
+        if (cv && typeof cv === 'object') {
+          if (JSON.stringify(cv) !== JSON.stringify(dv)) return false;
+        } else if (cv !== dv) return false;
+      }
+    }
+    // loadStorage 的 deleteAll 会清工具缓存；增量路径补上这一步
+    if (typeof geometryManager.deleteAllCache === 'function') geometryManager.deleteAllCache();
+    return true;
+  };
+
   window.loadStorageSnapshot = (snapshot, keepPoints = null, options = {}) => {
     const isList = Array.isArray(snapshot);
     const elements = (isList ? snapshot : snapshot?.elements) || [];
-    geometryManager.loadStorage(elements);
+    if (!tryIncrementalElements(elements)) geometryManager.loadStorage(elements);
     // loadStorage 会按当前绘制样式（如自动配色）重新给对象上色 / 定粗细，这里按快照逐项还原。
     // 快照本身就是完整的（getDict 连颜色 / 粗细 / 标签 / 虚线都存了），所以这里还原齐全之后，
     // 撤回 / 重做就不必再让记录面板「按记录的样式表补一次」—— 那套是按**对象名**补的，
@@ -835,7 +955,8 @@
     // 第一档是空画布：否则最后一个对象会撤不掉（它成了历史的起点）
     const emptyLists = {};
     Object.keys(full.lists).forEach(key => { emptyLists[key] = []; });
-    const steps = [{elements: [], lists: emptyLists}];
+    const listSets = {};
+    Object.entries(full.lists).forEach(([key, value]) => { listSets[key] = new Set(value); });
     // 网格当作一整块：它那几十个对象**不参与逐个记档**，只在「它出现的位置」整块加一次 ——
     // 既不会被一条条剥掉，撤回顺序也仍是作图顺序（网格最先作、就最后撤掉）
     const gridIds = gridMeta?.ids || new Set();
@@ -848,27 +969,36 @@
       gridQueued = true;
       batches.push(gridPart);
     });
-    const pushStep = elements => {
-      const ids = new Set(elements.map(item => item.id));
-      const lists = {};
-      Object.entries(full.lists).forEach(([key, value]) => { lists[key] = value.filter(id => ids.has(id)); });
-      steps.push({elements: elements, lists: lists});
-    };
-    let accumulated = [];
-    batches.forEach(batch => {
-      accumulated = accumulated.concat(batch);
-      pushStep(accumulated);
-    });
     // 网格信息跟着「整套网格都在」的那些档走：撤到网格那一档时它仍是网格（能识别、能上样式），
-    // 撤过网格那一档才彻底没有网格 —— 只挂在最后一档的话，中间那些含网格的档会被当成「没有网格」，
-    // 画布上却还留着那批格线
+    // 撤过网格那一档才彻底没有网格。增量链上只需在网格整块出现的那档挂一次，之后各档沿用
     const gridOfFull = gridMetaSnapshot();
-    if (gridOfFull) {
-      steps.forEach(step => {
-        const ids = new Set(step.elements.map(item => item.id));
-        if ([...gridMeta.ids].every(id => ids.has(id))) step.grid = gridOfFull;
+    const gridCoveredInitially = gridIds.size === 0;
+    const firstPatch = {lists: emptyLists, hasGrid: true, grid: (gridOfFull && gridCoveredInitially) ? gridOfFull : null};
+    const steps = [new StorageStep(null, firstPatch)];
+    let prev = steps[0];
+    let gridCovered = gridCoveredInitially;
+    batches.forEach(batch => {
+      // 每档只记本批新增的对象，以及这批对象落在哪些标记栏里 —— 整条历史 O(N)，
+      // 不再 accumulated.concat 造 1+2+…+N 份累积快照（O(N²) 内存直接卡退）
+      const listsAdd = {};
+      batch.forEach(item => {
+        Object.entries(listSets).forEach(([key, set]) => {
+          if (set.has(item.id)) {
+            (listsAdd[key] || (listsAdd[key] = [])).push(item.id);
+          }
+        });
       });
-    }
+      const patch = {add: batch};
+      if (Object.keys(listsAdd).length) patch.listsAdd = listsAdd;
+      if (gridOfFull && !gridCovered && batch === gridPart) {
+        patch.hasGrid = true;
+        patch.grid = gridOfFull;
+        gridCovered = true;
+      }
+      const step = new StorageStep(prev, patch);
+      steps.push(step);
+      prev = step;
+    });
     // 普通 / 所求 / 探索三套存储都以这些步骤为历史（载入记录时只动正式画布）
     historyStorageManagers(scope).forEach(manager => {
       manager.clear();
@@ -908,6 +1038,8 @@
     // 网格当作一整块：它那几十个对象要在历史里**一起**出现，否则从记录载入的网格会被一条条撤掉。
     // 位置留在它原本的地方（网格通常是文件里最先作的那批，于是最后才被撤掉，与作图顺序一致）；
     // 网格本来就在名单外（关卡自带的图形）时它属于每一格，不必并
+    const listSets = {};
+    Object.entries(full.lists).forEach(([key, value]) => { listSets[key] = new Set(value); });
     const gridIds = gridMeta?.ids || new Set();
     const isGridIndex = index => !!(nodes[index - 1] && gridIds.has(nodes[index - 1].id));
     const gridIndices = indexList.filter(isGridIndex);
@@ -919,21 +1051,46 @@
       gridQueued = true;
       batches.push(gridIndices);
     });
-    const snapshotOf = indices => {
-      const sorted = indices.slice().sort((one, two) => one - two);
-      const ids = new Set(sorted.map(index => nodes[index - 1].id));
-      const lists = {};
-      Object.entries(full.lists).forEach(([key, value]) => { lists[key] = value.filter(id => ids.has(id)); });
-      const snapshot = {elements: sorted.map(index => nodes[index - 1]), lists: lists};
-      // 网格当作一整块：只有把整套网格都含进来的那一格才算「有网格」（半套网格没有意义）
-      if (gridMeta && ids.size && [...gridMeta.ids].every(id => ids.has(id))) snapshot.grid = gridMetaSnapshot();
-      return snapshot;
-    };
-    const steps = [snapshotOf(baseline)];
-    let accumulated = baseline.slice();
+    // 每档只记与上一档的差异（增量快照），整条历史 O(N) 而非逐档累积的 O(N²)
+    const gridOfFull = gridMeta ? gridMetaSnapshot() : null;
+    const gridAllIn = idSet => idSet.size > 0 && [...gridIds].every(id => idSet.has(id));
+    const baselineIds = new Set(baseline.map(index => nodes[index - 1].id));
+    const baselineLists = {};
+    Object.entries(full.lists).forEach(([key, value]) => {
+      baselineLists[key] = value.filter(id => baselineIds.has(id));
+    });
+    const hasGridAtStart = !!(gridOfFull && gridAllIn(baselineIds));
+    const firstStep = new StorageStep(null, {
+      replace: baseline.map(index => nodes[index - 1]),
+      lists: baselineLists,
+      hasGrid: hasGridAtStart,
+      grid: hasGridAtStart ? gridOfFull : null,
+    });
+    const steps = [firstStep];
+    let prev = firstStep;
+    let gridCovered = hasGridAtStart;
+    const covered = new Set(baselineIds);
     batches.forEach(batch => {
-      accumulated = accumulated.concat(Array.isArray(batch) ? batch : [batch]);
-      steps.push(snapshotOf(accumulated));
+      const indices = Array.isArray(batch) ? batch : [batch];
+      const dicts = indices.map(index => nodes[index - 1]);
+      const listsAdd = {};
+      dicts.forEach(item => {
+        covered.add(item.id);
+        Object.entries(listSets).forEach(([key, set]) => {
+          if (set.has(item.id)) (listsAdd[key] || (listsAdd[key] = [])).push(item.id);
+        });
+      });
+      const patch = {add: dicts};
+      if (Object.keys(listsAdd).length) patch.listsAdd = listsAdd;
+      // 网格当作一整块：只有把整套网格都含进来的那一格才算「有网格」（半套网格没有意义）
+      if (gridOfFull && !gridCovered && gridAllIn(covered)) {
+        patch.hasGrid = true;
+        patch.grid = gridOfFull;
+        gridCovered = true;
+      }
+      const step = new StorageStep(prev, patch);
+      steps.push(step);
+      prev = step;
     });
     historyStorageManagers(scope).forEach(manager => {
       manager.clear();
@@ -1040,9 +1197,12 @@
       const restoreRecord = () => {
         if (!record) return false;
         try {
-          const repository = JSON.parse(record).repository || [];
-          const last = repository[repository.length - 1];
-          const ids = (last?.elements || []).map(item => item.id).sort().join(',');
+          // 撤销记录可能是 v3 增量格式（repository 每档只有差异），用 StorageManager
+          // 反序列化后取指针所在档的完整快照来比对 —— 兼容 v3 与旧全量格式
+          const probe = new StorageManager();
+          probe.deserialization(record);
+          const last = probe.repository[probe.pointer];
+          const ids = (last ? last.elements : []).map(item => item.id).sort().join(',');
           const now = geometryManager.toStorage().map(item => item.id).sort().join(',');
           if (!ids || ids !== now) return false;
         } catch (error) {
@@ -3122,9 +3282,10 @@
         }
         case 'EdgePoint': {
           // EdgePoint[s,x]：线 s 上负方向（x=0）/ 正方向（x=1）的无穷远点（假想的点）
-          // 画板里没有「无穷远点」这种对象，用一个很远处的位置代替：方向完全准确，
-          // Line[A,E] 就是过 A 的平行线、CopyAngle 里它能当一条边的方向，位置远到不会出现在视野里，
-          // 这个点本身在 parseGmt 末尾会被强制设为不显示
+          // 原版对齐：射线 x=0 退化为射线起点、线段 x=0/1 退化为线段两端点（见 edgePointEndpointIndex），
+          // 退化时返回的就是对应端点坐标；其余情形仍是无穷远点，画板里用一个很远处的位置代替：
+          // 方向完全准确，Line[A,E] 就是过 A 的平行线、CopyAngle 里它能当一条边的方向，
+          // 位置远到不会出现在视野里，这个点本身在 parseGmt 末尾会被强制设为不显示
           const line = reference(args[0]);
           if (!line) return null;
           return {...baseDict, type: 'point', x: 0, y: 0, edgePoint: true, base: {type: 'edgePoint', basesId: [line], value: numberOf(args[1])}};

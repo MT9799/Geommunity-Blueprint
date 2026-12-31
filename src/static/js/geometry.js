@@ -110,6 +110,7 @@ class GeometryElement {
      */
     modifyVisible(bool) {
         this.visible = bool;
+        if (typeof geometryManager !== 'undefined' && geometryManager) geometryManager.invalidateNearCache?.();
     }
     
     /**
@@ -118,6 +119,7 @@ class GeometryElement {
      */
     modifyValid(bool) {
         this.valid = bool;
+        if (typeof geometryManager !== 'undefined' && geometryManager) geometryManager.invalidateNearCache?.();
     }
 
     /**
@@ -309,6 +311,7 @@ class Point extends GeometryElement {
     modifyCoordinate(x, y) {
         this.x = x;
         this.y = y;
+        if (typeof geometryManager !== 'undefined' && geometryManager) geometryManager.invalidateNearCache?.();
     }
     
     /**
@@ -852,6 +855,7 @@ class Measurement extends GeometryElement {
 }
 
 class GeometryElementManager {
+    #objects;
     /**
      * 数据格式
      * this.repository = {id: Object}
@@ -861,6 +865,19 @@ class GeometryElementManager {
      */
     constructor() {
         this.repository = new Object();
+        // 对象身份集合，与 repository 同步维护：addObject 的「同一对象已存在」幂等判断
+        // 原来用 Object.values(repository).includes(object)（每次 O(N)、整张图导入 O(N²)），
+        // 用 Set 查一次就是 O(1)，判重口径完全一致（对象引用相等）
+        this.#objects = new Set();
+        // 命中测试 near() 的轻量缓存：几何 / 视图 / 工具变了就失效，
+        // 同一次 pointermove 里多处（吸附、悬停、预览、标记）用相同参数查 near 只算一次
+        this.nearVersion = 0;
+        // 同一次 pointermove 会在 2~3 个坐标 × 2 种 gridReach 间交替查 near，单槽缓存会互相顶掉；
+        // 保留最近几档排序候选即可让这些查询全部命中
+        this._nearCache = new Map();
+        this._orderMap = null;
+        this._orderVersion = -1;
+        this._typeBuckets = null;
         this.counter = {"total": 0};
         this.choice = new Object();
         // 上一次作图没有产生任何新图形：图形画布上已经有了（loadTool 里置位），
@@ -1080,13 +1097,13 @@ class GeometryElementManager {
         // 复用为弧第三点等场景会对同一个点二次 addObject，若顺着下面的 id 查重走，
         // 会把对象改名再插入一份 —— 仓库里出现同 id 的两份，快照也跟着重复，
         // 撤销恢复时第二份又被改名，凭空多出一个点。
-        if (Object.values(this.repository).includes(object)) return;
+        if (this.#objects.has(object)) return;
 
         // 新对象的归属层默认跟随当前管理器；关卡自带的对象随后由 syncElementLayers 改成 'both'
         if (!object.layer) object.layer = this.layer || 'result';
 
-        // id查重（不同对象占了同一个 id 才改名）
-        if (Object.keys(this.repository).includes(id)) {
+        // id查重（不同对象占了同一个 id 才改名）：repository 是普通对象，hasOwnProperty 即 O(1)
+        if (Object.prototype.hasOwnProperty.call(this.repository, id)) {
             // 存在重复id，需要变更（按它自己的类型接着往下取名：线段就是 S 开头那种）
             id = type === "point" ? this.getId("point")
                 : this.getId(type, "none", object.getDrawType ? object.getDrawType() : null);
@@ -1099,6 +1116,8 @@ class GeometryElementManager {
         
         // 添加对象
         this.repository[id] = object;
+        this.#objects.add(object);
+        this.#invalidateNearCache();
         // 增加计数器
         this.#counterAdd(type);
         // 后置修补依赖链：对象在**工具缓存**里造出来时就已经登记过一次（模板里紧跟 createPoint 的那两句），
@@ -1154,6 +1173,8 @@ class GeometryElementManager {
 
             // 删除
             delete this.repository[currentElementId];
+            this.#objects.delete(currentElement);
+            this.#invalidateNearCache();
             // 删除缓存
             for (const tool of Object.keys(this.choice)) {
                 this.deleteToolQuote(tool, currentElementId);
@@ -1168,6 +1189,11 @@ class GeometryElementManager {
             }else if (objectType === "line" || objectType === "circle") {
                 const defines = currentElement.getDefine();
                 (defines || []).forEach((item) => item?.deleteSuperstructure?.(currentElementId));
+            }else if (objectType === "measurement") {
+                // 测量对象在 addObject 里按 base.figure 登记到了定义图形的上层表，
+                // 删除时也要撤掉，否则定义点上残留指向已删测量对象的死引用
+                const figures = currentElement.getFigures?.() || [];
+                figures.forEach((item) => item?.deleteSuperstructure?.(currentElementId));
             }
             // 减少计数器
             this.#counterDelete(objectType);
@@ -1180,7 +1206,7 @@ class GeometryElementManager {
      * @return {boolean}
      */
     ifIdIn(id) {
-        return Object.keys(this.repository).includes(id);
+        return Object.prototype.hasOwnProperty.call(this.repository, id);
     }
     
     /**
@@ -1210,6 +1236,8 @@ class GeometryElementManager {
      */
     deleteAll() {
         this.repository = new Object();
+        this.#objects = new Set();
+        this.#invalidateNearCache();
         this.counter = {"total": 0};
         this.choice = new Object();
     }
@@ -1552,7 +1580,41 @@ class GeometryElementManager {
      * @param {{gridReach?: number}} [options] gridReach：网格对象的吸附范围倍数（默认 0.5）
      * @return {string[]} id表单
      */
+    /** 命中测试缓存失效：任何增删 / 坐标 / 显隐 / 有效性变化都要调它 */
+    #invalidateNearCache() {
+        this.nearVersion++;
+        this._nearCache.clear();
+        this._orderMap = null;
+        this._typeBuckets = null;
+    }
+    invalidateNearCache() { this.#invalidateNearCache(); }
+
     near(coord, types, maxQuote = 1, ignore = [], options = {}) {
+        // 同一坐标下，一次 pointermove 里的多次查询只换了 types / maxQuote / ignore；
+        // 排序键（group / distance / segmentLength / rank / order）都是元素自身属性、与 types 无关，
+        // 所以只需对全类型算一份排序候选，之后按参数过滤派生，结果与逐次全扫严格一致。
+        const gridReachOf = typeof options.gridReach === 'number' ? options.gridReach : 0.5;
+        const movepointsSig = typeof tool !== 'undefined' && tool === 'move'
+            && typeof geometryElementLists !== 'undefined' && geometryElementLists.movepoints
+            ? [...geometryElementLists.movepoints].join(',') : '';
+        // 坐标按 ~0.15 屏幕像素量化后再做缓存键：同一次 pointermove 中多处查询的
+        // 逻辑坐标只差几分之一像素（吸附/取整带来的浮点尾差），按精确浮点作键会每次都漏掉缓存、
+        // 各全扫一遍几万个对象；0.15px 远小于 10px 的吸附容差，命中结果没有可见差别
+        const qStep = (10 / this.transform.scale) / 64;
+        const qx = Math.round(coord[0] / qStep);
+        const qy = Math.round(coord[1] / qStep);
+        const nearKey = [qx, qy, gridReachOf, this.transform.scale,
+            this.nearVersion, typeof tool !== 'undefined' ? tool : '', movepointsSig].join('\x1f');
+        const cached = this._nearCache.get(nearKey);
+        if (cached) {
+            const derived = [];
+            for (let i = 0; i < cached.length && derived.length < maxQuote; i++) {
+                const item = cached[i];
+                if (!types.includes(item.type) || ignore.includes(item.id)) continue;
+                derived.push(item.id);
+            }
+            return derived;
+        }
         const minDistance = 10 / this.transform.scale;
         // 网格是背景、又是一大片铺满画布的图形：它的吸附范围比普通图形收紧一半 ——
         // 离格线还差十几像素的点击不该被格线抢走（按原范围认格点交点时由调用方传 gridReach: 1）
@@ -1575,8 +1637,20 @@ class GeometryElementManager {
         const container = new Array();
         const [x, y] = coord;
         const all = Object.values(this.repository);
-  
-        const order = new Map(all.map((element, index) => [element, index]));
+        // 作图顺序表与按类型分桶只随几何/视图变化重建，
+        // 同一次事件里十来次 near 查询不再各扫一遍全部几万个对象并各 filter 三四次
+        if (!this._orderMap || this._orderVersion !== this.nearVersion) {
+            this._orderMap = new Map(all.map((element, index) => [element, index]));
+            const buckets = {point: [], line: [], circle: [], measurement: []};
+            for (let i = 0; i < all.length; i++) {
+                const type = all[i].getType();
+                if (buckets[type]) buckets[type].push(all[i]);
+            }
+            this._typeBuckets = buckets;
+            this._orderVersion = this.nearVersion;
+        }
+        const order = this._orderMap;
+        const buckets = this._typeBuckets;
         /**
          * 选哪个（所有工具共用这一套口径）：
          *   ① **点先于其他图形**：点又小又常常正压在直线 / 圆上（点到线的距离更小），
@@ -1593,9 +1667,7 @@ class GeometryElementManager {
                 if (!element.getValid()) return;
                 if (!element.getVisible()) return;
                 const type = element.getType();
-                if (!types.includes(type)) return;
                 const id = element.getId();
-                if (ignore.includes(id)) return;
                 const reach = isGridElement(element) ? minDistance * gridReach : minDistance;
                 const distance = measure(element, reach);
                 if (distance === null || distance === undefined) return;
@@ -1609,6 +1681,7 @@ class GeometryElementManager {
                     : null;
                 container.push({
                     id: id,
+                    type: type,
                     group: movableOnTop ? -1 : (isGridElement(element) ? 2 : groupOf(element)),
                     distance: distance,
                     rank: rankOf(element),
@@ -1627,30 +1700,23 @@ class GeometryElementManager {
             const drawType = element.getDrawType();
             return drawType === 'lineSegment' ? 2 : drawType === 'ray' ? 3 : 4;
         };
-        if (types.includes("point")) {
-            collect(all.filter(element => element.getType() === "point"), () => 0, pointRank,
-                (element, reach) => nearPoint(x, y, element, reach));
-        }
-        if (types.includes("line")) {
-            collect(all.filter(element => element.getType() === "line"), () => 1, lineRank,
-                (element, reach) => nearLine(x, y, element, reach));
-        }
-        if (types.includes("circle")) {
-            // 弧（半圆 / 三点弧）档位比整圆高：与整圆重合、点击距离一样时优先选到弧，方便选中 / 标记
-            const circleRank = element => {
-                const bt = element.getBase?.()?.type;
-                return ['semicircle', 'arc', 'arc3'].includes(bt) ? 4 : 5;
-            };
-            collect(all.filter(element => element.getType() === "circle"), () => 1, circleRank,
-                (element, reach) => nearCircle(x, y, element, reach));
-        }
-        if (types.includes("measurement")) {
-            // 面积对象内部 distance=0（射线法命中），移动模式下会抢在点 / 线 / 圆前面被选中；
-            // 让它排到所有其它对象之后（含网格 2），移动时先选到真正要拖的图形
-            const measureGroup = () => (typeof tool !== 'undefined' && tool === 'move' ? 3 : 1);
-            collect(all.filter(element => element.getType() === "measurement"), measureGroup, () => 5,
-                (element, reach) => nearMeasurement(x, y, element, reach));
-        }
+        // 一律收集全类型（与 types 无关）以便这份排序候选能被同坐标的后续查询复用
+        collect(buckets.point, () => 0, pointRank,
+            (element, reach) => nearPoint(x, y, element, reach));
+        collect(buckets.line, () => 1, lineRank,
+            (element, reach) => nearLine(x, y, element, reach));
+        // 弧（半圆 / 三点弧）档位比整圆高：与整圆重合、点击距离一样时优先选到弧，方便选中 / 标记
+        const circleRank = element => {
+            const bt = element.getBase?.()?.type;
+            return ['semicircle', 'arc', 'arc3'].includes(bt) ? 4 : 5;
+        };
+        collect(buckets.circle, () => 1, circleRank,
+            (element, reach) => nearCircle(x, y, element, reach));
+        // 面积对象内部 distance=0（射线法命中），移动模式下会抢在点 / 线 / 圆前面被选中；
+        // 让它排到所有其它对象之后（含网格 2），移动时先选到真正要拖的图形
+        const measureGroup = () => (typeof tool !== 'undefined' && tool === 'move' ? 3 : 1);
+        collect(buckets.measurement, measureGroup, () => 5,
+            (element, reach) => nearMeasurement(x, y, element, reach));
         // 「一样近」按浮点噪声也认：交点上压着的点与那条线，距离算出来可能是 1e-13 与 0 ——
         // 不给一点容差的话，档位（点先于线）就永远轮不到，压在点上也照样选中下面的线
         const sameDistance = (one, two) => Math.abs(one.distance - two.distance) < 1e-6;
@@ -1666,43 +1732,49 @@ class GeometryElementManager {
             || segmentOrder(one, two)
             || one.rank - two.rank
             || two.order - one.order);
-        return container.slice(0, maxQuote).map(item => item.id);
+        if (this._nearCache.size >= 8) this._nearCache.delete(this._nearCache.keys().next().value);
+        this._nearCache.set(nearKey, container);
+        const derived = [];
+        for (let i = 0; i < container.length && derived.length < maxQuote; i++) {
+            const item = container[i];
+            if (!types.includes(item.type) || ignore.includes(item.id)) continue;
+            derived.push(item.id);
+        }
+        return derived;
         
         
-        // 三个 nearXxx 返回**命中距离**（命中不到返回 null）：near 按距离排序，得拿到这个数
+        // 三个 nearXxx 返回**命中距离**（命中不到返回 null）：near 按距离排序，得拿到这个数。
+        // 大图下一次查询要扫几万个对象，这里走纯数值计算，不在循环里分配临时对象/数组
         function nearPoint(x, y, element, minDistance) {
             // 坐标还没算出来（基底残缺 / 无效对象）时就当没命中：一个坏对象不该让整次 near 抛错
             const coord = element.getCoordinate?.();
             if (!Array.isArray(coord) || typeof coord[0] !== 'number' || typeof coord[1] !== 'number') return null;
-            const [pointX, pointY] = coord;
-            const distance = Math.hypot(x - pointX, y - pointY);
+            const distance = Math.hypot(x - coord[0], y - coord[1]);
             return distance < minDistance ? distance : null;
         }
         function nearLine(x, y, element, minDistance) {
             const coordList = element.getCoordinate?.();
             // 同上：直线坐标缺失（定义点还没算出来等）时跳过，避免 coordList[0] 抛 TypeError
             if (!Array.isArray(coordList) || !Array.isArray(coordList[0]) || !Array.isArray(coordList[1])) return null;
-            const [pointX1, pointY1] = coordList[0];
-            const [pointX2, pointY2] = coordList[1];
-
-            const p1 = {x: pointX1, y: pointY1};
-            const p2 = {x: pointX2, y: pointY2};
-            const p3 = {x, y};
-            const result = ToolsFunction.pointToLineDistance(p1, p2, p3);
-            if (!result.flag) return null;
-            const distance = result.value;
-            if (distance >= minDistance) return null;
+            const pointX1 = coordList[0][0], pointY1 = coordList[0][1];
+            const pointX2 = coordList[1][0], pointY2 = coordList[1][1];
+            if (typeof pointX1 !== 'number' || typeof pointY1 !== 'number'
+                || typeof pointX2 !== 'number' || typeof pointY2 !== 'number') return null;
+            const dx = pointX2 - pointX1;
+            const dy = pointY2 - pointY1;
+            const lengthSquared = dx * dx + dy * dy;
+            // 与 ToolsFunction.pointToLineDistance 同一口径（重合点 / 数值非法时不命中）
+            if (!(Math.abs(lengthSquared) >= 1e-10)) return null;
+            const distance = Math.abs(dx * (pointY1 - y) - dy * (pointX1 - x)) / Math.sqrt(lengthSquared);
+            if (!(distance >= 0) || distance >= minDistance) return null;
 
             // 线段 / 射线只在自己那一段上算命中：点在延长线上时留给同一条直线去命中，
             // 否则点直线（线段之外的部分）会被线段 / 射线抢走
             const drawType = element.getDrawType();
             if (drawType === 'lineSegment' || drawType === 'ray') {
-                const dx = p2.x - p1.x;
-                const dy = p2.y - p1.y;
-                const lengthSquared = dx * dx + dy * dy;
                 if (lengthSquared > 1e-10) {
                     // 命中点在 p1→p2 方向上的投影比例，端点多留一点容差，贴着端点也能选中
-                    const t = ((x - p1.x) * dx + (y - p1.y) * dy) / lengthSquared;
+                    const t = ((x - pointX1) * dx + (y - pointY1) * dy) / lengthSquared;
                     const slack = minDistance / Math.sqrt(lengthSquared);
                     const outside = drawType === 'lineSegment' ? (t < -slack || t > 1 + slack) : t < -slack;
                     if (outside) return null;
@@ -1825,12 +1897,17 @@ class GeometryElementManager {
         // 于是同一个作图里第二次取点会拿到与第一次相同的名字，名字要等 addObject 查重时才改正，
         // 而按 id 为键的依赖链（superstructure）在改正之前就登记好了 —— 表现就是
         // 「拖动时某个派生点卡住不动，撤回一次（按快照重建）后又好了」（见 addObject 里的后置修补）
-        const taken = new Set(Object.keys(this.repository));
+        // 只构造一个 O(1) 的 has 视图，不重建整张仓库的 Set（导入 / 大作图时每次取 ID 都 O(N) 会累积成 O(N²)）
+        const choiceIds = new Set();
         Object.values(this.choice).forEach(entries => {
             Object.values(entries || {}).forEach(item => {
-                if (item && item.type === "create" && item.create) taken.add(item.create.getId());
+                if (item && item.type === "create" && item.create) choiceIds.add(item.create.getId());
             });
         });
+        const taken = {
+            has: name => choiceIds.has(name)
+                || Object.prototype.hasOwnProperty.call(this.repository, name),
+        };
         let kind = "line";
         if (type === "point") kind = "point";
         else if (type === "circle") kind = "circle";
@@ -1962,6 +2039,7 @@ class GeometryElementManager {
      * @param {Object} element 几何对象 - 可以是点、线、圆
      */
     #updateSuperstructureChain(element) {
+        this.invalidateNearCache();
         const queue = new Array();
         const visitedId = new Set(); // 添加对象时验证
         const rangeId = new Set();

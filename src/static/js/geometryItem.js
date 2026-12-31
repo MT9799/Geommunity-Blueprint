@@ -9,6 +9,9 @@ let overviewPanelSelect = 'all';
 let openedGeometryItemId = null;
 // 「一览」与「详情」共用的最小高度：两边撑到一样高，切来切去面板不会跳（见 primeOverviewListHeight）
 let overviewListMinHeight = 0;
+// primeOverviewListHeight 是否已跑过：面板隐藏时量不到高度（overviewListMinHeight 仍为 0），
+// 不能拿它当「量过」的判据，否则每次刷新都会重跑一遍 O(N) 的详情量测
+let overviewHeightPrimed = false;
 /**
  * 把量好的最小高度写到一览与详情两个容器上 过程函数
  * 贴的是**当前窗口高度折算过**的值：详情容器的上限是 40vh（见 index.css 的 .item-container），
@@ -82,21 +85,34 @@ function syncOverviewMinHeightFromList() {
  * 于是「刚点进一览」「点进最矮的详情」和「最高的详情」面板一样高，不会来回跳
  */
 function primeOverviewListHeight() {
-    if (overviewListMinHeight > 0) return;
+    if (overviewHeightPrimed || overviewListMinHeight > 0) return;
     const overview = document.getElementById("container_overview");
     const listMode = document.getElementById("geometry-item-list");
     const viewerMode = document.getElementById("geometry-item");
     if (!overview || !listMode || !viewerMode) return;
     const items = [...overview.querySelectorAll('[data-action]')];
     if (!items.length || typeof selectElementByOverview !== 'function') return;
+    overviewHeightPrimed = true;
     // 列表自己现在多高（那 15 格网格 + 下拉框）也要算进来：不然后来退回列表会被详情的高度压矮
     const listHeight = Math.round(listMode.getBoundingClientRect().height);
+    // 详情高度只由「类型 + 基底类型」决定（电脑端按 type 分，基底行按 base 分），
+    // 同组任意一个量一次就够；导入几万个对象时逐个量会重建几万次详情 DOM（好几秒）
+    const samples = [];
+    const seen = new Set();
+    for (const item of items) {
+        const element = geometryManager.get(item.dataset.action);
+        if (!element) continue;
+        const key = element.getType() + ':' + (element.getBase?.()?.type || 'none');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        samples.push(item);
+    }
     // 量的时候别让人看见闪一下（visibility 不影响布局，量到的还是真高度）
     viewerMode.style.visibility = "hidden";
     // 「全部」档点一下才是看详情，别的档点一下改的是标记 —— 这里借道走一次，借完就还
     const selectBefore = overviewPanelSelect;
     overviewPanelSelect = "all";
-    items.forEach(item => {
+    samples.forEach(item => {
         // 逐个按自己的内容量（上一条记下的最小高度先撤掉，不然量到的都是它）
         viewerMode.style.minHeight = "";
         selectElementByOverview({target: item});
@@ -189,14 +205,61 @@ function loadGeometryElements() {
     });
     // 画布上只剩网格、没有普通对象时也要把「格线」那行列出来
     if (gridRow && !gridRowPlaced) geometryElements.push(gridRow);
-    let count = 0;
-    overview.innerHTML = "";
+    // 增量更新：导入 / 载入几万对象后逐步撤回、重做时，前后两次的元素序列只差末尾的
+    // 追加或裁掉。此时复用已有 DOM 行、只增删变化的那几行，避免每次全量重建几万个
+    // div + SVG（大图一次撤回要 4~5s、几十 MB 分配）。
+    // 每行的「完整签名」= 显示字段（名称 / 颜色 / 显隐 / 标签 / 宽 / 虚线）+ 选中 class，
+    // 涵盖标记变化与样式变化；只有公共前缀整段签名一致、差异全在末尾时才增量，
+    // 否则退回全量重建，保证显示一致。
+    const resultSets = overviewPanelSelect === 'result' ? overviewResultJudgedSets() : null;
+    const rowSigOf = (element, id) => {
+        let cls = 'overview-item';
+        if (overviewPanelSelect === 'hidden') {
+            const canHide = typeof window.boardHideAllowed === 'function' ? window.boardHideAllowed(id) : true;
+            if (!canHide) cls += ' pre-hidden';
+            if (!element.getVisible()) { cls += ' select'; if (canHide) cls += ' player-hidden'; }
+        } else if (overviewPanelSelect === 'result') {
+            if (resultSets.some(set => set.has(id))) cls += ' select';
+        } else {
+            const set = geometryElementLists[overviewPanelSelect];
+            if (set?.has(id)) cls += ' select';
+        }
+        return element.getName() + '\x1f' + element.getColor() + '\x1f' + element.getVisible()
+            + '\x1f' + element.getShowName() + '\x1f' + element.getWidth?.()
+            + '\x1f' + element.getDashed?.() + '\x1f' + cls;
+    };
+    const newIds = geometryElements.map(element => element.getId());
+    const newSigs = geometryElements.map((element, i) => rowSigOf(element, newIds[i]));
+    const prevSigs = overview.__renderedRowSigs || null;
+    let startIndex = 0;
+    let keepPrefix = 0;
+    if (prevSigs) {
+        const n = Math.min(prevSigs.length, newSigs.length);
+        let prefix = 0;
+        while (prefix < n && prevSigs[prefix] === newSigs[prefix]) prefix++;
+        // 只有「前面整段（id + 外观 + 选中态）完全相同、差异全在末尾」才增量：
+        // 末尾追加（prefix = 旧长度）或末尾裁掉（prefix = 新长度）
+        if (prefix === prevSigs.length || prefix === newSigs.length) {
+            keepPrefix = prefix;
+            startIndex = prefix;
+        }
+    }
+    // 增量复用要求 DOM 行数确实覆盖公共前缀（万一 overview 被别处清空，签名缓存会过期）
+    if (startIndex > 0 && overview.children.length >= keepPrefix) {
+        // 已有行全部复用，只需裁掉尾部多出的行（末尾追加时没有多余行）
+        while (overview.children.length > keepPrefix) overview.removeChild(overview.lastElementChild);
+    } else {
+        startIndex = 0;
+        overview.innerHTML = "";
+    }
+    overview.__renderedRowSigs = newSigs;
     // 「隐藏」档以外（初始 / 可动点 / 所求 / 探索…）看的是标记：被标出的格子换成红框，
     // 而且点一下不再把标记点掉（见 select）；「全部」档没有标出，不算 mark-mode
     overview.classList.toggle('mark-mode',
         !!overviewPanelSelect && overviewPanelSelect !== 'all' && overviewPanelSelect !== 'hidden');
     
-    geometryElements.forEach((element) => {
+    for (let idx = startIndex; idx < geometryElements.length; idx++) {
+        const element = geometryElements[idx];
         // 生成
         const item = document.createElement("div");
         const itemText = document.createElement("div");
@@ -205,7 +268,7 @@ function loadGeometryElements() {
         
         const type = element.getType();
         const name = element.getName();
-        count += 1;
+        const count = idx + 1;
         
         // 创建SVG元素
         function createThumbnailSVG(element, type) {
@@ -477,7 +540,7 @@ function loadGeometryElements() {
             const set = geometryElementLists[overviewPanelSelect];
             if (set?.has(id)) item.classList.add('select');
         }
-    });
+    }
     // 保持 grid 并读一次布局；不再在每次刷新时 display:none → grid 往返（会闪）
     overview.style.display = 'grid';
     void overview.offsetWidth;

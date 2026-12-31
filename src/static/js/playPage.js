@@ -628,7 +628,10 @@ function mouseMoveEventFunction(e) {
     // 预览消失的那一帧也要重绘（needRedrawForPreview 里管这件事）；
     // 橡皮擦的方块光标、切换线类型 / 样式刷的圆环光标、隐藏刷的方块光标都跟着指针走
     if (tool === 'eraser' || tool === 'lineType' || tool === 'styleBrush' || needRedrawForPreview()
-        || (typeof window.playHideBrushMode === 'function' && window.playHideBrushMode())) drawContent();
+        || (typeof window.playHideBrushMode === 'function' && window.playHideBrushMode())) {
+        if (typeof window.drawPreviewFrame === 'function') window.drawPreviewFrame();
+        else drawContent();
+    }
 
     // 拖拽判定：没按着键时的移动只是悬停（startX / startY 还停在上一次按下的位置，
     // 不加这一层的话，点完一下再随手挪动就会被当成拖动）；按着左键还要移够距离才算
