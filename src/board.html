@@ -4,9 +4,11 @@
     <meta charset="utf-8" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>画板 | Geommunity Blueprint</title>
     <link rel="stylesheet" href="./static/css/index.css">
+    <link rel="stylesheet" href="./static/css/theme.css">
     <link rel="icon" href="./static/images/favicon.ico">
     <!-- 词典要在模式标题之前就位，否则标签页会先闪一下「画板」 -->
     <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
     <script src="./static/js/stats.js"></script>
     <script>
         (function () {
@@ -824,6 +826,17 @@ fill="transparent" stroke-width="10"  stroke-linejoin="round"/>
 <circle cx="155" cy="74" r="12" fill="transparent" stroke-width="10"/>
 </svg>
         </template>
+        <!-- 导出 ggb：五点圆锥曲线 + 导出箭头，与导入 ggb 图标成对 -->
+        <template id="svg-exportGgb">
+<svg class="svg-icon" viewBox="0 0 200 200">
+<ellipse cx="100" cy="118" rx="62" ry="38" fill="transparent" stroke-width="8"/>
+<circle cx="148" cy="140" r="10" fill="transparent" stroke-width="9"/>
+<circle cx="52" cy="118" r="10" fill="transparent" stroke-width="9"/>
+<circle cx="100" cy="80" r="10" fill="transparent" stroke-width="9"/>
+<line x1="100" y1="62" x2="100" y2="20" fill="transparent" stroke-width="10" stroke-linecap="round"/>
+<polyline points="74 46, 100 20, 126 46" fill="transparent" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+        </template>
         <template id="svg-gmtView">
 <svg class="svg-icon" viewBox="0 0 200 200">
 <path d="M 20 100 Q 100 30 180 100 Q 100 170 20 100 Z" fill="transparent" stroke-width="10" stroke-linejoin="round"/>
@@ -989,6 +1002,24 @@ fill="transparent" stroke-width="10"  stroke-linejoin="round"/>
 <line x1="150" y1="50" x2="50" y2="150" fill="transparent" stroke-width="10" stroke-linecap="round"/>
 </svg>
         </template>
+        <template id="svg-menuDarkMode">
+<svg class="svg-icon" viewBox="0 0 200 200">
+<path d="M 148 132 A 62 62 0 1 1 68 36 A 50 50 0 0 0 148 132 Z" fill="transparent" stroke-width="10" stroke-linejoin="round"/>
+</svg>
+        </template>
+        <template id="svg-menuLightMode">
+<svg class="svg-icon" viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="32" fill="transparent" stroke-width="10"/>
+<line x1="100" y1="18" x2="100" y2="38" stroke-width="10" stroke-linecap="round"/>
+<line x1="100" y1="162" x2="100" y2="182" stroke-width="10" stroke-linecap="round"/>
+<line x1="18" y1="100" x2="38" y2="100" stroke-width="10" stroke-linecap="round"/>
+<line x1="162" y1="100" x2="182" y2="100" stroke-width="10" stroke-linecap="round"/>
+<line x1="42" y1="42" x2="56" y2="56" stroke-width="10" stroke-linecap="round"/>
+<line x1="144" y1="144" x2="158" y2="158" stroke-width="10" stroke-linecap="round"/>
+<line x1="158" y1="42" x2="144" y2="56" stroke-width="10" stroke-linecap="round"/>
+<line x1="56" y1="144" x2="42" y2="158" stroke-width="10" stroke-linecap="round"/>
+</svg>
+        </template>
         <template id="svg-menuDesign">
 <svg class="svg-icon" viewBox="0 0 200 200">
 <polygon points="
@@ -1058,8 +1089,9 @@ fill="transparent" stroke-width="10" stroke-linejoin="round"/>
     <script defer src="./static/js/geometryItem.js"></script>
     <script defer src="./static/js/index.js"></script>
     <script defer src="./board-tools.js"></script>
-    <!-- ggb 导入：要在 board-tools.js 提供 parseGmt / boardGmt 之后 -->
+    <!-- ggb 导入 / 导出：要在 board-tools.js 提供 parseGmt / gmtText 之后 -->
     <script defer src="./static/js/ggbImport.js"></script>
+    <script defer src="./static/js/ggb-export.js"></script>
     <!-- 移动工具选中图形后的上下文菜单（桌面右键 / 手机点击） -->
     <script defer src="./static/js/selectionMenu.js"></script>
     <!-- 历史记录：数据层 + 面板（要排在 index.js / board-tools.js 之后） -->

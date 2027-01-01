@@ -2,6 +2,13 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)，条目按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 组织。
 
+## [1.2.25] - 2027-01-01
+
+### 新增
+
+- 新增深色模式及切换按钮。
+- 关卡制作器新增导出 ggb 文件（实验中）。
+
 ## [1.2.24] - 2026-12-31
 
 ### 变更

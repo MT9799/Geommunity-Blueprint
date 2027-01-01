@@ -31,6 +31,48 @@ const maxMoveX = 500, // max是负的
 const POINT_RADIUS_BASE = 6;
 const LINE_WIDTH_BASE = 3;
 
+/** 深色画布底色（深灰黑，非纯黑；与 #container_canvas 外壳一致） */
+const CANVAS_DARK_BG = '#101416';
+const CANVAS_DEFAULT_BLACK = '#191919';
+
+/** 当前画布是否处于深色模式 */
+function isCanvasDark() {
+    return window.Theme?.currentTheme() === 'dark';
+}
+
+/** 是否项目默认黑（几何元素默认色 #191919，含等价 rgb 写法） */
+function isDefaultCanvasBlack(color) {
+    if (typeof color !== 'string') return false;
+    const value = color.trim().toLowerCase();
+    return value === CANVAS_DEFAULT_BLACK
+        || value === 'rgb(25, 25, 25)' || value === 'rgb(25,25,25)';
+}
+
+/**
+ * 几何元素显示层颜色映射：深色模式下仅把默认黑 #191919 反转为 #ffffff。
+ * 只影响绘制，不改动 GeometryElement.color 模型数据，因此 .gmt / 样式记录 / 撤销重做均保持原色。
+ */
+function displayColor(color) {
+    return isCanvasDark() && isDefaultCanvasBlack(color) ? '#ffffff' : color;
+}
+
+/** 默认黑对应的对比色（点内芯 / 标签描边）：浅色 #ffffff，深色反转为 #000000 */
+function displayContrastColor(color) {
+    if (isCanvasDark() && isDefaultCanvasBlack(color)) return '#000000';
+    return autoBackgroundColor(color);
+}
+
+/** 画布内默认白色（预览点内芯 / 光标内部）：深色下反转为 #000000 */
+function displayWhite(color) {
+    if (!isCanvasDark() || typeof color !== 'string') return color;
+    const value = color.trim().toLowerCase();
+    if (value === '#ffffff' || value === '#fff'
+        || value === 'rgb(255, 255, 255)' || value === 'rgb(255,255,255)') {
+        return '#000000';
+    }
+    return color;
+}
+
 /** 当前模式默认的点 / 线 / 圆粗细 过程函数（拿不到就退回档位 2「较小」） */
 function previewWidthOf(type) {
     return typeof defaultElementWidth === 'function' ? defaultElementWidth(type) : 0.75;
@@ -671,7 +713,8 @@ const staticLayerSignature = () => {
             listsKey += key + ':' + (set ? [...set].join(',') : '') + ';';
         }
     }
-    return [canvas.width, canvas.height, canvasRatio,
+    return [isCanvasDark() ? 'dark' : 'light',
+        canvas.width, canvas.height, canvasRatio,
         transform.x, transform.y, transform.scale,
         typeof tool === 'string' ? tool : '',
         typeof subTool === 'string' ? subTool : '',
@@ -780,7 +823,7 @@ window.drawPreviewFrame = () => {
  * 绘制背景颜色 过程函数
  */
 function drawColor() {
-    ct.fillStyle = "rgb(255, 255, 255)";
+    ct.fillStyle = isCanvasDark() ? CANVAS_DARK_BG : 'rgb(255, 255, 255)';
     ct.fillRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -1303,11 +1346,11 @@ function drawPreviewPoint(coord) {
     ct.globalAlpha = 0.5;
     ct.beginPath();
     ct.arc(x, y, outRadius, 0, Math.PI * 2);
-    ct.fillStyle = 'rgb(25, 25, 25)';
+    ct.fillStyle = displayColor('rgb(25, 25, 25)');
     ct.fill();
     ct.beginPath();
     ct.arc(x, y, outRadius / 2, 0, Math.PI * 2);
-    ct.fillStyle = 'rgb(255, 255, 255)';
+    ct.fillStyle = displayWhite('rgb(255, 255, 255)');
     ct.fill();
 }
 
@@ -1325,8 +1368,8 @@ function drawToolPreview() {
     const [first, second, third] = state.coords;
     ct.save();
     ct.globalAlpha = 0.35;
-    ct.strokeStyle = 'rgb(25, 25, 25)';
-    ct.fillStyle = 'rgb(25, 25, 25)';
+    ct.strokeStyle = displayColor('rgb(25, 25, 25)');
+    ct.fillStyle = displayColor('rgb(25, 25, 25)');
     // 预览粗细同样乘当前档位（原来写死基准值 = 档位 3「中」，比新画的图形粗一档）
     ct.lineWidth = (LINE_WIDTH_BASE * previewWidthOf(state.shape === 'circle' ? 'circle' : 'line'))
         / transform.scale;
@@ -1561,10 +1604,10 @@ function drawPointer() {
         const x = (pointerPosition.x - transform.x) / transform.scale - width / 2;
         const y = (pointerPosition.y - transform.y) / transform.scale - width / 2;
 
-        ct.fillStyle = 'rgb(255, 255, 255)';
+        ct.fillStyle = displayWhite('rgb(255, 255, 255)');
         ct.fillRect(x, y, width, width);
 
-        ct.strokeStyle = 'rgb(25, 25, 25)';
+        ct.strokeStyle = displayColor('rgb(25, 25, 25)');
         ct.lineWidth = 3 / transform.scale;
         ct.strokeRect(x, y, width, width);
     }else if (tool === 'lineType' || (tool === 'styleBrush' && !eraseCursor)) {
@@ -1575,12 +1618,12 @@ function drawPointer() {
         const x = (pointerPosition.x - transform.x) / transform.scale;
         const y = (pointerPosition.y - transform.y) / transform.scale;
 
-        ct.fillStyle = 'rgb(25, 25, 25)';
+        ct.fillStyle = displayColor('rgb(25, 25, 25)');
         ct.beginPath();
         ct.arc(x, y, ringOuter / transform.scale, 0, Math.PI * 2);
         ct.fill();
 
-        ct.fillStyle = 'rgb(255, 255, 255)';
+        ct.fillStyle = displayWhite('rgb(255, 255, 255)');
         ct.beginPath();
         ct.arc(x, y, ringInner / transform.scale, 0, Math.PI * 2);
         ct.fill();
@@ -1855,7 +1898,7 @@ function strokeMetricDash(x1, y1, x2, y2, allowSkip = true) {
 function drawMeasurementShape(item, strokeAlpha, widthScale = 1, fillAlpha = null) {
     const shape = item.getMetricGeometry?.();
     if (!shape) return;
-    const color = item.getColor();
+    const color = displayColor(item.getColor());
     ct.strokeStyle = color;
     ct.fillStyle = color;
     ct.lineWidth = (LINE_WIDTH_BASE * (item.getWidth() || 1)) / transform.scale * widthScale;
@@ -1955,7 +1998,7 @@ function drawMetricPreview(state) {
     ct.font = layout.font;
     ct.textAlign = layout.align;
     ct.textBaseline = 'middle';
-    ct.fillStyle = metric.getColor();
+    ct.fillStyle = displayColor(metric.getColor());
     ct.fillText(layout.text, layout.px, layout.py);
     ct.restore();
 }
@@ -2013,7 +2056,7 @@ function drawMeasurementLabels() {
         const selected = isMeasurementSelected(item.getId());
         const layout = measurementLabelLayout(item, selected);
         if (!layout) return;
-        const color = item.getColor();
+        const color = displayColor(item.getColor());
         ct.font = layout.font;
         ct.textAlign = layout.align;
         if (selected) {
@@ -2640,8 +2683,8 @@ function drawLabel(element) {
     const offsetX = Math.cos(rad) * radius;
     const offsetY = Math.sin(rad) * radius;
     const centered = true;
-    const color = element.getColor();
-    const backgroundColor = autoBackgroundColor(color);
+    const color = displayColor(element.getColor());
+    const backgroundColor = displayContrastColor(element.getColor());
     // 标签按**屏幕坐标**画、字号固定 20px（先退回 CSS 像素坐标系）：
     // 浏览器画不出字形、只剩描边轮廓 —— 于是标签看着消失了、点的四周还留着一圈白边。
     // 比例与 drawContent 用同一份（canvasRatio），否则标签会与图形错位
@@ -2680,8 +2723,8 @@ function drawLabel(element) {
  */
 function drawPoint(element) {
     const [x, y] = element.getCoordinate();
-    const color = element.getColor();
-    const backgroundColor = autoBackgroundColor(color);
+    const color = displayColor(element.getColor());
+    const backgroundColor = displayContrastColor(element.getColor());
     // 点的大小：默认 1，可在样式面板中调整（外径基准见 POINT_RADIUS_BASE，白芯是它的一半）
     const width = displayWidthOf(element);
     const outRadius = POINT_RADIUS_BASE * width,
@@ -2710,7 +2753,7 @@ function drawChoicePoint(point) {
     const width = point.getWidth() || 1;
     const bigRadius = POINT_RADIUS_BASE * width + Math.max(2, 4 * width);
     const [x, y] = point.getCoordinate();
-    const color = point.getColor();
+    const color = displayColor(point.getColor());
 
     ct.strokeStyle = color;
     ct.beginPath();
@@ -2840,7 +2883,7 @@ function playGridLineClipRect(element) {
 function drawInfiniteLine(element) {
     const coordList = element.getCoordinate();
     if (!coordList) return;
-    const color = element.getColor();
+    const color = displayColor(element.getColor());
     const width = displayWidthOf(element);
 
     const [startX, startY] = coordList[0];
@@ -2928,7 +2971,7 @@ function drawInfiniteLine(element) {
 function drawChoiceInfiniteLine(element) {
     const coordList = element.getCoordinate();
     if (!coordList) return;
-    const color = element.getColor();
+    const color = displayColor(element.getColor());
     // 选中高亮也按同一块网格范围裁，否则线本体被裁掉、选中双线还伸到题面外
     const clipRect = playGridLineClipRect(element);
     if (clipRect) {
@@ -3025,7 +3068,7 @@ function drawChoiceInfiniteLine(element) {
 function drawCircle(element) {
     const coordList = element.getCoordinate();
     if (!coordList) return;
-    const color = element.getColor();
+    const color = displayColor(element.getColor());
     const width = displayWidthOf(element);
 
     const [x1, y1] = coordList[0];
@@ -3087,7 +3130,7 @@ function drawCircle(element) {
 function drawChoiceCircle(element) {
     const coordList = element.getCoordinate();
     if (!coordList) return;
-    const color = element.getColor();
+    const color = displayColor(element.getColor());
 
     const [x1, y1] = coordList[0];
     const [x2, y2] = coordList[1];
@@ -3174,3 +3217,9 @@ function autoBackgroundColor(color) {
         return '#ffffff';
     }
 }
+
+// 深浅模式切换时：背景与显示层映射都会变，作废静态底图缓存并整体重绘（含预览 / 光标 / 测量数字）
+window.addEventListener('themechange', () => {
+    staticLayerKey = '';
+    drawContent();
+});

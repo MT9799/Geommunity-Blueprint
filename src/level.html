@@ -4,6 +4,7 @@
     <meta charset="utf-8" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>关卡游玩 | Geommunity Blueprint</title>
     <link rel="stylesheet" href="./static/css/index.css">
+    <link rel="stylesheet" href="./static/css/theme.css">
     <link rel="icon" href="./static/images/favicon.ico">
     <!-- 词典先就位：兜底标题按语言定，关卡数据回来后 level-loader 再换成具体关卡 -->
     <script>
@@ -12,6 +13,7 @@
         window.__pageReady = new Promise(resolve => { window.__resolvePageReady = resolve; });
     </script>
     <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
     <script src="./static/js/stats.js"></script>
     <script>
         (function () {
@@ -581,6 +583,24 @@ fill="transparent" stroke-width="10"  stroke-linejoin="round"/>
 <svg class="svg-icon" viewBox="0 0 200 200">
 <line x1="50" y1="50" x2="150" y2="150" fill="transparent" stroke-width="10" stroke-linecap="round"/>
 <line x1="150" y1="50" x2="50" y2="150" fill="transparent" stroke-width="10" stroke-linecap="round"/>
+</svg>
+        </template>
+        <template id="svg-menuDarkMode">
+<svg class="svg-icon" viewBox="0 0 200 200">
+<path d="M 148 132 A 62 62 0 1 1 68 36 A 50 50 0 0 0 148 132 Z" fill="transparent" stroke-width="10" stroke-linejoin="round"/>
+</svg>
+        </template>
+        <template id="svg-menuLightMode">
+<svg class="svg-icon" viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="32" fill="transparent" stroke-width="10"/>
+<line x1="100" y1="18" x2="100" y2="38" stroke-width="10" stroke-linecap="round"/>
+<line x1="100" y1="162" x2="100" y2="182" stroke-width="10" stroke-linecap="round"/>
+<line x1="18" y1="100" x2="38" y2="100" stroke-width="10" stroke-linecap="round"/>
+<line x1="162" y1="100" x2="182" y2="100" stroke-width="10" stroke-linecap="round"/>
+<line x1="42" y1="42" x2="56" y2="56" stroke-width="10" stroke-linecap="round"/>
+<line x1="144" y1="144" x2="158" y2="158" stroke-width="10" stroke-linecap="round"/>
+<line x1="158" y1="42" x2="144" y2="56" stroke-width="10" stroke-linecap="round"/>
+<line x1="56" y1="144" x2="42" y2="158" stroke-width="10" stroke-linecap="round"/>
 </svg>
         </template>
         <template id="svg-menuDesign">

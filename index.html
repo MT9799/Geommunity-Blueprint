@@ -316,8 +316,10 @@
         }
 
     </style>
+    <link rel="stylesheet" href="./src/static/css/theme.css">
     <!-- 词典先就位：跨文档过渡的 pagereveal 要在页面首次渲染前挂上 vt-reveal -->
     <script src="./src/static/js/i18n.js"></script>
+    <script src="./src/static/js/theme.js"></script>
     <script src="./src/static/js/stats.js"></script>
 </head>
 <body>
@@ -325,12 +327,28 @@
         <header class="site-header">
             <a class="brand" href="./index.html"><img src="./src/static/images/logo.png" alt="Geommunity Blueprint"><span>Geommunity Blueprint</span></a>
             <div class="header-actions">
-                <div class="lang-switch" id="lang-switch">
-                    <span class="lang-thumb" aria-hidden="true"></span>
-                    <button type="button" data-lang="zh" data-i18n="index.langZh">中</button>
-                    <button type="button" data-lang="en" data-i18n="index.langEn">En</button>
+                <div class="header-controls" id="header-controls">
+                    <div class="header-controls-title" data-i18n="index.settings">设置</div>
+                    <div class="header-control-row">
+                        <span class="header-control-label" data-i18n="index.language">语言</span>
+                        <div class="lang-switch" id="lang-switch">
+                            <span class="lang-thumb" aria-hidden="true"></span>
+                            <button type="button" data-lang="zh" data-i18n="index.langZh">中</button>
+                            <button type="button" data-lang="en" data-i18n="index.langEn">En</button>
+                        </div>
+                    </div>
+                    <div class="header-control-row">
+                        <span class="header-control-label" data-i18n="index.darkMode">深色模式</span>
+                        <button type="button" class="theme-toggle" id="theme-toggle" data-theme-toggle aria-pressed="false">
+                            <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+                            <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <button type="button" class="source-link" id="readme-button" data-i18n="index.sourceLink">项目说明</button>
+                <button type="button" class="header-menu-button" id="header-menu-button" data-i18n-title="index.menu" aria-label="设置" aria-expanded="false" aria-controls="header-controls">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                </button>
             </div>
         </header>
         <main>
@@ -391,25 +409,9 @@
             window.scrollTo({top: 0, behavior: 'smooth'});
         });
 
-        const langSwitch = document.getElementById('lang-switch');
-        const langThumb = langSwitch?.querySelector('.lang-thumb');
-        /**
-         * 语言蓝色滑块跟随当前按钮 过程函数
-         * @param {boolean} animate false 时直接落位（首次加载 / 缩放）
-         */
+        /** 语言蓝色滑块跟随当前按钮（共用 theme.js 的实现） */
         function syncLangSwitch(animate = true) {
-            const active = langSwitch?.querySelector('button.active');
-            if (!langThumb || !active) return;
-            if (!animate) {
-                langThumb.style.transition = 'none';
-                langThumb.style.width = `${active.offsetWidth}px`;
-                langThumb.style.transform = `translateX(${active.offsetLeft}px)`;
-                void langThumb.offsetWidth;
-                langThumb.style.transition = '';
-                return;
-            }
-            langThumb.style.width = `${active.offsetWidth}px`;
-            langThumb.style.transform = `translateX(${active.offsetLeft}px)`;
+            Theme.syncLangSwitch(animate);
         }
 
         /**
@@ -428,12 +430,10 @@
             return true;
         };
 
-        document.querySelectorAll('#lang-switch button').forEach(button => {
-            button.classList.toggle('active', button.dataset.lang === currentLang());
-            button.addEventListener('click', () => setLang(button.dataset.lang));
+        // 语言按钮的选中态与点击由 theme.js 统一处理，这里只管菜单展开后滑块落位
+        window.addEventListener('header-menu-toggle', event => {
+            if (event.detail?.open) syncLangSwitch(false);
         });
-        syncLangSwitch(false);
-        window.addEventListener('resize', () => syncLangSwitch(false));
     </script>
     <!-- 入群题答题页 -->
     <script>

@@ -1630,17 +1630,30 @@
       }
     }, { templateId, actionKey });
     items.forEach(item => {
+      const labelOf = () => typeof item.label === 'function' ? item.label() : item.label;
+      const templateIdOf = () => typeof item.templateId === 'function' ? item.templateId() : item.templateId;
       const element = document.createElement('button');
       element.type = 'button';
       element.className = 'popup-item';
       element.dataset.action = item.actionKey;
-      element.setAttribute('aria-label', item.label);
-      const template = document.getElementById(`svg-${item.templateId}`);
+      const template = document.getElementById(`svg-${templateIdOf()}`);
       if (template) element.innerHTML = template.innerHTML;
       const text = document.createElement('span');
-      text.textContent = item.label;
       element.appendChild(text);
-      if (item.available) syncItems.push(() => element.classList.toggle('disable', !item.available()));
+      const sync = () => {
+        const label = labelOf();
+        element.setAttribute('aria-label', label);
+        text.textContent = label;
+        if (typeof item.templateId === 'function') {
+          const svg = element.querySelector('svg');
+          const next = document.getElementById(`svg-${templateIdOf()}`);
+          if (svg && next) svg.replaceWith(next.content.cloneNode(true));
+        }
+        if (item.pressed) element.setAttribute('aria-pressed', String(Boolean(item.pressed())));
+        if (item.available) element.classList.toggle('disable', !item.available());
+      };
+      sync();
+      if (item.available || typeof item.label === 'function' || typeof item.templateId === 'function' || item.pressed) syncItems.push(sync);
       element.addEventListener('click', () => {
         if (element.classList.contains('disable')) {
           // 不可用时从顶部提示一下原因，不用点确认
@@ -7762,9 +7775,10 @@
         ctx.font = `${fontSize}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+        const darkCanvas = window.Theme?.currentTheme() === 'dark';
+        ctx.shadowColor = darkCanvas ? 'rgba(0, 0, 0, 0.9)' : 'rgba(255, 255, 255, 0.9)';
         ctx.shadowBlur = Math.round(fontSize * 0.5);
-        ctx.fillStyle = '#191919';
+        ctx.fillStyle = darkCanvas ? '#ffffff' : '#191919';
         ctx.fillText(movesText, composed.width / 2, composed.height - fontSize);
       }
       imageCanvas = composed;
@@ -7829,6 +7843,8 @@
         action: () => optionDialog(t('board.exportGmt'), [
           { label: t('board.menuViewGmt'), templateId: 'gmtView', actionKey: 'gmt-view', action: () => codeDialog(t('board.gmtCodeTitle'), gmtText()) },
           { label: t('board.menuSaveGmt'), templateId: 'gmtSave', actionKey: 'gmt-save', action: saveGmtFile },
+          { label: t('board.menuSaveGgb'), templateId: 'exportGgb', actionKey: 'ggb-save',
+            action: () => window.ggbExport?.download(gmtText(), 'custom-level.ggb') },
           { label: t('board.menuIssueGmt'), templateId: 'gmtIssue', actionKey: 'gmt-issue', action: submitGmtIssue },
         ]),
       });
@@ -7872,6 +7888,14 @@
       action: () => window.recordPanelExportCurrent?.(),
     });
   }
+  // 深色模式切换：文案与图标随当前主题变化，展开菜单时由 popupButton 的 syncItems 刷新
+  menuItems.push({
+    label: () => (window.Theme?.currentTheme() === 'dark' ? t('board.lightMode') : t('board.darkMode')),
+    templateId: () => (window.Theme?.currentTheme() === 'dark' ? 'menuLightMode' : 'menuDarkMode'),
+    actionKey: 'toggle-theme',
+    pressed: () => window.Theme?.currentTheme() === 'dark',
+    action: () => window.Theme?.toggleTheme(),
+  });
   menuItems.push({ label: t('board.closeMenu'), templateId: 'menuClose', actionKey: 'close-menu', action: closePopups });
   /**
    * 生成网格弹层 过程函数
@@ -8681,11 +8705,11 @@
       context.globalAlpha = 0.5;
       context.beginPath();
       context.arc(previewPoint.x, previewPoint.y, previewRadius, 0, Math.PI * 2);
-      context.fillStyle = 'rgb(25, 25, 25)';
+      context.fillStyle = displayColor('rgb(25, 25, 25)');
       context.fill();
       context.beginPath();
       context.arc(previewPoint.x, previewPoint.y, previewRadius / 2, 0, Math.PI * 2);
-      context.fillStyle = 'rgb(255, 255, 255)';
+      context.fillStyle = displayWhite('rgb(255, 255, 255)');
       context.fill();
       // 交点工具：这一对图形的其他候选交点也画出来（点一下会全部标出，预览只画一个会让人以为只标一个）
       if (tool === 'intersection' && typeof intersectionPreviewList === 'function') {
@@ -8696,11 +8720,11 @@
           if (Math.hypot(px - previewPoint.x, py - previewPoint.y) < 1) return;
           context.beginPath();
           context.arc(px, py, previewRadius, 0, Math.PI * 2);
-          context.fillStyle = 'rgb(25, 25, 25)';
+          context.fillStyle = displayColor('rgb(25, 25, 25)');
           context.fill();
           context.beginPath();
           context.arc(px, py, previewRadius / 2, 0, Math.PI * 2);
-          context.fillStyle = 'rgb(255, 255, 255)';
+          context.fillStyle = displayWhite('rgb(255, 255, 255)');
           context.fill();
         });
       }

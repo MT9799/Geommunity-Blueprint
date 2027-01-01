@@ -227,6 +227,8 @@
             if (!label || map.has(label)) return;
             let id = label.replace(/[^A-Za-z0-9_]/g, '_');
             if (!/^[A-Za-z_]/.test(id)) id = 'g' + id;
+            // 与 ggb-export.js 对称：导出时为避开 GeoGebra 内置常量 e/i/x/y 加的 g_ 前缀
+            if (/^g_[eixy]$/.test(id)) id = id.slice(2);
             if (!id) id = 'g';
             let unique = id;
             let suffix = 2;
@@ -251,11 +253,20 @@
         const typeOf = new Map();
         // 齐次坐标 x/z、y/z；ggb 的 y 轴朝上，gmt 画布朝下，故 y 取负
         const targetOf = new Map();
+        const auxiliaryOf = new Set();
+        const showOf = new Map();
         elements.forEach(node => {
             const label = attrOf(node, 'label');
             const type = attrOf(node, 'type');
             if (!label || !type) return;
             typeOf.set(label, type);
+            const auxNode = node.getElementsByTagName('auxiliary')[0];
+            if (auxNode && attrOf(auxNode, 'val') === 'true') auxiliaryOf.add(label);
+            const show = node.getElementsByTagName('show')[0];
+            if (show) showOf.set(label, {
+                object: show.getAttribute('object'),
+                label: show.getAttribute('label'),
+            });
             // line 的 <coords> 是 ax+by+c=0 的系数、conic 用 <matrix>，只有 point 的才是位置
             if (type !== 'point') return;
             const coords = node.getElementsByTagName('coords')[0];
@@ -293,7 +304,7 @@
             const members = match[1].split(',').map(item => item.trim()).filter(Boolean);
             lists.set(label, members);
         });
-        return {idOf, typeOf, targetOf, commandOf, inputsOf, lists, commands};
+        return {idOf, typeOf, targetOf, auxiliaryOf, showOf, commandOf, inputsOf, lists, commands};
     };
 
     /* ===================== 结构 → 草图 gmt ===================== */
@@ -308,18 +319,33 @@
 
     const convertXml = xmlText => {
         const model = readModel(xmlText);
-        const {idOf, typeOf, targetOf, commandOf, inputsOf, lists, commands} = model;
+        const {idOf, typeOf, targetOf, auxiliaryOf, showOf, commandOf, inputsOf, lists, commands} = model;
         const id = label => idOf.get(label) || label;
         const resolve = label => id(label);
+        // named=A.M.90 这种带标签名/角度的成员只替换首段 id，后两段原样保留
+        const rawMember = item => {
+            const parts = String(item || '').split('.');
+            const head = resolve(parts[0].trim());
+            return head ? [head, ...parts.slice(1)].join('.') : '';
+        };
         const inputs = label => inputsOf.get(label) || [];
         const lines = [];
+        const geomLines = [];
         const internal = [];
         const warnings = [];
         const dropped = new Set();
+        // 组合命令（定角 / 复制角 / 平移线段）的中间辅助对象，合成后只进 #internal
+        const composedAux = new Set();
+        const angleWithSize = new Map();
+        const angleABC = new Map();
+        const rotateSpec = new Map();
+        const vectorSpec = new Map();
+        const translateSpec = new Map();
         // 输入不可用、但自身有坐标而“拍平”成自由点的对象（如建在内置坐标轴上的点）
         const flattened = [];
         const linepoints = [];
         const intersections = [];
+        auxiliaryOf.forEach(label => internal.push(id(label)));
         let auxCount = 0;
         const aux = prefix => {
             let name;
@@ -415,8 +441,38 @@
                 case 'Line':
                     expression = type1 === 'point' ? `Line[${a[0]},${a[1]}]` : `Parallel[${a[0]},${a[1]}]`;
                     break;
-                case 'Ray': expression = `Ray[${a[0]},${a[1]}]`; break;
-                case 'Segment': expression = `Segment[${a[0]},${a[1]}]`; break;
+                case 'Ray': {
+                    const rot = rotateSpec.get(a[1]);
+                    if (rot && rot.apex === a[0]) {
+                        const size = angleWithSize.get(rot.angle);
+                        const abc = angleABC.get(rot.angle);
+                        if (size && size.a1 === a[0] && size.a0 === rot.p) {
+                            expression = `FixAngle[${a[0]},${rot.p},${fmt(size.degrees)}]`;
+                            composedAux.add(a[1]);
+                            composedAux.add(rot.angle);
+                            handled = true;
+                        } else if (abc) {
+                            expression = `CopyAngle[${abc.a0},${abc.a1},${abc.a2},${rot.p},${a[0]}]`;
+                            composedAux.add(a[1]);
+                            composedAux.add(rot.angle);
+                            handled = true;
+                        }
+                    }
+                    if (!expression) expression = `Ray[${a[0]},${a[1]}]`;
+                    break;
+                }
+                case 'Segment': {
+                    const tr = translateSpec.get(a[1]);
+                    const vec = tr && vectorSpec.get(tr.v);
+                    // ggb Vector[B, A] 的位移是 A-B，对应 gmt ShiftSeg[A, B, C]
+                    if (tr && vec && tr.p === a[0]) {
+                        expression = `ShiftSeg[${vec.a1},${vec.a0},${tr.p}]`;
+                        composedAux.add(a[1]);
+                        composedAux.add(tr.v);
+                        handled = true;
+                    } else expression = `Segment[${a[0]},${a[1]}]`;
+                    break;
+                }
                 case 'Circle': {
                     if (rawInputs.length >= 3) expression = `Circle3[${a[0]},${a[1]},${a[2]}]`;
                     else if (type1 === 'point') expression = `Circle[${a[0]},${a[1]}]`;
@@ -426,6 +482,9 @@
                         if (ref.inline === 'Radius' && ref.args.length) {
                             const circle = resolve(ref.args[0]);
                             ends = [addAux(`CenterPoint[${circle}]`, 'med'), addAux(`Linepoint[${circle},0]`, 'med')];
+                        }
+                        if (ref.inline === 'Distance' && ref.args.length === 2) {
+                            ends = ref.args.map(resolve);
                         }
                         if (ends && ends.length === 2) expression = `Compass[${ends[0]},${ends[1]},${a[0]}]`;
                     }
@@ -462,15 +521,73 @@
                     break;
                 case 'Center': expression = `CenterPoint[${a[0]}]`; break;
                 case 'Tangent':
-                    if (type0 === 'point' && type1 === 'conic') {
+                    if ((type0 === 'point' || type0 === 'line') && (type1 === 'conic' || type1 === 'conicpart')) {
                         outputs.forEach((label, index) => setLine(resolve(label),
                             `Tangent[${a[0]},${a[1]},${index}]`));
                         expression = null;
                         handled = true;
                     }
                     break;
-                case 'Polar': expression = `PolarLine[${a[0]},${a[1]}]`; break;
+                // GeoGebra Polar(线, 圆锥曲线) 返回极点，对应 gmt 的 PolarPoint
+                case 'Polar':
+                    expression = type0 === 'line' ? `PolarPoint[${a[0]},${a[1]}]` : `PolarLine[${a[0]},${a[1]}]`;
+                    break;
                 case 'PolarPoint': expression = `PolarPoint[${a[0]},${a[1]}]`; break;
+                case 'Semicircle': {
+                    const existing = lines.find(line => {
+                        const m = String(line.expression || '').match(/^Midpoint\[([^,]+),([^,]+)\]$/);
+                        return m && ((m[1] === a[0] && m[2] === a[1]) || (m[1] === a[1] && m[2] === a[0]));
+                    });
+                    let med = existing ? existing.id : null;
+                    if (!med) {
+                        med = aux('med');
+                        setLine(med, `Midpoint[${a[0]},${a[1]}]`);
+                    }
+                    setLine(outId, `Circle[${med},${a[0]}]`);
+                    geomLines.push(`#geom=${outId}:SemiCircle[${a[0]},${a[1]}]`);
+                    expression = null;
+                    handled = true;
+                    break;
+                }
+                case 'CircularArc':
+                    setLine(outId, `Circle[${a[0]},${a[1]}]`);
+                    geomLines.push(`#geom=${outId}:Arc[${a[0]},${a[1]},${a[2]}]`);
+                    expression = null;
+                    handled = true;
+                    break;
+                case 'CircumcircularArc':
+                    setLine(outId, `Circle3[${a[0]},${a[1]},${a[2]}]`);
+                    geomLines.push(`#geom=${outId}:Arc3[${a[0]},${a[1]},${a[2]}]`);
+                    expression = null;
+                    handled = true;
+                    break;
+                // 组合指令的中间量：记录规格，由 Ray / Segment 合成 gmt 行
+                case 'Angle': {
+                    const third = String(rawInputs[2] || '').trim();
+                    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(third)) angleABC.set(first, {a0: a[0], a1: a[1], a2: a[2]});
+                    else angleWithSize.set(first, {
+                        a0: a[0], a1: a[1],
+                        degrees: Number(third.replace(/[^\d.\-+eE]/g, '')) || 0,
+                    });
+                    expression = null;
+                    handled = true;
+                    break;
+                }
+                case 'Rotate':
+                    rotateSpec.set(first, {p: a[0], angle: String(rawInputs[1] || '').trim(), apex: a[2]});
+                    expression = null;
+                    handled = true;
+                    break;
+                case 'Vector':
+                    vectorSpec.set(first, {a0: a[0], a1: a[1]});
+                    expression = null;
+                    handled = true;
+                    break;
+                case 'Translate':
+                    translateSpec.set(first, {p: a[0], v: a[1]});
+                    expression = null;
+                    handled = true;
+                    break;
                 case 'CopyAngle':
                     if (a.length >= 5) expression = `CopyAngle[${a.slice(0, 5).join(',')}]`;
                     break;
@@ -498,10 +615,23 @@
             }
         }
 
+        // 未被组合指令消费的中间量（独立的 Angle / Rotate / Vector / Translate）无法转成 gmt 行
+        const COMPOSED = new Set(['Angle', 'Rotate', 'Vector', 'Translate']);
+        commands.forEach(node => {
+            const name = attrOf(node, 'name');
+            if (!COMPOSED.has(name)) return;
+            const output = node.getElementsByTagName('output')[0];
+            if (!output) return;
+            const first = outputArgsOf(output)[0];
+            if (!first || composedAux.has(resolve(first))) return;
+            warnings.push(name);
+            outputArgsOf(output).forEach(label => dropped.add(label));
+        });
+
         const settingLines = [];
         const membersOf = key => (lists.get(key) || []).map(resolve).filter(Boolean);
         settingLines.push('initial=' + membersOf('initial').join(','));
-        settingLines.push('named=' + membersOf('named').join(','));
+        settingLines.push('named=' + (lists.get('named') || []).map(rawMember).filter(Boolean).join(','));
         settingLines.push('movepoints=' + membersOf('movepoints').join(','));
         settingLines.push('hidden=');
         const resultKeys = [...lists.keys()].filter(key => /^result\d*$/.test(key))
@@ -534,10 +664,12 @@
                 head.push('# ggb: flattened to free points (input not convertible): '
                     + [...new Set(flattened)].join(', '));
             }
-            const internalIds = internal.filter(name => !alias.has(name));
+            const emittedIds = new Set(lines.filter(line => line.expression).map(line => line.id));
+            const internalIds = internal.filter(name => !alias.has(name) && emittedIds.has(name));
             if (internalIds.length) head.push('#internal=' + internalIds.map(applyAliases).join(','));
+            const geom = geomLines.map(applyAliases);
             const settings = settingLines.map(applyAliases);
-            return [...head, ...objectLines, '', ...settings, ''].join('\n');
+            return [...head, ...objectLines, ...geom, '', ...settings, ''].join('\n');
         };
 
         /* ---------- 参数反解：在独立几何引擎上按目标坐标求 gmt 参数 ---------- */
@@ -652,6 +784,9 @@
                 [...manager.getAllByOrder()].forEach(other => {
                     if (other.getType?.() !== 'point' || other.getId() === item.id) return;
                     const coord = coordOf(manager, other.getId());
+                    // 第四参数只能引用**更早声明**的点：否则 G、H 这对互为另一个交点的
+                    // 对象会互相写成 Intersect[a,b,-,对方]，parseGmt 载入时循环依赖直接失效
+                    if ((orderOf.get(other.getId()) ?? Infinity) >= (orderOf.get(item.id) ?? Infinity)) return;
                     if (otherCandidates.some(candidate => distance([candidate.x, candidate.y], coord) < 1e-6)) {
                         knownIds.push(other.getId());
                     }

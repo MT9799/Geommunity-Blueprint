@@ -120,6 +120,11 @@ const I18N_DICT = {
         'index.language': '语言',
         'index.langZh': '中',
         'index.langEn': 'En',
+        'index.settings': '设置',
+        'index.menu': '设置菜单',
+        'index.darkMode': '深色模式',
+        'index.switchToDark': '切换到深色模式',
+        'index.switchToLight': '切换到浅色模式',
         'index.repo': 'GitHub 仓库',
         'index.qq': '开发交流 QQ 群',
         'index.euclidea': 'Euclidea 官网',
@@ -207,6 +212,8 @@ const I18N_DICT = {
         'board.viewAnswer': '查看答案',
         'board.openSolver': '打开求解器',
         'board.closeMenu': '关闭菜单',
+        'board.darkMode': '深色模式',
+        'board.lightMode': '浅色模式',
         'board.exportGmt': '导出 gmt',
         'board.importGmt': '导入 gmt',
         // 制题器菜单上的两项：菜单里省掉「gmt」，弹层标题仍写全
@@ -611,8 +618,11 @@ const I18N_DICT = {
         'board.menuImportGgbFile': '导入 ggb 文件（实验性）',
         'board.ggbImportFailed': 'ggb 导入失败',
         'board.ggbImportSkipped': '已导入，但 {n} 个对象未能转换：{list}',
+        'board.ggbExportSkipped': '已导出，但 {n} 个对象未能转换：{list}',
+        'board.ggbExportFailed': 'ggb 导出失败',
         'board.menuViewGmt': '查看 gmt 代码',
         'board.menuSaveGmt': '导出为 gmt 文件',
+        'board.menuSaveGgb': '导出为 ggb 文件（实验性）',
         'board.menuIssueGmt': '导出至 Issue',
         'board.gmtCodeTitle': 'gmt 代码',
         'board.zoomImageAlt': '示意图',
@@ -716,6 +726,11 @@ const I18N_DICT = {
         'index.language': 'Language',
         'index.langZh': '中',
         'index.langEn': 'En',
+        'index.settings': 'Settings',
+        'index.menu': 'Settings menu',
+        'index.darkMode': 'Dark mode',
+        'index.switchToDark': 'Switch to dark mode',
+        'index.switchToLight': 'Switch to light mode',
         'index.repo': 'GitHub repository',
         'index.qq': 'QQ group',
         'index.euclidea': 'Euclidea official site',
@@ -801,6 +816,8 @@ const I18N_DICT = {
         'board.viewAnswer': 'View answer',
         'board.openSolver': 'Open solver',
         'board.closeMenu': 'Close menu',
+        'board.darkMode': 'Dark mode',
+        'board.lightMode': 'Light mode',
         'board.exportGmt': 'Export gmt',
         'board.importGmt': 'Import gmt',
         'board.menuExport': 'Export',
@@ -1205,8 +1222,11 @@ const I18N_DICT = {
         'board.menuImportGgbFile': 'Import ggb file',
         'board.ggbImportFailed': 'ggb import failed',
         'board.ggbImportSkipped': 'Imported, but {n} object(s) could not be converted: {list}',
+        'board.ggbExportSkipped': 'Exported, but {n} object(s) could not be converted: {list}',
+        'board.ggbExportFailed': 'ggb export failed',
         'board.menuViewGmt': 'View gmt code',
         'board.menuSaveGmt': 'Export as gmt file',
+        'board.menuSaveGgb': 'Export as ggb file',
         'board.menuIssueGmt': 'Export to issue',
         'board.gmtCodeTitle': 'gmt code',
         'board.zoomImageAlt': 'Diagram',
@@ -1283,6 +1303,7 @@ const TIP_EN = {
     'help': ['Help', 'How to use this workspace'],
     'view-answer': ['View answer', 'Show the archived solutions of this level'],
     'close-menu': ['Close menu', 'Collapse this menu'],
+    'toggle-theme': ['Dark mode', 'Switch between dark and light mode'],
     'explore-mode': ['Explore mode', 'Show the goal objects for study'],
     'design-mode': ['Design mode', 'Switch to level design mode'],
     'explore': ['Explore', 'Toggle the explore view of the goal objects'],
@@ -1440,6 +1461,7 @@ function applyI18n(root) {
     scope.querySelectorAll('[data-i18n-title]').forEach(element => { element.title = t(element.dataset.i18nTitle); });
     document.documentElement.lang = currentLang() === 'zh' ? 'zh-CN' : 'en';
     document.documentElement.classList.remove(I18N_PENDING_CLASS);
+    window.dispatchEvent(new CustomEvent('i18nchange'));
 }
 
 /**

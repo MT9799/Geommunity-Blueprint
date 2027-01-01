@@ -303,6 +303,17 @@ function refreshMovesCounterByRestore(moves) {
     if (typeof refreshLevelStatus === 'function') refreshLevelStatus();
 }
 
+/** 步数计数器文字颜色：深色模式下用浅色（达成时仍用金色） */
+function movesCounterTextColor(reached) {
+    if (reached) return '#ffd700';
+    return window.Theme?.currentTheme() === 'dark' ? '#e8e6e0' : '#000000';
+}
+
+window.addEventListener('themechange', () => {
+    const moves = document.getElementById('moves');
+    if (moves) moves.style.color = movesCounterTextColor(moves.style.color === '#ffd700');
+});
+
 /* 刷新步数 */
 function refreshMovesCounter() {
     // 切换普通 / 探索模式后，当前管理器指针上的步数才是真实步数，直接同步过来
@@ -1346,7 +1357,7 @@ function exploreMode() {
         // 探索模式只看题面，不沿用「作出所求」时给计数器上的金色；退出探索时
         // resultVerify() 会按真实判定重新着色
         const moves = document.getElementById('moves');
-        if (moves) moves.style.color = '#000000';
+        if (moves) moves.style.color = movesCounterTextColor(false);
     }
 }
 
@@ -2902,7 +2913,7 @@ window.addEventListener("success", success);
 function success() {
     // 步数字体变化
     const moves = document.getElementById('moves');
-    moves.style.color = '#ffd700';
+    moves.style.color = movesCounterTextColor(true);
     moves.style.setProperty('font-weight', 'bold');
 
     // 显示已作出的 result 对应的图形（result 冒号后的内容），并标成金色；
@@ -2926,7 +2937,7 @@ window.addEventListener("unsuccess", unsuccess);
 function unsuccess() {
     // 步数字体变化
     const moves = document.getElementById('moves');
-    moves.style.color = '#000000';
+    moves.style.color = movesCounterTextColor(false);
     moves.style.setProperty('font-weight', 'bold');
 
     // 未完成时 L / E 的达成记录也清零：通关界面的勾要跟着「所求还在不在画布上」走，

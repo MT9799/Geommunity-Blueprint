@@ -1,0 +1,924 @@
+/* theme.css */
+/**
+ * 深色模式 + 右上角「语言 / 深色模式」公共控件样式。
+ * 本文件在所有页面主样式之后加载；浅色模式下只新增控件样式，不改各页原有配色。
+ */
+
+:root {
+    --surface: #ffffff;
+    --surface-2: #f4f0e8;
+    --surface-muted: #fafafa;
+    --control-bg: #ffffff;
+    --control-hover: #eef4f5;
+    --control-active-ink: #ffffff;
+    --shadow-card: 0 8px 20px #26323818;
+    --shadow-dialog: 0 24px 60px #26323833;
+    --shadow-menu: 0 12px 32px rgba(38, 50, 56, .18);
+    --grid-line: #d8d0c4;
+    --code-bg: #263238;
+    --code-ink: #e8f0f2;
+    --scrollbar-thumb: rgb(165, 165, 175);
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #15191b;
+    --ink: #e8e6e0;
+    --muted: #9aa7ab;
+    --line: #343d41;
+    --accent: #f0c04a;
+    --blue: #3ba8bf;
+    --surface: #1e2427;
+    --surface-2: #262e31;
+    --surface-muted: #232a2d;
+    --control-bg: #1e2427;
+    --control-hover: #2d383c;
+    --control-active-ink: #0e1a1e;
+    --shadow-card: 0 8px 20px rgba(0, 0, 0, .45);
+    --shadow-dialog: 0 24px 60px rgba(0, 0, 0, .6);
+    --shadow-menu: 0 14px 36px rgba(0, 0, 0, .55);
+    --grid-line: #2b3337;
+    --code-bg: #101416;
+    --code-ink: #e8f0f2;
+    --scrollbar-thumb: rgb(90, 100, 105);
+    /* 画布界面外壳（工具栏 / 弹层 / 面板）：画布本身仍是白纸 */
+    --canvas-btn: #2b3337;
+    --canvas-btn-hover: #3a464b;
+    --canvas-active: #204450;
+    --canvas-active-border: #3ba8bf;
+    --canvas-icon: #a9b4ff;
+    --canvas-danger: #f0715e;
+    --canvas-success: #0fd869;
+}
+
+html[data-theme="dark"] {
+    background-color: var(--paper);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+}
+
+/* ===== 右上角公共控件：桌面端语言在左、深色模式在右 ===== */
+.header-actions {
+    position: relative;
+}
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header-control-row {
+    display: flex;
+    align-items: center;
+}
+
+.header-controls-title,
+.header-control-label {
+    display: none;
+}
+
+.lang-switch {
+    position: relative;
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--control-bg);
+}
+
+.lang-switch button {
+    position: relative;
+    z-index: 1;
+    padding: 6px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: color .18s ease;
+}
+
+.lang-switch button.active {
+    background: transparent;
+    color: var(--control-active-ink);
+}
+
+.lang-thumb {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    border-radius: 999px;
+    background: var(--blue);
+    pointer-events: none;
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), width .22s cubic-bezier(.2, .8, .2, 1);
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--control-bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .18s ease, color .18s ease, background-color .18s ease;
+}
+
+.theme-toggle:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.theme-toggle:focus-visible,
+.header-menu-button:focus-visible,
+.lang-switch button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.theme-toggle svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.theme-icon-sun {
+    display: none;
+}
+
+html[data-theme="dark"] .theme-icon-sun {
+    display: block;
+}
+
+html[data-theme="dark"] .theme-icon-moon {
+    display: none;
+}
+
+.theme-toggle[aria-pressed="true"] {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--control-hover);
+}
+
+.header-menu-button {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--control-bg);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.header-menu-button:hover,
+.header-actions.menu-open .header-menu-button {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--control-hover);
+}
+
+.header-menu-button svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+/* 手机端：语言与深色模式一起收进菜单 */
+@media (max-width: 760px) {
+    .header-menu-button {
+        display: inline-flex;
+    }
+
+    .header-controls {
+        display: none;
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        z-index: 60;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        min-width: 208px;
+        padding: 10px 14px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-menu);
+    }
+
+    .header-actions.menu-open .header-controls {
+        display: flex;
+    }
+
+    .header-controls-title {
+        display: block;
+        padding-bottom: 7px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+    }
+
+    .header-control-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 6px;
+    }
+
+    .header-control-label {
+        display: inline;
+        color: var(--ink);
+        font-size: 13px;
+    }
+}
+
+/* ===== 首页深色模式 ===== */
+html[data-theme="dark"] body::before {
+    background-image: linear-gradient(90deg, transparent 95%, var(--grid-line) 95%), linear-gradient(0deg, transparent 95%, var(--grid-line) 95%);
+}
+
+html[data-theme="dark"] .brand img,
+html[data-theme="dark"] .hero img,
+html[data-theme="dark"] .subpage-brand img {
+    /* 站徽与头图都是透明底黑色线稿，深色底上反色才看得见 */
+    filter: invert(1);
+}
+
+html[data-theme="dark"] a:hover,
+html[data-theme="dark"] .source-link:hover,
+html[data-theme="dark"] .footer-links a:hover,
+html[data-theme="dark"] .footer-readme:hover,
+html[data-theme="dark"] .readme-tab:hover,
+html[data-theme="dark"] .readme-close:hover,
+html[data-theme="dark"] .rec-dialog-actions button:hover,
+html[data-theme="dark"] .rec-icon-button:hover:enabled,
+html[data-theme="dark"] .rec-preset-entry:hover {
+    color: var(--blue);
+}
+
+html[data-theme="dark"] .entry,
+html[data-theme="dark"] .entry:hover,
+html[data-theme="dark"] .readme-dialog,
+html[data-theme="dark"] .rec-dialog-main,
+html[data-theme="dark"] .rec-dialog,
+html[data-theme="dark"] .preset-dialog-main,
+html[data-theme="dark"] .readme-tab,
+html[data-theme="dark"] .readme-close,
+html[data-theme="dark"] .rec-icon-button,
+html[data-theme="dark"] .rec-row,
+html[data-theme="dark"] .rec-dialog-actions button,
+html[data-theme="dark"] .preset-field input[type="color"],
+html[data-theme="dark"] .preset-field input[type="number"],
+html[data-theme="dark"] .preset-field select,
+html[data-theme="dark"] .rec-dialog-input,
+html[data-theme="dark"] .preset-preview-canvas {
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+}
+
+html[data-theme="dark"] .readme-dialog,
+html[data-theme="dark"] .rec-dialog-main,
+html[data-theme="dark"] .rec-dialog,
+html[data-theme="dark"] .preset-dialog-main {
+    box-shadow: var(--shadow-dialog);
+}
+
+html[data-theme="dark"] .readme-dialog::before {
+    opacity: .12;
+}
+
+html[data-theme="dark"] .readme-dialog header,
+html[data-theme="dark"] .rec-dialog-main header,
+html[data-theme="dark"] .preset-dialog-main header,
+html[data-theme="dark"] .readme-body th,
+html[data-theme="dark"] .preset-types,
+html[data-theme="dark"] .preset-preview,
+html[data-theme="dark"] .rec-stat,
+html[data-theme="dark"] .rec-row-index,
+html[data-theme="dark"] .readme-body blockquote,
+html[data-theme="dark"] .readme-body code {
+    background: var(--surface-2);
+}
+
+html[data-theme="dark"] .preset-type-button:hover,
+html[data-theme="dark"] .rec-preset-entry:hover {
+    background: var(--control-hover);
+}
+
+html[data-theme="dark"] .preset-type-button.active {
+    border-color: var(--blue);
+    background: #204450;
+    color: #c2eef5;
+}
+
+html[data-theme="dark"] .preset-switch {
+    background: #4a5459;
+}
+
+html[data-theme="dark"] .preset-switch::after {
+    background: #fff;
+}
+
+html[data-theme="dark"] .readme-body pre,
+html[data-theme="dark"] .rec-dialog-code {
+    background: var(--code-bg);
+    color: var(--code-ink);
+}
+
+html[data-theme="dark"] .readme-body pre code {
+    background: transparent;
+    color: inherit;
+}
+
+html[data-theme="dark"] .rec-row-steps .gold {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .readme-mask,
+html[data-theme="dark"] .rec-mask,
+html[data-theme="dark"] .rec-dialog-mask {
+    background: rgba(0, 0, 0, .68);
+}
+
+html[data-theme="dark"] summary {
+    border-bottom-color: var(--line);
+}
+
+html[data-theme="dark"] summary::after {
+    color: var(--muted);
+}
+
+/* ===== app.css 子页（关卡包总览 / 关卡列表 / 搜索 / 自制关卡 / 求解器）深色模式 ===== */
+html[data-theme="dark"] .subpage-header,
+html[data-theme="dark"] .subpage-header-pack {
+    background: var(--paper);
+}
+
+html[data-theme="dark"] body::before {
+    background-image: linear-gradient(90deg, transparent 95%, var(--grid-line) 95%), linear-gradient(0deg, transparent 95%, var(--grid-line) 95%);
+}
+
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .pack-card,
+html[data-theme="dark"] .level-row,
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .pager-item,
+html[data-theme="dark"] .search-chip {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .feature-card:hover,
+html[data-theme="dark"] .pack-card:hover,
+html[data-theme="dark"] .level-row:hover,
+html[data-theme="dark"] .search-chip:hover:not(:disabled) {
+    background: var(--control-hover);
+    border-color: var(--blue);
+    box-shadow: var(--shadow-card);
+}
+
+/* 关卡列表行：app.css 里标题是 #000、序号与步数是 #818c88，深色底上必须换成浅色 */
+html[data-theme="dark"] .level-row strong,
+html[data-theme="dark"] .level-row .goal-part.reached {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .level-row span,
+html[data-theme="dark"] .level-row small {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .level-row .goal-part.active {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+html[data-theme="dark"] .level-thumb,
+html[data-theme="dark"] .pack-icon {
+    background: var(--surface-2);
+}
+
+html[data-theme="dark"] .pack-icon span,
+html[data-theme="dark"] .pack-info strong,
+html[data-theme="dark"] .pack-info .pack-progress-key,
+html[data-theme="dark"] .search-scope-chip,
+html[data-theme="dark"] #search-results .level-snippet-keywords em,
+html[data-theme="dark"] .level-pack {
+    color: var(--blue);
+}
+
+html[data-theme="dark"] .pack-info .pack-progress-chip {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .pack-info .pack-progress-l .pack-progress-key,
+html[data-theme="dark"] .pack-info .pack-progress-e .pack-progress-key {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .feature-card p,
+html[data-theme="dark"] .pack-card p,
+html[data-theme="dark"] .level-main,
+html[data-theme="dark"] .level-meta,
+html[data-theme="dark"] .lede,
+html[data-theme="dark"] footer,
+html[data-theme="dark"] .level-link small,
+html[data-theme="dark"] .search-summary,
+html[data-theme="dark"] .search-recommend-title,
+html[data-theme="dark"] .search-chip span,
+html[data-theme="dark"] #search-results .level-snippet,
+html[data-theme="dark"] #search-results .level-snippet-line,
+html[data-theme="dark"] .card-action {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .home-shell .eyebrow,
+html[data-theme="dark"] .home-shell-content .eyebrow {
+    color: #ef7e6b;
+}
+
+/* 功能卡片在浅色下是四色浅底，深色下换成低饱和深色底，保证浅色标题可读 */
+html[data-theme="dark"] .feature-card.board { background: #21342e; }
+html[data-theme="dark"] .feature-card.levels { background: #1f3338; }
+html[data-theme="dark"] .feature-card.maker { background: #352b22; }
+html[data-theme="dark"] .feature-card.solver { background: #2f2824; }
+
+html[data-theme="dark"] .back-link {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .back-link:hover,
+html[data-theme="dark"] .search-box:focus {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+html[data-theme="dark"] .search-box:focus {
+    box-shadow: 0 0 0 3px rgba(59, 168, 191, .2);
+}
+
+html[data-theme="dark"] .search-scope-chip,
+html[data-theme="dark"] #search-results .level-snippet-keywords em,
+html[data-theme="dark"] .level-pack {
+    background: #1b343b;
+    border-color: #2c5d6a;
+}
+
+html[data-theme="dark"] mark.search-hit {
+    background: #5c4b16;
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .pager-item:hover {
+    background: var(--control-hover);
+}
+
+html[data-theme="dark"] .pager-item.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--control-active-ink);
+}
+
+html[data-theme="dark"] .tag,
+html[data-theme="dark"] .level-tag {
+    background: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .level-stars {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .hero-banner::before {
+    background-image: linear-gradient(to bottom,
+        rgba(var(--hero-avg-rgb), 0) 0%,
+        rgba(var(--hero-avg-rgb), .45) 35%,
+        rgba(var(--hero-avg-rgb), .92) 75%,
+        var(--paper) 100%);
+}
+
+/* ===== 画板 / 关卡 / 入群题：界面外壳与画布背景均压暗（画布底色由 canvas.js 的 drawColor 绘制为同色） ===== */
+html[data-theme="dark"] #container_canvas {
+    background: #101416;
+}
+
+/* 面板、弹层、提示条外壳 */
+html[data-theme="dark"] .board-popup,
+html[data-theme="dark"] .board-dialog,
+html[data-theme="dark"] .board-toast,
+html[data-theme="dark"] .panel-container,
+html[data-theme="dark"] .item-container,
+html[data-theme="dark"] .item-container-title,
+html[data-theme="dark"] .item-container-column,
+html[data-theme="dark"] .solver-panel,
+html[data-theme="dark"] .radar-panel,
+html[data-theme="dark"] .mark-panel,
+html[data-theme="dark"] .record-panel,
+html[data-theme="dark"] .complete-body,
+html[data-theme="dark"] .fold-body,
+html[data-theme="dark"] .panel-sheet-body,
+html[data-theme="dark"] .panel-sheet,
+html[data-theme="dark"] .style-panel,
+html[data-theme="dark"] .context-panel,
+html[data-theme="dark"] .dialog-body,
+html[data-theme="dark"] .info-body,
+html[data-theme="dark"] .moves-layout p,
+html[data-theme="dark"] .thumbnail,
+html[data-theme="dark"] .level-goal-badge,
+html[data-theme="dark"] .selection-context-menu,
+html[data-theme="dark"] .style-popup,
+html[data-theme="dark"] .style-mark-menu,
+html[data-theme="dark"] .complete-layout,
+html[data-theme="dark"] .answer-figure,
+html[data-theme="dark"] .board-dialog-report {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: var(--shadow-menu);
+}
+
+html[data-theme="dark"] .item-container-column,
+html[data-theme="dark"] .complete-body,
+html[data-theme="dark"] .complete-steps,
+html[data-theme="dark"] .style-inline-value {
+    background-color: var(--surface-2);
+}
+
+/* 按钮底色：原样式里大量硬编码 rgb(240,240,240)，深色下必须一并压暗 */
+html[data-theme="dark"] .popup-item,
+html[data-theme="dark"] .style-popup-option,
+html[data-theme="dark"] .style-popup-switch,
+html[data-theme="dark"] .style-width-bar,
+html[data-theme="dark"] .svg-button,
+html[data-theme="dark"] .floating-svg-switch-button,
+html[data-theme="dark"] .floating-svg-button,
+html[data-theme="dark"] .floating-svg-choice,
+html[data-theme="dark"] .more-button-item,
+html[data-theme="dark"] .overview-item,
+html[data-theme="dark"] .panel-close-button,
+html[data-theme="dark"] .item-container-button,
+html[data-theme="dark"] .record-item,
+html[data-theme="dark"] .record-button,
+html[data-theme="dark"] .storage-panel-button,
+html[data-theme="dark"] .board-dialog-actions button,
+html[data-theme="dark"] .selection-context-item,
+html[data-theme="dark"] .selection-context-wide,
+html[data-theme="dark"] .style-mark-button,
+html[data-theme="dark"] .style-mark-item,
+html[data-theme="dark"] .solver-panel input,
+html[data-theme="dark"] .solver-panel select,
+html[data-theme="dark"] .solver-panel button,
+html[data-theme="dark"] .radar-panel .radar-row,
+html[data-theme="dark"] #thumbnail-title-switch,
+html[data-theme="dark"] .thumbnail-button,
+html[data-theme="dark"] .side-button,
+html[data-theme="dark"] .panel-sheet-close,
+html[data-theme="dark"] .mark-toolbar .svg-button,
+html[data-theme="dark"] .mark-toolbar .svg-button:hover {
+    background-color: var(--canvas-btn);
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .popup-item:hover,
+html[data-theme="dark"] .style-popup-option:hover,
+html[data-theme="dark"] .style-popup-switch:hover,
+html[data-theme="dark"] .style-width-seg:hover,
+html[data-theme="dark"] .svg-button:hover,
+html[data-theme="dark"] .mark-toolbar .svg-button:hover,
+html[data-theme="dark"] .floating-svg-switch-button:hover,
+html[data-theme="dark"] .floating-svg-button:hover,
+html[data-theme="dark"] .board-mode-button:hover,
+html[data-theme="dark"] .board-dialog-actions button:hover,
+html[data-theme="dark"] .selection-context-item:hover,
+html[data-theme="dark"] .selection-context-wide:hover,
+html[data-theme="dark"] .style-mark-button:hover,
+html[data-theme="dark"] .style-mark-item:hover,
+html[data-theme="dark"] .panel-close-button:hover,
+html[data-theme="dark"] .board-dialog-copy:hover,
+html[data-theme="dark"] #overview-select:hover {
+    background-color: var(--canvas-btn-hover);
+}
+
+html[data-theme="dark"] .popup-item.disable:hover,
+html[data-theme="dark"] .board-dialog-actions button:disabled:hover {
+    background-color: transparent;
+}
+
+html[data-theme="dark"] .style-popup-option.active,
+html[data-theme="dark"] .style-popup-switch.active,
+html[data-theme="dark"] .style-popup-switch.active:hover,
+html[data-theme="dark"] .selection-context-menu .style-popup-switch.active,
+html[data-theme="dark"] .style-width-seg.active,
+html[data-theme="dark"] .svg-button.mark-initial.active,
+html[data-theme="dark"] .svg-button.mark-result.active,
+html[data-theme="dark"] #container_toolbar .mark-choice.active,
+html[data-theme="dark"] .floating-svg-button.active,
+html[data-theme="dark"] .board-mode-button.active,
+html[data-theme="dark"] .side-button.active,
+html[data-theme="dark"] .style-mark-item.active,
+html[data-theme="dark"] .solver-tabs button.active {
+    background-color: var(--canvas-active);
+    outline-color: var(--canvas-active-border);
+    border-color: var(--canvas-active-border);
+    box-shadow: inset 0 0 0 2px var(--canvas-active-border);
+}
+
+html[data-theme="dark"] .selection-context-swatch.active {
+    outline-color: var(--canvas-active-border);
+}
+
+html[data-theme="dark"] .board-mode-button.active[data-action="explore"] {
+    background-color: transparent;
+    outline: none;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .floating-svg-button.disable,
+html[data-theme="dark"] .floating-svg-choice.disable,
+html[data-theme="dark"] .more-button-item.disable {
+    background-color: var(--surface-2);
+    opacity: .55;
+}
+
+/* 求解器 / 雷达的状态色：在深色底上保留绿 / 红 / 琥珀 / 紫的语义 */
+html[data-theme="dark"] .solver-panel #geb-solver-run,
+html[data-theme="dark"] .solver-panel #geb-radar-run,
+html[data-theme="dark"] .solver-panel #geb-solver-resume {
+    background-color: #1d3d2c;
+    box-shadow: inset 0 0 0 2px #2e7d32;
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .solver-panel #geb-solver-run.running,
+html[data-theme="dark"] .solver-panel #geb-radar-run.running {
+    background-color: #462621;
+    box-shadow: inset 0 0 0 2px #d84b35;
+}
+
+html[data-theme="dark"] .solver-panel #geb-solver-run.paused {
+    background-color: #49381e;
+    box-shadow: inset 0 0 0 2px #c77b1e;
+}
+
+html[data-theme="dark"] .solver-solution-row .solver-solution-pick.active {
+    background-color: #402447;
+    box-shadow: inset 0 0 0 2px #d24fd2;
+}
+
+html[data-theme="dark"] .radar-panel .radar-row.active {
+    background-color: #35244a;
+    box-shadow: inset 0 0 0 2px #8a2be2;
+}
+
+html[data-theme="dark"] .board-dialog-actions .main-button {
+    background-color: #5a5ad9;
+    color: #fff;
+}
+
+/* 正文与次级文字 */
+html[data-theme="dark"] .thumbnail-body,
+html[data-theme="dark"] .popup-item,
+html[data-theme="dark"] .style-popup-option,
+html[data-theme="dark"] .style-popup-title,
+html[data-theme="dark"] .style-inline-value,
+html[data-theme="dark"] .style-inline-value.style-label-angle-value,
+html[data-theme="dark"] .board-dialog,
+html[data-theme="dark"] .board-toast,
+html[data-theme="dark"] .board-dialog-input,
+html[data-theme="dark"] .board-dialog-code,
+html[data-theme="dark"] .board-dialog-report,
+html[data-theme="dark"] .board-dialog-copy,
+html[data-theme="dark"] .help-body p,
+html[data-theme="dark"] .grid-form label,
+html[data-theme="dark"] .solver-panel label,
+html[data-theme="dark"] .solver-step-row span,
+html[data-theme="dark"] .answer-figure figcaption,
+html[data-theme="dark"] .record-item-steps.reached,
+html[data-theme="dark"] .level-status,
+html[data-theme="dark"] #bottom_inf,
+html[data-theme="dark"] #body_inf,
+html[data-theme="dark"] .board-mode-button,
+html[data-theme="dark"] .panel-sheet-head,
+html[data-theme="dark"] .style-mark-button,
+html[data-theme="dark"] .style-mark-item,
+html[data-theme="dark"] .overview-item-text {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .level-tick,
+html[data-theme="dark"] .solver-recommend,
+html[data-theme="dark"] .solver-progress-text,
+html[data-theme="dark"] .solver-advanced > summary,
+html[data-theme="dark"] .radar-more > summary,
+html[data-theme="dark"] .radar-chunk summary,
+html[data-theme="dark"] .radar-empty,
+html[data-theme="dark"] .radar-panel .radar-field span,
+html[data-theme="dark"] .radar-panel .radar-row.stale,
+html[data-theme="dark"] .board-dialog-note,
+html[data-theme="dark"] .mark-panel li.empty,
+html[data-theme="dark"] .mark-panel .mark-eq,
+html[data-theme="dark"] .mark-panel .mark-fold > summary::marker,
+html[data-theme="dark"] .mark-solution .mark-solution-text,
+html[data-theme="dark"] .record-item-steps,
+html[data-theme="dark"] .complete-item,
+html[data-theme="dark"] .style-inline-number {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .board-dialog-hint {
+    color: var(--canvas-danger);
+}
+
+html[data-theme="dark"] .board-dialog-copy.copied {
+    color: var(--blue);
+}
+
+html[data-theme="dark"] .solver-panel output,
+html[data-theme="dark"] .radar-panel output,
+html[data-theme="dark"] .mark-panel b,
+html[data-theme="dark"] .mark-panel .mark-fold > summary {
+    color: #b3b3ff;
+}
+
+html[data-theme="dark"] .mark-panel .mark-fold-active {
+    color: #34d399;
+}
+
+/* 输入框 / 下拉 / 代码框 */
+html[data-theme="dark"] .board-dialog-input,
+html[data-theme="dark"] .board-dialog-code,
+html[data-theme="dark"] .style-popup .style-inline-number,
+html[data-theme="dark"] .style-inline-holder .style-inline-number,
+html[data-theme="dark"] .selection-context-menu .style-inline-number,
+html[data-theme="dark"] #geometry-item input:not([type="checkbox"]):not([type="color"]),
+html[data-theme="dark"] #overview-select,
+html[data-theme="dark"] #overview-select option {
+    background-color: var(--code-bg);
+    color: var(--code-ink);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .board-dialog-input:focus,
+html[data-theme="dark"] #geometry-item input:not([type="checkbox"]):not([type="color"]):focus {
+    border-color: var(--blue);
+}
+
+html[data-theme="dark"] #geometry-item input:not([type="checkbox"]):not([type="color"]):disabled,
+html[data-theme="dark"] #geometry-item input[readonly] {
+    background-color: var(--surface-2);
+    color: var(--muted);
+}
+
+html[data-theme="dark"] #overview-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa7ab' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] #overview-select:hover,
+html[data-theme="dark"] #overview-select:focus-visible {
+    border-color: var(--blue);
+}
+
+/* 图标与开关：深色底上把纯黑图标提亮，保留工具自身的蓝 / 绿 / 金语义色 */
+html[data-theme="dark"] .svg-icon,
+html[data-theme="dark"] .floating-svg-switch-button:not(.active) .svg-icon,
+html[data-theme="dark"] .floating-svg-switch-button .svg-icon,
+html[data-theme="dark"] .floating-svg-choice .svg-icon {
+    stroke: var(--canvas-icon);
+}
+
+html[data-theme="dark"] .tool-cost-digit {
+    fill: var(--canvas-icon);
+}
+
+html[data-theme="dark"] .menu-tool-corner,
+html[data-theme="dark"] .style-popup-color {
+    background-color: var(--surface-2);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] #menu_toolbar .menu-tool-corner .svg-icon,
+html[data-theme="dark"] #menu_toolbar .svg-button.mark-initial .svg-icon,
+html[data-theme="dark"] #container_toolbar .mark-choice[data-action="mark-initial"] .svg-icon,
+html[data-theme="dark"] #container_toolbar .mark-choice[data-action="mark-given"] .svg-icon,
+html[data-theme="dark"] #container_toolbar .mark-choice[data-action="mark-named"] .svg-icon,
+html[data-theme="dark"] .side-button .svg-icon {
+    stroke: var(--ink);
+}
+
+html[data-theme="dark"] #menu_toolbar .svg-button.mark-clear .svg-icon {
+    stroke: var(--canvas-danger);
+}
+
+html[data-theme="dark"] #menu_toolbar .svg-button.mark-clear:hover {
+    background-color: #462621;
+}
+
+html[data-theme="dark"] .style-width-seg::before {
+    background-color: var(--ink);
+}
+
+html[data-theme="dark"] .tool-separator {
+    background-color: var(--line);
+}
+
+html[data-theme="dark"] .style-popup-switch-knob,
+html[data-theme="dark"] .selection-context-menu .style-popup-switch-knob {
+    background-color: var(--muted);
+}
+
+html[data-theme="dark"] .style-popup-switch.active .style-popup-switch-knob,
+html[data-theme="dark"] .selection-context-menu .style-popup-switch.active .style-popup-switch-knob {
+    background-color: var(--blue);
+}
+
+html[data-theme="dark"] .style-label-angle-slider .style-angle-track {
+    background: var(--surface-2);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .style-label-angle-slider .style-angle-zero {
+    background: var(--line);
+}
+
+html[data-theme="dark"] .style-label-angle-slider .style-angle-fill,
+html[data-theme="dark"] .style-label-angle-slider .style-angle-knob {
+    background: #4caf50;
+}
+
+html[data-theme="dark"] .style-label-angle-slider .style-angle-knob {
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .style-popup .style-metric-slider,
+html[data-theme="dark"] .style-inline-holder .style-metric-slider,
+html[data-theme="dark"] .style-label-angle-slider {
+    accent-color: #4caf50;
+}
+
+html[data-theme="dark"] .solver-progress {
+    background-color: var(--surface-2);
+}
+
+html[data-theme="dark"] .solver-progress-bar {
+    background-color: var(--blue);
+}
+
+html[data-theme="dark"] .solver-advanced,
+html[data-theme="dark"] .radar-group {
+    border-top-color: var(--line);
+}
+
+html[data-theme="dark"] .solver-advanced > summary .solver-advanced-icon,
+html[data-theme="dark"] .radar-more > summary .radar-more-icon {
+    stroke: var(--muted);
+}
+
+html[data-theme="dark"] .answer-stepview-button {
+    background-color: #2f5fa8;
+    color: #fff;
+}
+
+html[data-theme="dark"] .record-item-index,
+html[data-theme="dark"] .record-item-index-style {
+    background-color: var(--surface-2);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .board-dialog-code::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .solver-panel::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .thumbnail-body-container::-webkit-scrollbar-thumb,
+html[data-theme="dark"] #container_overview::-webkit-scrollbar-thumb,
+html[data-theme="dark"] #storage-item-list::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+}
