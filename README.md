@@ -184,7 +184,7 @@
 | `explore` | 探索视图里标金色的内容，与 `result` 冒号后的显示互不影响 |
 | `rules`、`ver`、`check_level` | 解析时跳过（`rules` 的限制条件尚未实现） |
 
-**多解标记**：解 1 沿用 `result`，解 k 用 `result k`（`result2`、`resultShown2`…）；导入 / 导出时每条 `result=` 就是一个解。导出格式固定为「每个解一行 `result=判定:显示`」，**空解也留一行空行**（第几行就是第几个解）；`initial=` / `named=` / `movepoints=` / `result=` / `explore=` 这些设定行无论有没有标记都会写出来，没标记的留空，便于对照与手动编辑。
+**多解**：导入 / 导出时每条 `result=` 就是一个解。导出格式固定为「每个解一行 `result=判定:显示`」，第几行就对应第几个解；`initial=` / `named=` / `movepoints=` / `result=` / `explore=` 这些设定行无论有没有标记都会写出来，没标记的留空，便于对照与手动编辑。
 
 **几条与文件一致的显示规则**
 

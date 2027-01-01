@@ -1364,6 +1364,11 @@ function createStyleSample(type, style, options = {}) {
     // 记号只有线段有：直线 / 射线与线段共用 geometryStyle.line，但它们的按钮预览不该画记号
     const showMark = options.showMark !== false;
     const width = style.width || 1;
+    const dark = typeof window !== 'undefined' && window.Theme?.currentTheme() === 'dark';
+    const isBlack = typeof style.color === 'string'
+        && ['#191919', 'rgb(25, 25, 25)', 'rgb(25,25,25)'].includes(style.color.trim().toLowerCase());
+    // 深色底上显示成黑色的图形加一圈白边（与标签描边同口径），样式色仍是黑，只是便于看清
+    const halo = dark && isBlack ? '#ffffff' : null;
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.classList.add('svg-icon');
@@ -1376,14 +1381,15 @@ function createStyleSample(type, style, options = {}) {
         outer.setAttribute("cy", 50);
         outer.setAttribute("r", radius);
         outer.setAttribute("fill", style.color);
-        outer.setAttribute("stroke", "none");
+        outer.setAttribute("stroke", halo || "none");
+        if (halo) outer.setAttribute("stroke-width", "3");
         svg.appendChild(outer);
 
         const inner = document.createElementNS(svgNS, "circle");
         inner.setAttribute("cx", 50);
         inner.setAttribute("cy", 50);
         inner.setAttribute("r", radius / 2);
-        inner.setAttribute("fill", "#ffffff");
+        inner.setAttribute("fill", dark ? "#000000" : "#ffffff");
         inner.setAttribute("stroke", "none");
         svg.appendChild(inner);
 
@@ -1401,31 +1407,38 @@ function createStyleSample(type, style, options = {}) {
         }
     }else if (type === 'line') {
         // 45° 斜线，穿过图标中心；标签放在右下角
-        const line = document.createElementNS(svgNS, "line");
-        line.setAttribute("x1", 14);
-        line.setAttribute("y1", 86);
-        line.setAttribute("x2", 86);
-        line.setAttribute("y2", 14);
-        line.setAttribute("stroke", style.color);
-        line.setAttribute("stroke-width", 6 * width);
-        line.setAttribute("stroke-linecap", "round");
-        // 虚线样例：段长也按「实线段 + 空白」那样断开，与画布上的虚线一致
-        if (style.dashed) line.setAttribute("stroke-dasharray", `${18 * width} ${13 * width}`);
-        svg.appendChild(line);
+        const makeLine = (stroke, strokeWidth) => {
+            const line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", 14);
+            line.setAttribute("y1", 86);
+            line.setAttribute("x2", 86);
+            line.setAttribute("y2", 14);
+            line.setAttribute("stroke", stroke);
+            line.setAttribute("stroke-width", strokeWidth);
+            line.setAttribute("stroke-linecap", "round");
+            if (style.dashed) line.setAttribute("stroke-dasharray", `${18 * width} ${13 * width}`);
+            return line;
+        };
+        if (halo) svg.appendChild(makeLine(halo, 6 * width + 4));
+        svg.appendChild(makeLine(style.color, 6 * width));
         // 线段记号：原来样例只画了线本身，预设里选了记号也看不出来
         if (showMark && style.mark) appendStyleSampleMark(svg, style.mark, width, style.color);
         if (style.showName) svg.appendChild(createStyleSampleLabel('a', 60, 80, style.color));
     }else if (type === 'circle') {
-        const circle = document.createElementNS(svgNS, "circle");
-        circle.setAttribute("cx", 50);
-        circle.setAttribute("cy", 50);
-        circle.setAttribute("r", 34);
-        circle.setAttribute("stroke", style.color);
-        circle.setAttribute("stroke-width", 6 * width);
-        circle.setAttribute("fill", "transparent");
-        circle.setAttribute("stroke-linecap", "round");
-        if (style.dashed) circle.setAttribute("stroke-dasharray", `${18 * width} ${13 * width}`);
-        svg.appendChild(circle);
+        const makeCircle = (stroke, strokeWidth) => {
+            const circle = document.createElementNS(svgNS, "circle");
+            circle.setAttribute("cx", 50);
+            circle.setAttribute("cy", 50);
+            circle.setAttribute("r", 34);
+            circle.setAttribute("stroke", stroke);
+            circle.setAttribute("stroke-width", strokeWidth);
+            circle.setAttribute("fill", "transparent");
+            circle.setAttribute("stroke-linecap", "round");
+            if (style.dashed) circle.setAttribute("stroke-dasharray", `${18 * width} ${13 * width}`);
+            return circle;
+        };
+        if (halo) svg.appendChild(makeCircle(halo, 6 * width + 4));
+        svg.appendChild(makeCircle(style.color, 6 * width));
         if (style.showName) svg.appendChild(createStyleSampleLabel('c', 52, 62, style.color));
     }
     return svg;
@@ -1468,6 +1481,7 @@ function createMetricStyleSample(kind, style) {
         // 浅灰实底：填充透明度越低越接近灰底，高低对比一眼能看出
         const backdrop = document.createElementNS(svgNS, 'polygon');
         backdrop.setAttribute('points', points);
+        backdrop.setAttribute('class', 'metric-area-backdrop');
         backdrop.setAttribute('fill', '#dfe6e9');
         backdrop.setAttribute('fill-opacity', '0.85');
         backdrop.setAttribute('stroke', 'none');
@@ -1540,7 +1554,18 @@ function createStyleSampleLabel(text, x, y, color, fontSize, baseSize) {
     label.setAttribute("font-size", String(Math.round(size * 10) / 10));
     label.setAttribute("font-weight", "bold");
     label.setAttribute("fill", color);
-    label.setAttribute("stroke", "none");
+    // 深色底上的黑色标签加一圈白边（与画布标签的描边一致），样式色仍为黑
+    const dark = typeof window !== 'undefined' && window.Theme?.currentTheme() === 'dark';
+    const isBlack = typeof color === 'string'
+        && ['#191919', 'rgb(25, 25, 25)', 'rgb(25,25,25)'].includes(color.trim().toLowerCase());
+    if (dark && isBlack) {
+        label.setAttribute("stroke", "#ffffff");
+        label.setAttribute("stroke-width", "3");
+        label.setAttribute("paint-order", "stroke");
+        label.setAttribute("stroke-linejoin", "round");
+    } else {
+        label.setAttribute("stroke", "none");
+    }
     label.textContent = text;
     return label;
 }

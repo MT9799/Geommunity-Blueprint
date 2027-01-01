@@ -77,6 +77,16 @@ if (typeof restoreStylePresets === 'function') {
     restoreStylePresets(geometryStyle, temporaryShapePresets
         ? ['metricLength', 'metricAngle', 'metricArea'] : undefined);
 }
+// 自由画板保留自己的默认黑色样式集，不沿用制题器 / 求解器的关卡配色（autoPlayMode）。
+// 深色下这些黑色图形会按标签边缘那样加白边显示，但样式色本身仍是黑
+if (!temporaryShapePresets) {
+    ['point', 'line', 'circle'].forEach(type => {
+        if (geometryStyle[type]?.colorChoice === 'autoPlayMode') {
+            geometryStyle[type].colorChoice = 'auto';
+            geometryStyle[type].color = '#191919';
+        }
+    });
+}
 
 // 几何对象管理器
 const geometryManager = new GeometryElementManager();
@@ -937,6 +947,7 @@ const infDict = {
     "view-answer": {title: "查看答案", context: "查看本关收录的解法图"},
     "export-record": {title: "导出记录", context: "按作图记录格式导出当前作图（含步数与可撤回清单）"},
     "close-menu": {title: "关闭菜单", context: "收起这个菜单"},
+    "toggle-theme": {title: "深色模式", context: "切换深色与浅色模式"},
     "explore-mode": {title: "探索模式", context: "显示所求几何对象，方便研究"},
     "design-mode": {title: "设计模式", context: "切换到几何设计模式"},
     "explore": {title: "探索", context: "切换到探索视图，查看目标对象"},
@@ -973,6 +984,7 @@ const infDict = {
     "gmt-paste": {title: "导入 gmt 代码", context: "粘贴 gmt 文本并载入图形"},
     "gmt-read": {title: "导入 gmt 文件", context: "选择本地 gmt 文件并载入图形"},
     "ggb-read": {title: "导入 ggb 文件", context: "选择本地 GeoGebra 文件并转换为 gmt"},
+    "ggb-save": {title: "导出为 ggb 文件", context: "把当前作图导出为 GeoGebra 文件（实验中）"},
     "general-bar": {title: "通用工具栏", context: ""},
     "point-bar": {title: "点工具栏", context: ""},
     "line-bar": {title: "直线工具栏", context: ""},

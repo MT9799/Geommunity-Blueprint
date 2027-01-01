@@ -1772,6 +1772,7 @@ const infDict = {
     "help": {title: "帮助", context: "说明当前界面的用法"},
     "view-answer": {title: "查看答案", context: "查看本关收录的解法图"},
     "close-menu": {title: "关闭菜单", context: "收起这个菜单"},
+    "toggle-theme": {title: "深色模式", context: "切换深色与浅色模式"},
     "design-mode": {title: "设计模式", context: "切换到几何设计模式"},
     "explore-mode": {title: "探索模式", context: "显示所求几何对象，方便研究"},
     "explore": {title: "探索", context: "切换到探索视图，查看目标对象"},
@@ -2221,7 +2222,10 @@ function loadGeometryElementsStorage() {
     if (backup && typeof window.__boardUseRestoredBaseline === 'function') window.__boardUseRestoredBaseline(backup.baseline);
     const elementsJSON = backup ? JSON.stringify(backup.elements) : sessionStorage.getItem('elements');
     if (elementsJSON) {
-        const elements = JSON.parse(elementsJSON);
+        // 游玩 / 试玩没有测量工具（导出 gmt 也跳过测量对象），制题器带过来的测量对象不能进反序列化：
+        // deserialization 只认 point / line / circle，读到 measurement 会得到 undefined 并在 element.layer 处抛错，
+        // 中断整次载入（表现为进试玩报错、图形与工具栏都不出来）
+        const elements = JSON.parse(elementsJSON).filter(item => item && item.type !== 'measurement');
 
         // 1.反序列化为元素
         // 备份里把探索视图独有的图形另存了一份（exploreElements）：它们只进探索管理器，

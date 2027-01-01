@@ -255,6 +255,7 @@ function loadToolSwitchButton(tool) {
     if (typeof window.flipChildren === 'function') {
         window.flipChildren(toolSwitchButton, build, {
             key: element => element.id.includes('-hideToggle') ? '' : (element.id || element.dataset.action),
+            afterUpdate: refreshToolFloating,
         });
     } else {
         build();

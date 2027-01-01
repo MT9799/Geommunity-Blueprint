@@ -277,12 +277,12 @@ function loadToolSwitchButton(tool) {
     if (typeof window.flipChildren === 'function') {
         window.flipChildren(toolSwitchButton, build, {
             key: element => element.id.includes('-hideToggle') ? '' : (element.id || element.dataset.action),
+            afterUpdate: refreshToolFloating,
         });
     } else {
         build();
+        refreshToolFloating();
     }
-
-    refreshToolFloating();
     // 场景化样式按钮：极点/极线只留对应样式；关系判断不提供预设样式
     refreshSubToolStyleButtons(tool);
     // 先显示，再读一次布局让手机上当帧排好；不再先隐藏一下（会闪）

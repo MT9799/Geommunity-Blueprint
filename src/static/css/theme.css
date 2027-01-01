@@ -538,14 +538,12 @@ html[data-theme="dark"] .board-dialog,
 html[data-theme="dark"] .board-toast,
 html[data-theme="dark"] .panel-container,
 html[data-theme="dark"] .item-container,
-html[data-theme="dark"] .item-container-title,
 html[data-theme="dark"] .item-container-column,
 html[data-theme="dark"] .solver-panel,
 html[data-theme="dark"] .radar-panel,
 html[data-theme="dark"] .mark-panel,
 html[data-theme="dark"] .record-panel,
 html[data-theme="dark"] .complete-body,
-html[data-theme="dark"] .fold-body,
 html[data-theme="dark"] .panel-sheet-body,
 html[data-theme="dark"] .panel-sheet,
 html[data-theme="dark"] .style-panel,
@@ -565,6 +563,20 @@ html[data-theme="dark"] .board-dialog-report {
     color: var(--ink);
     border-color: var(--line);
     box-shadow: var(--shadow-menu);
+}
+
+/* 已标记对象的折叠内容、元素一览标题 / 详情行：只压暗底色，不画外圈阴影，
+   否则暗色下相邻容器之间会出现很醒目的遮挡边线 */
+html[data-theme="dark"] .item-container-title,
+html[data-theme="dark"] .fold-body {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: none !important;
+}
+
+html[data-theme="dark"] .item-container-row {
+    box-shadow: none !important;
 }
 
 html[data-theme="dark"] .item-container-column,
@@ -643,8 +655,6 @@ html[data-theme="dark"] .style-width-seg.active,
 html[data-theme="dark"] .svg-button.mark-initial.active,
 html[data-theme="dark"] .svg-button.mark-result.active,
 html[data-theme="dark"] #container_toolbar .mark-choice.active,
-html[data-theme="dark"] .floating-svg-button.active,
-html[data-theme="dark"] .board-mode-button.active,
 html[data-theme="dark"] .side-button.active,
 html[data-theme="dark"] .style-mark-item.active,
 html[data-theme="dark"] .solver-tabs button.active {
@@ -658,17 +668,33 @@ html[data-theme="dark"] .selection-context-swatch.active {
     outline-color: var(--canvas-active-border);
 }
 
+/* 探索按钮点击前后底色保持不变（浅色样式里写死了 rgb(240,240,240)，深色下要盖回画布按钮底色），
+   只让图标像其他图标一样由深蓝变浅绿 */
 html[data-theme="dark"] .board-mode-button.active[data-action="explore"] {
-    background-color: transparent;
+    background-color: var(--canvas-btn);
     outline: none;
     box-shadow: none;
 }
 
+/* 浮动栏 / 模式按钮的选中高亮与其他图标一致：不加蓝底蓝框，只把深蓝图标变成浅绿色。
+   模板里的 line/path 自带硬编码 stroke 属性，所以连子元素一起覆盖 */
+html[data-theme="dark"] .floating-svg-button.active .svg-icon,
+html[data-theme="dark"] .floating-svg-switch-button.active .svg-icon,
+html[data-theme="dark"] .board-mode-button.active .svg-icon,
+html[data-theme="dark"] .floating-svg-button.active .svg-icon *,
+html[data-theme="dark"] .floating-svg-switch-button.active .svg-icon *,
+html[data-theme="dark"] .board-mode-button.active .svg-icon * {
+    stroke: #0fd869;
+}
+
+/* 深色下置灰会同时改底色与透明度，只让 .disable 态不走 0.5s 过渡，
+   保留按钮本身（含探索模式按钮）正常的悬停 / 切换过渡动画 */
 html[data-theme="dark"] .floating-svg-button.disable,
 html[data-theme="dark"] .floating-svg-choice.disable,
 html[data-theme="dark"] .more-button-item.disable {
     background-color: var(--surface-2);
     opacity: .55;
+    transition: none !important;
 }
 
 /* 求解器 / 雷达的状态色：在深色底上保留绿 / 红 / 琥珀 / 紫的语义 */
@@ -699,6 +725,13 @@ html[data-theme="dark"] .solver-solution-row .solver-solution-pick.active {
 html[data-theme="dark"] .radar-panel .radar-row.active {
     background-color: #35244a;
     box-shadow: inset 0 0 0 2px #8a2be2;
+}
+
+/* 悬停说明栏：浅色写死的浅灰底在深色下与浅色文字对比过低，压暗底色并配浅字与细边 */
+html[data-theme="dark"] #mobile-information {
+    background-color: rgba(30, 36, 39, 0.94);
+    color: var(--ink);
+    border: 1px solid var(--line);
 }
 
 html[data-theme="dark"] .board-dialog-actions .main-button {
@@ -817,8 +850,20 @@ html[data-theme="dark"] .floating-svg-choice .svg-icon {
     stroke: var(--canvas-icon);
 }
 
+/* SVG 与其子元素统一走短促的 stroke 过渡：探索等图标的蓝→绿若只写在 <svg> 上，
+   继承 / 覆盖到 circle / ellipse 时会瞬间跳色；0.25s ease-out 让变色清晰可见又不拖沓 */
+.svg-icon,
+.svg-icon * {
+    transition: stroke 0.25s ease-out;
+}
+
 html[data-theme="dark"] .tool-cost-digit {
     fill: var(--canvas-icon);
+}
+
+/* 面积预设图标的浅灰底：深色模式下压暗，避免白灰填充在深色按钮上显得突兀 */
+html[data-theme="dark"] .metric-area-backdrop {
+    fill: #161c1f;
 }
 
 html[data-theme="dark"] .menu-tool-corner,

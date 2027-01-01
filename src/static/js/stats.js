@@ -161,6 +161,11 @@
         STYLE_TYPES.forEach(type => {
             const values = saved[type];
             if (!values || typeof values !== 'object' || Array.isArray(values)) return;
+            // 旧会话里混入的制题器 / 求解器关卡配色（autoPlayMode）不读回自由画板预设：
+            // 否则首页点的预览会变深红、自由画板点的默认标签也可能一起被关掉
+            if (type === 'point' || type === 'line' || type === 'circle') {
+                if (values.colorChoice === 'autoPlayMode') return;
+            }
             Object.entries(STYLE_SPECS[type]).forEach(([key, validate]) => {
                 const value = validate(values[key]);
                 if (value !== null) out[type][key] = value;

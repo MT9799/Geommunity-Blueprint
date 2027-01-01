@@ -240,7 +240,7 @@ function loadGeometryElements() {
                 // 中心圆点
                 const centerX = size / 2;
                 const centerY = size / 2;
-                const color = element.getColor();
+                const color = typeof displayColor === 'function' ? displayColor(element.getColor()) : element.getColor();
                 
                 const centerCircle = document.createElementNS(svgNS, "circle");
                 centerCircle.setAttribute("cx", centerX);
@@ -248,11 +248,11 @@ function loadGeometryElements() {
                 centerCircle.setAttribute("r", "15");
                 centerCircle.setAttribute("stroke", color);
                 centerCircle.setAttribute("stroke-width", '10');
-                centerCircle.setAttribute("fill", 'white');
+                centerCircle.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                 svg.appendChild(centerCircle);
             }else if (type === "line") {
                 // 直线
-                const color = element.getColor();
+                const color = typeof displayColor === 'function' ? displayColor(element.getColor()) : element.getColor();
                 const coordList = element.getCoordinate();
                 // 退化对象（基点失效 / 基底还没接上）取不到坐标：给个空缩略图，别把整个一览打断
                 if (!coordList) return svg;
@@ -289,7 +289,7 @@ function loadGeometryElements() {
                 point1.setAttribute("r", "15");
                 point1.setAttribute("stroke", color);
                 point1.setAttribute("stroke-width", '10');
-                point1.setAttribute("fill", 'white');
+                point1.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                 svg.appendChild(point1);
 
                 const point2 = document.createElementNS(svgNS, "circle");
@@ -298,13 +298,13 @@ function loadGeometryElements() {
                 point2.setAttribute("r", "15");
                 point2.setAttribute("stroke", color);
                 point2.setAttribute("stroke-width", '10');
-                point2.setAttribute("fill", 'white');
+                point2.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                 svg.appendChild(point2);
             }else if (type === "circle") {
                 // 圆圈
                 const centerX = size / 2;
                 const centerY = size / 2;
-                const color = element.getColor();
+                const color = typeof displayColor === 'function' ? displayColor(element.getColor()) : element.getColor();
                 const coordList = element.getCoordinate();
                 // 退化对象（基点失效 / 基底还没接上）取不到坐标：给个空缩略图，别把整个一览打断
                 if (!coordList) return svg;
@@ -347,7 +347,7 @@ function loadGeometryElements() {
                 point1.setAttribute("r", "15");
                 point1.setAttribute("stroke", color);
                 point1.setAttribute("stroke-width", '10');
-                point1.setAttribute("fill", 'white');
+                point1.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                 svg.appendChild(point1);
 
                 // 弧的起点也要标出来（终点由下面的 point2 画在 endX / endY）
@@ -358,7 +358,7 @@ function loadGeometryElements() {
                     startPoint.setAttribute("r", "15");
                     startPoint.setAttribute("stroke", color);
                     startPoint.setAttribute("stroke-width", '10');
-                    startPoint.setAttribute("fill", 'white');
+                    startPoint.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                     svg.appendChild(startPoint);
                 }
 
@@ -368,7 +368,7 @@ function loadGeometryElements() {
                 point2.setAttribute("r", "15");
                 point2.setAttribute("stroke", color);
                 point2.setAttribute("stroke-width", '10');
-                point2.setAttribute("fill", 'white');
+                point2.setAttribute("fill", typeof pointInsideColor === 'function' ? pointInsideColor() : 'white');
                 svg.appendChild(point2);
             }
             return svg;

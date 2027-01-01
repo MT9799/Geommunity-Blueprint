@@ -62,6 +62,11 @@ function displayContrastColor(color) {
     return autoBackgroundColor(color);
 }
 
+/** 点内芯用色：浅色白芯、深色黑芯（与点的自身颜色无关，给定点与非给定点一致） */
+function pointInsideColor() {
+    return isCanvasDark() ? '#000000' : '#ffffff';
+}
+
 /** 画布内默认白色（预览点内芯 / 光标内部）：深色下反转为 #000000 */
 function displayWhite(color) {
     if (!isCanvasDark() || typeof color !== 'string') return color;
@@ -702,6 +707,8 @@ function drawRelationRadarOverlay() {
 const staticLayerCanvas = document.createElement('canvas');
 const staticLayerCt = staticLayerCanvas.getContext('2d');
 let staticLayerKey = '';
+// 当前这一帧已经画过标签的屏幕像素：同像素重叠的标签只画一次（见 drawLabel）
+let labelScreenKeys = null;
 
 const staticLayerSignature = () => {
     const lists = typeof geometryElementLists === 'object' && geometryElementLists ? geometryElementLists : null;
@@ -761,8 +768,10 @@ function drawContent() {
     // 测量对象的图形部分（虚线 / 角弧 / 填充）压在最底层
     drawMeasurementLayer();
 
-    // 绘制图形
+    // 绘制图形（同帧内按标签落点去重，避免几万个标签压在同一像素上重复描字）
+    labelScreenKeys = new Set();
     drawShapes();
+    labelScreenKeys = null;
 
     // 绘制求解器解法（品红覆盖层，画在图形之上）
     drawSolverSolutionOverlay();
@@ -1648,11 +1657,9 @@ function drawStrokedText(ctx, text, x, y, fillColor, strokeColor, lineWidth) {
     ctx.strokeStyle = strokeColor;
     ctx.lineWidth = lineWidth;
     
-    // 多次绘制描边以增强效果（模拟粗描边）
-    for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2;
-        ctx.strokeText(text, x + Math.cos(angle) * 0.5, y + Math.sin(angle) * 0.5);
-    }
+    // 一次描边即可形成白边：原先为模拟粗描边循环 4 次 strokeText，
+    // 每个标签要光栅化 5 遍，标签一多既慢又打断点填充的批处理
+    ctx.strokeText(text, x, y);
     
     // 绘制填充文本
     ctx.fillStyle = fillColor;
@@ -2685,6 +2692,15 @@ function drawLabel(element) {
     const centered = true;
     const color = displayColor(element.getColor());
     const backgroundColor = displayContrastColor(element.getColor());
+    const px = transform.x + x * transform.scale + offsetX;
+    const py = transform.y + y * transform.scale + offsetY;
+    // 同一屏幕像素上重叠的标签只画一次：几万个点缩到全图时几乎全压在同一处，
+    // 逐个描字不仅完全被盖住，还会打断 Canvas 对点填充的批处理
+    if (labelScreenKeys) {
+        const key = Math.round(px) + ',' + Math.round(py);
+        if (labelScreenKeys.has(key)) return;
+        labelScreenKeys.add(key);
+    }
     // 标签按**屏幕坐标**画、字号固定 20px（先退回 CSS 像素坐标系）：
     // 浏览器画不出字形、只剩描边轮廓 —— 于是标签看着消失了、点的四周还留着一圈白边。
     // 比例与 drawContent 用同一份（canvasRatio），否则标签会与图形错位
@@ -2692,8 +2708,6 @@ function drawLabel(element) {
     ct.setTransform(canvasRatio, 0, 0, canvasRatio, 0, 0);
     ct.textAlign = centered ? 'center' : 'left';
     ct.textBaseline = centered ? 'middle' : 'alphabetic';
-    const px = transform.x + x * transform.scale + offsetX;
-    const py = transform.y + y * transform.scale + offsetY;
     const name = String(element.getName() || '');
     // m^n / m_n：主体（可多字符）按 20px 画，上 / 下标按 14px 贴在主体右上角 / 右下角。
     // 没有 ^ / _ 时整串照旧画；符号本身不写进画布
@@ -2724,7 +2738,7 @@ function drawLabel(element) {
 function drawPoint(element) {
     const [x, y] = element.getCoordinate();
     const color = displayColor(element.getColor());
-    const backgroundColor = displayContrastColor(element.getColor());
+    const backgroundColor = pointInsideColor();
     // 点的大小：默认 1，可在样式面板中调整（外径基准见 POINT_RADIUS_BASE，白芯是它的一半）
     const width = displayWidthOf(element);
     const outRadius = POINT_RADIUS_BASE * width,
@@ -3218,8 +3232,12 @@ function autoBackgroundColor(color) {
     }
 }
 
-// 深浅模式切换时：背景与显示层映射都会变，作废静态底图缓存并整体重绘（含预览 / 光标 / 测量数字）
+// 深浅模式切换时：背景与显示层映射都会变，作废静态底图缓存并整体重绘（含预览 / 光标 / 测量数字）；
+// 浮动栏样式样例 / 元素一览缩略图里的点芯与白边也要跟着换
 window.addEventListener('themechange', () => {
     staticLayerKey = '';
     drawContent();
+    if (typeof refreshToolFloating === 'function') refreshToolFloating();
+    if (typeof drawMetricStyle === 'function') drawMetricStyle();
+    if (typeof loadGeometryElements === 'function') loadGeometryElements();
 });

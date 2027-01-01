@@ -1304,6 +1304,7 @@ const TIP_EN = {
     'view-answer': ['View answer', 'Show the archived solutions of this level'],
     'close-menu': ['Close menu', 'Collapse this menu'],
     'toggle-theme': ['Dark mode', 'Switch between dark and light mode'],
+    'ggb-save': ['Export as ggb', 'Export the current construction as a GeoGebra file (experimental)'],
     'explore-mode': ['Explore mode', 'Show the goal objects for study'],
     'design-mode': ['Design mode', 'Switch to level design mode'],
     'explore': ['Explore', 'Toggle the explore view of the goal objects'],

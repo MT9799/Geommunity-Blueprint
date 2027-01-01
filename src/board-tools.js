@@ -1556,6 +1556,9 @@
       });
     });
     update();
+    // 让调用方在新元素入场动画计算之前就把 .disable 等状态刷好：
+    // 深色下 .disable 会降 opacity，若等动画按 1 淡入再置灰，按钮就会先亮一下
+    if (typeof options.afterUpdate === 'function') options.afterUpdate();
     const after = new Set();
     [...container.children].forEach(element => {
       const key = keyOf(element);
@@ -1564,6 +1567,10 @@
       const old = before.get(key);
       if (!old) {
         if (options.enter !== false) {
+          // 入场动画的终点透明度要取元素自己的最终值：深色下 .disable 的 opacity 是 .55，
+          // 若写死 1，切工具后新建的置灰按钮会先亮 160ms 再跳成灰（浅色 .disable 不改 opacity 所以看不出）
+          const finalOpacity = getComputedStyle(element).opacity;
+          if (Number.parseFloat(finalOpacity) < 1) return; // 置灰按钮直接以最终灰态出现，不做淡入
           element.animate(
             [{opacity: 0, transform: 'scale(.86)'}, {opacity: 1, transform: 'none'}],
             {duration: 160, easing: 'cubic-bezier(.2, .8, .2, 1)'}

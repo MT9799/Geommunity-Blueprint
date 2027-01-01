@@ -503,10 +503,12 @@ textarea {
     box-shadow: 0 12px 28px rgba(25, 25, 25, 0.18);
 }
 
-/* 菜单弹层的宽度按按钮算，窄屏上也不会横着铺开。
+/* 菜单弹层按最长的一条文案撑开宽度（英文 "Clear canvas" / "Design mode" / "Import record"
+   等比中文长，固定按按钮尺寸算会在桌面端顶出右边），窄屏仍受视口限制不会横着铺开。
    样式弹层（.style-popup）自成一套尺寸，不跟着这个宽度走 */
 .board-popup:not(.style-popup) {
-    width: calc(var(--board-button-size) * 2.6);
+    width: max-content;
+    min-width: calc(var(--board-button-size) * 2.6);
     max-width: calc(100vw - 16px);
 }
 
